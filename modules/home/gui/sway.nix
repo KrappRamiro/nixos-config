@@ -150,6 +150,19 @@
           "XF86AudioPause" = "exec playerctl play-pause";
           "XF86AudioNext" = "exec playerctl next";
           "XF86AudioPrev" = "exec playerctl previous";
+
+          # Resize mode
+          "${modifier}+r" = "mode resize";
+        };
+
+        modes.resize = {
+          "h" = "resize shrink width 10px";
+          "j" = "resize grow height 10px";
+          "k" = "resize shrink height 10px";
+          "l" = "resize grow width 10px";
+          "Escape" = "mode default";
+          "Return" = "mode default";
+          "${modifier}+r" = "mode default";
         };
       };
     };
