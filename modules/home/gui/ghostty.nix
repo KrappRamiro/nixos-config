@@ -13,10 +13,11 @@
       enable = true;
       # After deploying changes, reload the config in a running Ghostty window with Ctrl+Shift+,
       settings = {
-        font-family = "terminal-font";
+        font-family = "krappfont";
         font-size = 14;
         mouse-scroll-multiplier = 5;
         theme = "Gruvbox Dark Hard";
+        font-feature = "calt";
       };
     };
   };
