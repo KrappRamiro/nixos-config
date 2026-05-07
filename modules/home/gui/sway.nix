@@ -156,10 +156,10 @@
         };
 
         modes.resize = {
-          "h" = "resize shrink width 10px";
-          "j" = "resize grow height 10px";
-          "k" = "resize shrink height 10px";
-          "l" = "resize grow width 10px";
+          "h" = "resize shrink width 3 ppt";
+          "j" = "resize grow height 3 ppt";
+          "k" = "resize shrink height 3 ppt";
+          "l" = "resize grow width 3 ppt";
           "Escape" = "mode default";
           "Return" = "mode default";
           "${modifier}+r" = "mode default";
