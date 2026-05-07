@@ -53,34 +53,10 @@
           rgba = "rgb"; # Standard for most LCD/LED ultrawides
           lcdfilter = "default";
         };
-        # This creates a font alias called krappfont, which uses the FiraCode Nerd Font, and in case it needs emojis, falls back to Noto Color Emoji
-        # This virtual font (again, called krappfont) is used in your Terminal Emulator of choice (Alacritty, Kitty, Ghostty, etc...)
         defaultFonts = {
-          monospace = [
-            "krappfont"
-          ];
+          monospace = [ "FiraCode Nerd Font" ];
+          emoji = [ "Noto Color Emoji" ];
         };
-
-        localConf = ''
-          <fontconfig>
-            <match target="pattern">
-              <test name="family">
-                <string>krappfont</string>
-              </test>
-              <edit name="family" mode="prepend" binding="strong">
-                <string>FiraCode Nerd Font</string>
-              </edit>
-            </match>
-            <match target="pattern">
-              <test name="family">
-                <string>krappfont</string>
-              </test>
-              <edit name="family" mode="append" binding="weak">
-                <string>Noto Color Emoji</string>
-              </edit>
-            </match>
-          </fontconfig>
-        '';
       };
     };
   };
