@@ -63,11 +63,11 @@
     wallpapers = ../../assets/wallpapers;
   };
   waybar.enable = true;
+  waybar.battery.enable = true;
   firefox.enable = true;
   rofi.enable = true;
   tealdeer.enable = true;
   screenshotin.enable = true;
-  rust.enable = true;
   docker.enable = true;
   mako.enable = true;
   claude.enable = true;
@@ -76,4 +76,5 @@
   awscli.enable = true;
   calibre.enable = true;
   steam.enable = true;
+  bluetoothFiles.enable = true;
 }

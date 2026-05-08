@@ -23,6 +23,7 @@
         font-awesome
         jetbrains-mono
         nerd-fonts.jetbrains-mono
+        nerd-fonts.symbols-only # Full Nerd Font icon set (MDI, Devicons, etc.) — used as fallback for waybar/wlogout glyphs
         material-icons
         nerd-fonts.im-writing
         nerd-fonts.blex-mono

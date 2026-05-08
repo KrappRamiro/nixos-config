@@ -20,4 +20,20 @@
       };
     };
   };
+
+  # systemd-rfkill persists rfkill state across reboots. If bluetooth ever
+  # got soft-blocked (via `bluetoothctl power off` or similar), it stays
+  # blocked forever — and `powerOnBoot = true` can't help because the
+  # block happens before bluetoothd starts. This oneshot unblocks it
+  # before bluetoothd, every boot.
+  systemd.services.bluetooth-unblock = {
+    description = "Unblock Bluetooth via rfkill before bluetoothd starts";
+    before = ["bluetooth.service"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.util-linux}/bin/rfkill unblock bluetooth";
+      RemainAfterExit = true;
+    };
+  };
 }

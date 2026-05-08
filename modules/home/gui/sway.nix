@@ -51,7 +51,30 @@
 
         startup =
           lib.optional config.mako.enable {command = "mako";}
-          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires waybar";}; # wpaperd runs as a systemd user service, no need to start it here
+          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires waybar";};
+        # nm-applet intentionally NOT started — waybar's network module + nm-connection-editor cover it.
+        # wpaperd runs as a systemd user service.
+
+        # ----------------------------------------------------------
+        # Floating window rules: GUI tools opened from waybar appear
+        # as small popovers on the bottom-left, just past the bar.
+        # Coords assume Samsung Odyssey CRG9 (5120x1440); adjust if
+        # you change monitors. x=50 leaves room for the ~36px waybar.
+        # ----------------------------------------------------------
+        window.commands = [
+          {
+            criteria = {app_id = "com.saivert.pwvucontrol";};
+            command = "floating enable, resize set 530 500, move absolute position 50 920";
+          }
+          {
+            criteria = {app_id = "io.github.kaii_lb.Overskride";};
+            command = "floating enable, resize set 380 500, move absolute position 50 920";
+          }
+          {
+            criteria = {app_id = "nm-connection-editor";};
+            command = "floating enable, resize set 500 420, move absolute position 50 1000";
+          }
+        ];
 
         input = {
           "type:keyboard" = {

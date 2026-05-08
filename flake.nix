@@ -1,97 +1,99 @@
 {
-  description = "A simple NixOS flake";
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+  description = "NixOS config for ramiro krapp's machines (desktop + thinkpad)";
 
+  # ============================================================
+  # INPUTS — external code we depend on
+  # ============================================================
+  inputs = {
+    # The nixpkgs collection. We track unstable so we always get the
+    # latest packages. Most things in this repo use packages from here.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    # home-manager: lets us declare per-user config (dotfiles, shell, etc.)
+    # alongside the system config.
     home-manager = {
       url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    # --- NEOVIM WITH NVF
-    # Required, nvf works best and only directly supports flakes
-    nvf = {
-      url = "github:NotAShelf/nvf";
-      # You can override the input nixpkgs to follow your system's
-      # instance of nixpkgs. This is safe to do as nvf does not depend
-      # on a binary cache.
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # See https://github.com/NotAShelf/nvf/discussions/1250
-    rust-overlay.url = "github:oxalica/rust-overlay";
-
-    krappvim.url = "github:KrappRamiro/krappvim";
-
+    # Nix User Repository — community-maintained packages outside nixpkgs.
     nur.url = "github:nix-community/NUR";
 
+    # My personal Neovim flake.
+    krappvim.url = "github:KrappRamiro/krappvim";
+
+    # Claude Code plugin marketplace. flake = false because the repo is
+    # plain JSON, not a Nix flake. See modules/home/cli/claude.nix.
     claude-plugins-official = {
       url = "github:anthropics/claude-plugins-official";
       flake = false;
     };
   };
 
+  # ============================================================
+  # OUTPUTS — what this flake produces (the NixOS configs)
+  # ============================================================
   outputs = {
     self,
     nixpkgs,
-    nixpkgs-unstable,
     home-manager,
-    nvf,
     krappvim,
     nur,
     ...
   } @ inputs: let
-    stdenv.hostPlatform.system = "x86_64-linux";
-    pkgs = nixpkgs.legacyPackages.${stdenv.hostPlatform.system};
+    system = "x86_64-linux";
+
+    # mkHost: helper that builds a NixOS configuration for one host.
+    # Each host (desktop, thinkpad) just plugs its own configuration.nix
+    # in here; the rest (overlays, home-manager wiring, system packages)
+    # is shared.
+    mkHost = hostname:
+      nixpkgs.lib.nixosSystem {
+        inherit system;
+        # specialArgs makes `inputs` available inside any module
+        # via the function arguments (e.g. { inputs, ... }: ...).
+        specialArgs = {inherit inputs;};
+        modules = [
+          # Wire up home-manager as a NixOS module.
+          inputs.home-manager.nixosModules.default
+
+          # The host-specific entrypoint.
+          ./hosts/${hostname}/configuration.nix
+
+          # Shared configuration applied to every host: allowUnfree,
+          # overlays, system packages, and the home-manager <-> flake bridge.
+          ({pkgs, ...}: {
+            # Pass `inputs` into home-manager modules too.
+            home-manager.extraSpecialArgs = {inherit inputs;};
+
+            nixpkgs.config.allowUnfree = true;
+
+            # System-wide packages (independent from home-manager).
+            environment.systemPackages = [
+              krappvim.packages.${system}.default
+            ];
+
+            # Overlays add or override packages in `pkgs`.
+            nixpkgs.overlays = [
+              inputs.nur.overlays.default
+            ];
+          })
+        ];
+      };
   in {
     nixosConfigurations = {
-      desktop = nixpkgs.lib.nixosSystem {
-        specialArgs = {inherit inputs;};
-        modules = [
-          inputs.home-manager.nixosModules.default
-          nvf.nixosModules.default
-          ./hosts/desktop/configuration.nix
-
-          # This applies the overlay to the system instance of pkgs
-          ({pkgs, ...}: {
-            home-manager.extraSpecialArgs = {inherit inputs;}; # allows home-manager to access our flake inputs, allows me to unstall things from unstable nixpkgs
-
-            # This ensures the system-level nixpkgs also sees the flag
-            nixpkgs.config.allowUnfree = true;
-
-            environment.systemPackages = [
-              krappvim.packages.x86_64-linux.default
-            ];
-            nixpkgs.overlays = [
-              inputs.rust-overlay.overlays.default
-              inputs.nur.overlays.default
-            ];
-          })
-        ];
-      };
-
-      thinkpad = nixpkgs.lib.nixosSystem {
-        specialArgs = {inherit inputs;};
-        modules = [
-          inputs.home-manager.nixosModules.default
-          nvf.nixosModules.default
-          ./hosts/thinkpad/configuration.nix
-
-          ({pkgs, ...}: {
-            home-manager.extraSpecialArgs = {inherit inputs;};
-            nixpkgs.config.allowUnfree = true;
-
-            environment.systemPackages = [
-              krappvim.packages.x86_64-linux.default
-            ];
-            nixpkgs.overlays = [
-              inputs.rust-overlay.overlays.default
-              inputs.nur.overlays.default
-            ];
-          })
-        ];
-      };
+      # ============================================================
+      # ADD YOUR HOST HERE
+      # ============================================================
+      # Each entry below maps a hostname to its `hosts/<name>/`
+      # directory (must contain configuration.nix + home.nix +
+      # hardware-configuration.nix). To add a new machine:
+      #   1. Create hosts/<new-name>/ with the three files above.
+      #   2. Add a line here:  <new-name> = mkHost "<new-name>";
+      #   3. Put the hostname into .machine-name and run `just deploy`.
+      # ============================================================
+      desktop = mkHost "desktop";
+      thinkpad = mkHost "thinkpad";
     };
   };
 }

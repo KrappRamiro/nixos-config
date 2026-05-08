@@ -13,7 +13,8 @@
       };
       ports = [22];
     };
-    blueman.enable = true; # Bluetooth Support
+    # blueman disabled — replaced by waybar bluetooth module + overskride GUI
+    blueman.enable = false;
     tumbler.enable = true; # Image/video preview
     gnome.gnome-keyring.enable = true;
 

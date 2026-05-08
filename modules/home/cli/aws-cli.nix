@@ -2,7 +2,6 @@
   lib,
   config,
   pkgs,
-  inputs,
   ...
 }: {
   options = {
@@ -12,9 +11,7 @@
   config = lib.mkIf config.awscli.enable {
     programs.awscli = {
       enable = true;
-      # I need a version that has `aws login`
-      package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.awscli2;
-      # You can still use the module's other features
+      package = pkgs.awscli2;
       settings = {
         default = {
           region = "us-east-1";

@@ -14,7 +14,6 @@
     ./cli/npm.nix
     ./cli/useful.nix
     ./cli/zsh.nix
-    ./cli/rust.nix
     ./gui/alacritty.nix
     ./gui/chromium.nix
     ./gui/firefox.nix
@@ -26,5 +25,6 @@
     ./gui/ghostty.nix
     ./gui/calibre.nix
     ./gui/steam.nix
+    ./gui/bluetooth-files.nix
   ];
 }

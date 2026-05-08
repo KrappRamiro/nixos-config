@@ -12,7 +12,7 @@
   config = lib.mkIf config.claude.enable {
     programs.claude-code = {
       enable = true;
-      package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+      package = pkgs.claude-code;
 
       marketplaces = {
         claude-plugins-official = inputs.claude-plugins-official;

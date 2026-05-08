@@ -101,8 +101,6 @@
   programs.gamemode.enable = true;
 
   fingerprint-scanner.enable = true;
-  nvf.enable = true;
-  rust.enable = true;
   pgadmin.enable = true;
   typst.enable = true;
   doctl.enable = true;

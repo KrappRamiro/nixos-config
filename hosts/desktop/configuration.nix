@@ -73,8 +73,6 @@
   fonts.dpi = 109; # Samsung Odyssey CRG9
   drivers.local-hardware-clock.enable = true;
 
-  nvf.enable = true;
-  rust.enable = true;
   pgadmin.enable = true;
   typst.enable = true;
   doctl.enable = true;

@@ -1,8 +1,7 @@
 {
-  pkgs,
   lib,
   config,
-  inputs,
+  pkgs,
   ...
 }: {
   options = {
@@ -12,14 +11,10 @@
   };
 
   config = lib.mkIf config.useful.enable {
-    # Packages that DO have HomeManager modules go after this line
-    #programs.XXXXXXX.enable = true;
-
-    # There are no HomeManager modules for the following packages, so we are installing them this way:
     home.packages = with pkgs; [
       just
       tree
-      inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.devenv # I want version 2.0 which is not yet in 25.11
+      devenv
       fastfetch
 
       # archives
@@ -37,7 +32,6 @@
       cowsay
       file
       which
-      tree
       gnused
       gnutar
       gawk
@@ -49,9 +43,6 @@
 
       # provides the npins utility
       npins
-
-      # Rust toolchain
-      rustup
 
       # Python
       python3

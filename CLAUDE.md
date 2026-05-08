@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-# Build and switch (primary workflow)
-just deploy    # nixos-rebuild switch --flake .#desktop --sudo --impure
+# Build and switch (uses .machine-name to pick the host: "desktop" or "thinkpad")
+just deploy
 
 # Build with verbose output for debugging
 just debug
@@ -15,29 +15,32 @@ just debug
 just update
 ```
 
-The `--impure` flag is intentional — it exists because home-manager won't install unfree software otherwise.
+The `--impure` flag is passed in `justfile` because home-manager won't install unfree software otherwise.
 
 ## Architecture
 
-This is a NixOS flake config for a single host (`desktop`, user `krapp`). There is one active system configuration; the `thinkpad` host is commented out.
+NixOS flake config for two hosts: `desktop` and `thinkpad`, both for user `krapp`. The justfile reads `.machine-name` (a one-line file at the repo root) to decide which host to build, so the same repo is checked out on both machines.
 
-**Flake inputs:** `nixpkgs` (25.11 stable), `nixpkgs-unstable`, `home-manager` (release-25.11), `nvf` (Neovim config framework), `rust-overlay`, and a local `krappvim` flake at `/home/krapp/dev/krappvim`.
+**Flake inputs:** `nixpkgs` (tracking `nixos-unstable`), `home-manager`, a local `krappvim` flake, `nur`, and `claude-plugins-official` (used as a marketplace source for Claude Code).
 
 ### Module hierarchy
 
 ```
-hosts/desktop/
-  configuration.nix   # System entrypoint — imports core, drivers, nix modules; enables home-manager
-  home.nix            # Home Manager entrypoint — enables/disables all home modules via options
+hosts/
+  desktop/
+    configuration.nix   # System entrypoint — imports core, drivers, nix modules; enables home-manager
+    home.nix            # Home Manager entrypoint — enables/disables all home modules via options
+  thinkpad/
+    configuration.nix   # ThinkPad-specific: TLP, fingerprint, mic LED udev, steam
+    home.nix            # Same shape as desktop, with steam + swayidle/swaylock enabled
 
 modules/
   core/               # NixOS system config (audio, boot, fonts, networking, users, wayland…)
   drivers/            # AMD GPU, hardware clock
-  nix/                # System-level programs: nvf (Neovim), rust, pgadmin, typst, doctl, vlc
-  nix/nvf/            # nvf Neovim config broken into sub-files (lsp, languages, binds, etc.)
+  nix/                # System-level programs: pgadmin, typst, doctl, vlc, calibre-kindle
   home/               # Home Manager modules, all imported via home/default.nix
-    cli/              # CLI tools (git, zsh, docker, k8s, aws-cli, claude, direnv, rust…)
-    gui/              # GUI apps (hyprland, alacritty, firefox, chromium, rofi, mako…)
+    cli/              # CLI tools (git, zsh, docker, k8s, aws-cli, claude, direnv…)
+    gui/              # GUI apps (sway, waybar, alacritty, firefox, chromium, rofi, mako…)
 ```
 
 ### Module pattern
@@ -53,15 +56,11 @@ Every home module follows the same pattern — define an option, gate config beh
 }
 ```
 
-Modules are toggled in `hosts/desktop/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate.
+Modules are toggled in `hosts/<host>/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate.
 
-### nvf (Neovim) special case
+### Rust development
 
-The nvf Neovim config lives in `modules/nix/` (not `modules/home/`) because it couldn't be made to work with Home Manager. It is a NixOS-level module enabled via `nvf.enable = true` in `configuration.nix`.
-
-### Accessing nixpkgs-unstable
-
-Use `inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.packageName` — see `modules/home/cli/useful.nix` for a working example (devenv is pulled from unstable this way).
+There are no system-wide or home-wide Rust modules. All Rust development is done per-project via `devenv` + `direnv`. If you ever need a global `rustup` for `cargo install <tool>`, add it back to `modules/home/cli/useful.nix` — but the default is "no global Rust toolchain."
 
 ### Installing Claude Code plugins declaratively
 

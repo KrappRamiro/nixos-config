@@ -2,7 +2,6 @@
   lib,
   config,
   pkgs,
-  inputs,
   ...
 }: {
   options = {
@@ -12,7 +11,7 @@
   config = lib.mkIf config.steam.enable {
     programs.mangohud = {
       enable = true;
-      package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mangohud;
+      package = pkgs.mangohud;
     };
 
     home.packages = [
