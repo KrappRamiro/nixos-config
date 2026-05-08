@@ -44,6 +44,9 @@
       # provides the npins utility
       npins
 
+      # infrastructure
+      opentofu
+
       # Python
       python3
     ];
