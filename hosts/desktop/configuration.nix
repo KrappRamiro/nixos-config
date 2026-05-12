@@ -78,4 +78,5 @@
   doctl.enable = true;
   vlc.enable = true;
   calibre-kindle.enable = true;
+  nix-du.enable = true;
 }

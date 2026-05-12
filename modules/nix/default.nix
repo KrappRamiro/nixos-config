@@ -5,5 +5,6 @@
     ./doctl.nix
     ./vlc.nix
     ./calibre-kindle.nix
+    ./nix-du.nix
   ];
 }

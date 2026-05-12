@@ -14,6 +14,7 @@
     ./cli/npm.nix
     ./cli/useful.nix
     ./cli/zsh.nix
+    ./cli/eza.nix
     ./gui/alacritty.nix
     ./gui/chromium.nix
     ./gui/firefox.nix

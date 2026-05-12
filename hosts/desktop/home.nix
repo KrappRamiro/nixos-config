@@ -71,6 +71,7 @@
   systools.enable = true;
   useful.enable = true;
   zsh.enable = true;
+  eza.enable = true;
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
