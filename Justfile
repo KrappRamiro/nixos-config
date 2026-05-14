@@ -1,36 +1,67 @@
-
 host := `cat .machine-name`
 
+# List all available recipes
+[default]
+list:
+    @just --list --unsorted
+
+# ---
+
+# Build and switch to the current machine's NixOS config (reads host from .machine-name)
+[group('nix')]
 deploy:
     NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --sudo --impure
 
+# Same as deploy but with verbose output and stack traces, useful for debugging
+[group('nix')]
 debug:
     NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --sudo --show-trace --verbose
 
+# Update all flake inputs to their latest commits
+[group('nix')]
 update:
     NIXPKGS_ALLOW_UNFREE=1 nix flake update
 
-# To re-enroll from scratch: sudo rm -rf /var/lib/fprint/ && sudo systemctl restart fprintd
-fingerprint-enroll:
-    sudo fprintd-enroll krapp
+# Apply Home Manager config standalone (Ubuntu or any non-NixOS machine)
+[group('nix')]
+home-switch:
+    NIXPKGS_ALLOW_UNFREE=1 home-manager switch --flake .#krapp --impure
 
+# ---
+
+# Exit the Sway session
+[group('desktop')]
 logout:
     swaymsg exit
 
+# Enroll fingerprint for the current user
+# To re-enroll from scratch: sudo rm -rf /var/lib/fprint/ && sudo systemctl restart fprintd
+[group('desktop')]
+fingerprint-enroll:
+    sudo fprintd-enroll krapp
+
+# ---
+
 # Battery profile: conserve battery lifespan (charge between 40-80%)
+[group('battery')]
 battery-longevity:
     echo "auto" | sudo tee /sys/class/power_supply/BAT0/charge_behaviour
     sudo tlp setcharge 50 80 BAT0
 
 # Battery profile: charge to full (e.g. before a long day without outlet)
+[group('battery')]
 battery-full:
     sudo tlp fullcharge BAT0
 
 # Battery profile: run purely from AC, ignore battery entirely (preserves charge level)
+[group('battery')]
 battery-ac-only:
     echo "inhibit-charge" | sudo tee /sys/class/power_supply/BAT0/charge_behaviour
 
+# ---
+
 # Show disk usage overview: partition usage, trash, cache breakdown, nix store
+[group('disk')]
 disk-analyze:
     @echo "=== Partition usage ==="
     df -h /
@@ -50,6 +81,7 @@ disk-analyze:
     sudo nix-collect-garbage -d --dry-run 2>&1 | grep -E "would remove|store paths would be deleted"
 
 # Remove trash, browser cache, and Python/uv package caches (no sudo needed)
+[group('disk')]
 disk-clean-safe:
     @echo "Emptying trash..."
     rm -rf ~/.local/share/Trash/*
@@ -62,15 +94,17 @@ disk-clean-safe:
     @echo "Done. Run 'df -h /' to verify."
 
 # Run nix garbage collection and delete all old system generations (requires sudo)
+[group('disk')]
 disk-clean-nix:
     sudo nix-collect-garbage -d
 
 # Full cleanup: safe caches + nix GC
+[group('disk')]
 disk-clean: disk-clean-safe disk-clean-nix
 
-# Visualize nix store space: which GC roots are keeping the most paths alive
-# Opens result in browser. Pass -s=SIZE to filter (e.g. just disk-nix-graph -s=500MB)
+# Visualize nix store space: which GC roots are keeping the most paths alive. Opens result in browser
+# Pass -s=SIZE to filter (e.g. just disk-nix-graph -s=500MB)
+[group('disk')]
 disk-nix-graph *args:
     nix-du {{args}} | dot -Tsvg > /tmp/nix-du.svg
     ${BROWSER:-firefox} /tmp/nix-du.svg
-

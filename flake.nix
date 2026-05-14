@@ -31,69 +31,104 @@
   };
 
   # ============================================================
-  # OUTPUTS — what this flake produces (the NixOS configs)
+  # OUTPUTS — what this flake produces (the NixOS and Home Manager configs)
   # ============================================================
-  outputs = {
-    self,
-    nixpkgs,
-    home-manager,
-    krappvim,
-    nur,
-    ...
-  } @ inputs: let
-    system = "x86_64-linux";
+  outputs =
+    {
+      self,
+      nixpkgs,
+      home-manager,
+      krappvim,
+      nur,
+      ...
+    }@inputs:
+    let
+      system = "x86_64-linux";
 
-    # mkHost: helper that builds a NixOS configuration for one host.
-    # Each host (desktop, thinkpad) just plugs its own configuration.nix
-    # in here; the rest (overlays, home-manager wiring, system packages)
-    # is shared.
-    mkHost = hostname:
-      nixpkgs.lib.nixosSystem {
-        inherit system;
-        # specialArgs makes `inputs` available inside any module
-        # via the function arguments (e.g. { inputs, ... }: ...).
-        specialArgs = {inherit inputs;};
-        modules = [
-          # Wire up home-manager as a NixOS module.
-          inputs.home-manager.nixosModules.default
+      # mkHost: helper that builds a NixOS configuration for one host.
+      # Each host (desktop, thinkpad) just plugs its own configuration.nix
+      # in here; the rest (overlays, home-manager wiring, system packages)
+      # is shared.
+      mkHost =
+        hostname:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          # specialArgs makes `inputs` available inside any module
+          # via the function arguments (e.g. { inputs, ... }: ...).
+          specialArgs = { inherit inputs; };
+          modules = [
+            # Wire up home-manager as a NixOS module.
+            inputs.home-manager.nixosModules.default
 
-          # The host-specific entrypoint.
-          ./hosts/${hostname}/configuration.nix
+            # The host-specific entrypoint.
+            ./hosts/${hostname}/configuration.nix
 
-          # Shared configuration applied to every host: allowUnfree,
-          # overlays, system packages, and the home-manager <-> flake bridge.
-          ({pkgs, ...}: {
-            # Pass `inputs` into home-manager modules too.
-            home-manager.extraSpecialArgs = {inherit inputs;};
+            # Shared configuration applied to every host: allowUnfree,
+            # overlays, system packages, and the home-manager <-> flake bridge.
+            (
+              { pkgs, ... }:
+              {
+                # Pass `inputs` into home-manager modules too.
+                home-manager.extraSpecialArgs = { inherit inputs; };
 
-            nixpkgs.config.allowUnfree = true;
+                nixpkgs.config.allowUnfree = true;
 
-            # System-wide packages (independent from home-manager).
-            environment.systemPackages = [
-              krappvim.packages.${system}.default
-            ];
+                # System-wide packages (independent from home-manager).
+                environment.systemPackages = [
+                  krappvim.packages.${system}.default
+                ];
 
-            # Overlays add or override packages in `pkgs`.
-            nixpkgs.overlays = [
-              inputs.nur.overlays.default
-            ];
-          })
-        ];
+                # Overlays add or override packages in `pkgs`.
+                nixpkgs.overlays = [
+                  inputs.nur.overlays.default
+                ];
+              }
+            )
+          ];
+        };
+      mkHome =
+        homeFile:
+        inputs.home-manager.lib.homeManagerConfiguration {
+          pkgs = nixpkgs.legacyPackages.${system};
+          # hace que inputs esté disponible en mis módulos
+          extraSpecialArgs = { inherit inputs; };
+          # la lista de archivos de config.
+          modules = [
+            homeFile
+            {
+              nixpkgs.config.allowUnfree = true;
+              nixpkgs.overlays = [ inputs.nur.overlays.default ];
+            }
+          ];
+        };
+
+    in
+    {
+      # --- Aca va nixosConfigurations y homeConfigurations , keywords que
+      # convenciones de NixOS y Home Manager.
+      # `nixos-rebuild` busca outputs.nixosConfigurations
+      # `home-manager switch` busca outputs.homeConfigurations
+
+      # Esto es cuando uso home-manager standalone (como en un Ubuntu)
+      homeConfigurations = { 
+        # este `krapp` tiene que coincidir con el #krapp que uso en home-manager switch
+        krapp = mkHome ./hosts/ubuntu-gocloud/home.nix;
       };
-  in {
-    nixosConfigurations = {
-      # ============================================================
-      # ADD YOUR HOST HERE
-      # ============================================================
-      # Each entry below maps a hostname to its `hosts/<name>/`
-      # directory (must contain configuration.nix + home.nix +
-      # hardware-configuration.nix). To add a new machine:
-      #   1. Create hosts/<new-name>/ with the three files above.
-      #   2. Add a line here:  <new-name> = mkHost "<new-name>";
-      #   3. Put the hostname into .machine-name and run `just deploy`.
-      # ============================================================
-      desktop = mkHost "desktop";
-      thinkpad = mkHost "thinkpad";
+
+      # Esto es para cuando uso NixOS como sistema operativo
+      nixosConfigurations = {
+        # ============================================================
+        # ADD YOUR HOST HERE
+        # ============================================================
+        # Each entry below maps a hostname to its `hosts/<name>/`
+        # directory (must contain configuration.nix + home.nix +
+        # hardware-configuration.nix). To add a new machine:
+        #   1. Create hosts/<new-name>/ with the three files above.
+        #   2. Add a line here:  <new-name> = mkHost "<new-name>";
+        #   3. Put the hostname into .machine-name and run `just deploy`.
+        # ============================================================
+        desktop = mkHost "desktop";
+        thinkpad = mkHost "thinkpad";
+      };
     };
-  };
 }
