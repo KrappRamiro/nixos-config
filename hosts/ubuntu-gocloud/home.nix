@@ -56,6 +56,21 @@
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
+  # firefox.enable intentionally omitted — using the system snap Firefox instead.
+  # The snap desktop file is firefox_firefox.desktop (not firefox.desktop).
+  xdg.configFile."mimeapps.list".force = true;
+  xdg.dataFile."applications/mimeapps.list".force = true;
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "text/html" = "firefox_firefox.desktop";
+      "x-scheme-handler/http" = "firefox_firefox.desktop";
+      "x-scheme-handler/https" = "firefox_firefox.desktop";
+      "x-scheme-handler/about" = "firefox_firefox.desktop";
+      "x-scheme-handler/unknown" = "firefox_firefox.desktop";
+      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+    };
+  };
 
   # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to
   # GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run sudo update-grub.
