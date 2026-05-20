@@ -95,4 +95,5 @@
   awscli.enable = true;
   calibre.enable = true;
   bluetoothFiles.enable = true;
+  fonts.enable = true;
 }

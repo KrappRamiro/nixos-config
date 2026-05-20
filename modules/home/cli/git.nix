@@ -5,6 +5,11 @@
 }: {
   options = {
     git.enable = lib.mkEnableOption "Enables git";
+    git.email = lib.mkOption {
+      type = lib.types.str;
+      default = "contact@krapp.dev";
+      description = "Git user email address";
+    };
   };
 
   config = lib.mkIf config.git.enable {
@@ -12,7 +17,7 @@
       enable = true;
       settings = {
         user.name = "Ramiro Krapp";
-        user.email = "krappramiro.jpg@gmail.com";
+        user.email = config.git.email;
         push.default = "simple"; # Match modern push behavior
         credential.helper = "cache --timeout=7200";
         init.defaultBranch = "main"; # Set default new branches to 'main'

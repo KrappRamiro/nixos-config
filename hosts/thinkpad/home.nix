@@ -78,4 +78,5 @@
   calibre.enable = true;
   steam.enable = true;
   bluetoothFiles.enable = true;
+  fonts.enable = true;
 }

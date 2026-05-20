@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ pkgs, inputs, config, ... }:
 {
   home.username = "krapp";
   home.homeDirectory = "/home/krapp";
@@ -15,11 +15,28 @@
 
   programs.home-manager.enable = true;
 
+  # On non-NixOS (Ubuntu), this adds ~/.nix-profile/share to XDG_DATA_DIRS
+  # via ~/.profile so launchers can find .desktop files installed by HM.
+  # nixGL wraps GUI apps with the system's OpenGL/Vulkan libraries so they
+  # can get a GL context (ghostty, etc. fail without this on non-NixOS).
+  targets.genericLinux = {
+    enable = true;
+    nixGL = {
+      packages = inputs.nixgl.packages;
+      defaultWrapper = "mesa";
+    };
+  };
+
+  programs.ghostty.package = config.lib.nixGL.wrap pkgs.ghostty;
+  wayland.windowManager.sway.package = config.lib.nixGL.wrap pkgs.sway;
+  services.wpaperd.package = config.lib.nixGL.wrap pkgs.wpaperd;
+
   imports = [ ../../modules/home ];
 
   # CLI
   gh.enable = true;
   git.enable = true;
+  git.email = "contact@krapp.dev";
   k8s.enable = true;
   monitoring.enable = true;
   networking.enable = true;
@@ -35,15 +52,64 @@
   claude.enable = true;
 
   # GUI
+  slack.enable = true;
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
-  firefox.enable = true;
 
-  # Sway — desactivado por ahora, activar cuando confirmes que funciona en Ubuntu
-  sway.enable = false;
-  waybar.enable = false;
-  rofi.enable = false;
-  mako.enable = false;
-  screenshotin.enable = false;
+  # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to
+  # GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run sudo update-grub.
+  # GRUB is system-managed so Home Manager can't do this automatically.
+
+  # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
+  # so HM can't write there directly. We generate the file in the user's
+  # XDG data dir and the README documents the one-time root symlink.
+  # GDM launches the session via /bin/sh (dash), which does NOT source
+  # ~/.bashrc. Nix is only configured there, so sway would start with the
+  # system default PATH — missing ~/.nix-profile/bin entirely. This means
+  # swaymsg (used by HM's sway-session.target wiring), rofi, and any other
+  # bare-name exec commands would silently fail.
+  #
+  # hm-session-vars.sh is the file HM generates with all session variables;
+  # it sources nix.sh which adds the Nix profile to PATH. Sourcing it here
+  # gives sway (and all its children) the full Nix environment.
+  xdg.dataFile."wayland-sessions/sway.desktop".text = ''
+    [Desktop Entry]
+    Name=Sway
+    Comment=An i3-compatible Wayland compositor
+    Exec=/bin/sh -c '. $HOME/.nix-profile/etc/profile.d/hm-session-vars.sh && exec $HOME/.nix-profile/bin/sway'
+    Type=Application
+    DesktopNames=sway;wlroots
+  '';
+
+  fonts.enable = true;
+  sway.enable = true;
+  sway.wallpapers = ../../assets/wallpapers;
+
+  wayland.windowManager.sway.extraConfig = ''
+    exec /bin/sh -c '. $HOME/.profile && systemctl --user import-environment PATH'
+
+    output eDP-1    pos 0    0 res 1920x1200
+    output HDMI-A-1 pos 1920 0 res 2560x1440 mode 2560x1440@100Hz
+
+    workspace 1  output HDMI-A-1
+    workspace 2  output HDMI-A-1
+    workspace 3  output HDMI-A-1
+    workspace 4  output HDMI-A-1
+    workspace 5  output HDMI-A-1
+    workspace 6  output HDMI-A-1
+    workspace 7  output eDP-1
+    workspace 8  output eDP-1
+    workspace 9  output eDP-1
+    workspace 10 output eDP-1
+
+    assign [class="discord"] workspace 7
+    assign [class="Slack"]   workspace 8
+
+    exec discord
+  '';
+  waybar.enable = true;
+  rofi.enable = true;
+  mako.enable = true;
+  screenshotin.enable = true;
 }

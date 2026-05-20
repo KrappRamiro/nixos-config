@@ -74,7 +74,16 @@ sh <(curl -L https://nixos.org/nix/install) --daemon
 
 > INFO: Usar `--daemon` (multi-user) corre un `nix-daemon` como root.
 
-### 2. Clonar el repo y aplicar la config
+### 2. Habilitar flakes
+
+El installer de Nix no habilita flakes por defecto. Habilitarlos antes de seguir:
+
+```bash
+mkdir -p ~/.config/nix
+echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+```
+
+### 3. Clonar el repo y aplicar la config
 
 ```bash
 git clone https://github.com/KrappRamiro/nixos-config ~/nixos-config
@@ -88,6 +97,64 @@ just home-switch
 ```
 
 La config del host Ubuntu está en `hosts/ubuntu-gocloud/home.nix`.
+
+### 4. Pasos manuales post-install (una sola vez)
+
+Estos pasos requieren permisos de sistema y no se pueden automatizar con Home Manager standalone.
+
+**Agregar el usuario al grupo `video`:**
+
+Sway necesita acceso a `/dev/dri/card*` (owned `root:video`) para hacer DRM atomic commits. Sin esto aparece `Permission denied` al intentar renderizar:
+
+```bash
+sudo usermod -aG video krapp
+```
+
+Hacer logout completo para que el grupo se aplique.
+
+**Por qué el `.desktop` sourcéa `hm-session-vars.sh`:**
+
+GDM lanza la sesión con `/bin/sh` (dash), que no sourcéa `~/.bashrc`. El setup de Nix (PATH a `~/.nix-profile/bin`) vive en `.bashrc`, entonces sway arranca con el PATH default de Ubuntu — sin Nix. Esto rompe todo lo que use nombres bare: `swaymsg` (que HM usa internamente para activar `sway-session.target`), `rofi`, y cualquier `exec` en el config de sway.
+
+`hm-session-vars.sh` es generado por HM y sourcéa `nix.sh`, que agrega el perfil de Nix al PATH. Al sourcearlo en el `Exec` del `.desktop`, sway y todos sus procesos hijos tienen el entorno de Nix completo.
+
+**Instalar xdg-desktop-portal para screen sharing:**
+
+Screen sharing en Wayland (Chrome, Discord, Slack, etc.) requiere `xdg-desktop-portal-wlr`. Home Manager no puede instalar servicios de sistema, así que hay que hacerlo con apt una sola vez:
+
+```bash
+sudo apt install xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk pipewire wireplumber
+```
+
+La inicialización del entorno D-Bus ya está en la config de Sway (`dbus-update-activation-environment`), así que no hace falta ningún otro paso.
+
+**Registrar Sway como sesión en GDM:**
+
+Home Manager instala el `.desktop` de Sway en `~/.nix-profile/share/wayland-sessions/`, pero GDM no lo encuentra por dos razones:
+- GDM corre como usuario `gdm` y no lee rutas del perfil de usuario
+- El `.desktop` del paquete tiene `Exec=sway` sin path absoluto, que GDM no puede resolver
+
+Home Manager genera el archivo de sesión correcto en `~/.local/share/wayland-sessions/sway.desktop`. Hay que hacer dos cosas una sola vez:
+
+**1.** Permitir que `gdm-greeter` pueda traversar el home para seguir el symlink (por defecto el home es `750`, GDM corre como otro usuario y no puede entrar):
+
+```bash
+chmod o+x /home/krapp /home/krapp/.local /home/krapp/.local/share
+```
+
+**2.** Symlinkear el archivo al path de sistema (requiere root):
+
+```bash
+sudo ln -sf ~/.local/share/wayland-sessions/sway.desktop /usr/share/wayland-sessions/sway.desktop
+```
+
+Después reiniciar GDM para que lo detecte:
+
+```bash
+sudo systemctl restart gdm
+```
+
+En el login, clickear en el nombre de usuario y usar el ícono de engranaje ⚙ (esquina inferior derecha) para elegir la sesión Sway.
 
 ## Usage
 

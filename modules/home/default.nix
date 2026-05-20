@@ -27,5 +27,7 @@
     ./gui/calibre.nix
     ./gui/steam.nix
     ./gui/bluetooth-files.nix
+    ./gui/fonts.nix
+    ./gui/slack.nix
   ];
 }

@@ -44,14 +44,17 @@
 
       config = rec {
         modifier = "Mod4";
-        terminal = "ghostty";
+        terminal = "${config.programs.ghostty.package}/bin/ghostty";
 
         # Disable the built-in swaybar — we use waybar
         bars = [];
 
+        # Absolute store paths are required here: on non-NixOS (Ubuntu), GDM
+        # does not source ~/.bashrc so sway's PATH lacks ~/.nix-profile/bin.
+        # Bare command names like "mako" or "waybar" would silently fail.
         startup =
-          lib.optional config.mako.enable {command = "mako";}
-          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires waybar";};
+          lib.optional config.mako.enable {command = "${pkgs.mako}/bin/mako";}
+          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";};
         # nm-applet intentionally NOT started — waybar's network module + nm-connection-editor cover it.
         # wpaperd runs as a systemd user service.
 
@@ -80,12 +83,15 @@
           "type:keyboard" = {
             xkb_layout = "us,latam";
             xkb_options = "ctrl:nocaps";
+          };
+          "type:pointer" = {
             accel_profile = "flat";
           };
           "type:touchpad" = {
             tap = "enabled";
             natural_scroll = "enabled";
             dwt = "enabled"; # disable-while-typing
+            accel_profile = "flat";
           };
         };
 
@@ -102,9 +108,9 @@
 
         keybindings = lib.mkOptionDefault {
           # Launch programs
-          "${modifier}+Return" = "exec ghostty";
-          "${modifier}+space" = "exec rofi -show drun";
-          "XF86Assistant" = "exec rofi -show drun"; # Copilot key
+          "${modifier}+Return" = "exec ${config.programs.ghostty.package}/bin/ghostty";
+          "${modifier}+space" = "exec ${pkgs.rofi}/bin/rofi -show drun";
+          "XF86Assistant" = "exec ${pkgs.rofi}/bin/rofi -show drun"; # Copilot key
 
           # Kill window
           "${modifier}+q" = "kill";

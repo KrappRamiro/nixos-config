@@ -28,6 +28,13 @@
       url = "github:anthropics/claude-plugins-official";
       flake = false;
     };
+
+    # nixGL: wraps nix-installed binaries with the system's OpenGL/Vulkan
+    # libraries. Required for GUI apps (e.g. ghostty) on non-NixOS systems.
+    nixgl = {
+      url = "github:nix-community/nixGL";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   # ============================================================
@@ -97,7 +104,9 @@
             homeFile
             {
               nixpkgs.config.allowUnfree = true;
-              nixpkgs.overlays = [ inputs.nur.overlays.default ];
+              nixpkgs.overlays = [
+                inputs.nur.overlays.default
+              ];
             }
           ];
         };
