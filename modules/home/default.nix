@@ -15,6 +15,7 @@
     ./cli/useful.nix
     ./cli/zsh.nix
     ./cli/eza.nix
+    ./cli/kiro.nix
     ./gui/alacritty.nix
     ./gui/chromium.nix
     ./gui/firefox.nix
@@ -29,5 +30,6 @@
     ./gui/bluetooth-files.nix
     ./gui/fonts.nix
     ./gui/slack.nix
+    ./gui/kiro-ide.nix
   ];
 }

@@ -50,6 +50,7 @@
   npm.enable = true;
   awscli.enable = true;
   claude.enable = true;
+  kiro-cli.enable = true;
 
   # GUI
   slack.enable = true;
@@ -96,6 +97,10 @@
     Type=Application
     DesktopNames=sway;wlroots
   '';
+
+  # kiro.enable = true;
+  # kiro.noSandbox = true;  # needed on Ubuntu — see kiro-ide.nix for explanation
+  # programs.kiro.package = config.lib.nixGL.wrap pkgs.kiro;
 
   fonts.enable = true;
   sway.enable = true;
