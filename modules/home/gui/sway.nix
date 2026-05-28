@@ -81,7 +81,9 @@
 
         input = {
           "type:keyboard" = {
-            xkb_layout = "us,latam";
+            xkb_layout = "us";
+            # altgr-intl: US layout where Right Alt acts as AltGr — Right Alt+a/e/i/o/u/n → á/é/í/ó/ú/ñ
+            xkb_variant = "altgr-intl";
             xkb_options = "ctrl:nocaps";
           };
           "type:pointer" = {
@@ -153,9 +155,6 @@
           "${modifier}+Shift+8" = "move container to workspace number 8";
           "${modifier}+Shift+9" = "move container to workspace number 9";
           "${modifier}+Shift+0" = "move container to workspace number 10";
-
-          # Switch keyboard layout (us ↔ latam)
-          "${modifier}+Ctrl+Alt+space" = "input type:keyboard xkb_switch_layout next";
 
           # Screenshot
           "${modifier}+Shift+s" = "exec screenshotin";

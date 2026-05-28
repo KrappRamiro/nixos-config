@@ -26,8 +26,8 @@
   # To understand what options are valid here, see the output of
   #    cat $(nix-build --no-out-link '<nixpkgs>' -A xkeyboard_config)/etc/X11/xkb/rules/base.lst
   services.xserver.xkb = {
-    # remember to make this match with wayland.windowManager.hyprland.settings.input.kb_layout
-    layout = "us,latam";
-    # Switching keyboard layout is managed by Hyprland
+    layout = "us";
+    # altgr-intl: US layout where Right Alt acts as AltGr — Right Alt+a/e/i/o/u/n → á/é/í/ó/ú/ñ
+    variant = "altgr-intl";
   };
 }
