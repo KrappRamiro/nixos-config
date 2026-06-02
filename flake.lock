@@ -81,16 +81,17 @@
         "plugins-lze": "plugins-lze",
         "plugins-lzextras": "plugins-lzextras",
         "plugins-milli": "plugins-milli",
+        "plugins-mind": "plugins-mind",
         "plugins-tiny-code-action": "plugins-tiny-code-action",
         "plugins-tiny-inline-diagnostic": "plugins-tiny-inline-diagnostic",
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1778603025,
-        "narHash": "sha256-ijaXvHytYXYD0IqbkegCWqXGqoZicHvz8PhU8sKm7BY=",
+        "lastModified": 1780420505,
+        "narHash": "sha256-tuJX1p6XfdqXZV7N1DbLmnoDDNN4cVRmYLRANMDwo/o=",
         "owner": "KrappRamiro",
         "repo": "krappvim",
-        "rev": "37aedbc76b9b98c62df9ef99a52e71041550ddbd",
+        "rev": "d4708892e0bf62418b710c6ce7d30cc56efc9ba3",
         "type": "github"
       },
       "original": {
@@ -232,6 +233,22 @@
       "original": {
         "owner": "Amansingh-afk",
         "repo": "milli.nvim",
+        "type": "github"
+      }
+    },
+    "plugins-mind": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1700524216,
+        "narHash": "sha256-b4atXqR3nO0y3J8RLz4oGCoIssKUfWdZh3rdCfxRi9Y=",
+        "owner": "Selyss",
+        "repo": "mind.nvim",
+        "rev": "3ab126f62f93d204beb7212df7bca9038456b261",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Selyss",
+        "repo": "mind.nvim",
         "type": "github"
       }
     },
