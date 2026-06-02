@@ -57,18 +57,28 @@
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
-  # firefox.enable intentionally omitted — using the system snap Firefox instead.
-  # The snap desktop file is firefox_firefox.desktop (not firefox.desktop).
+  firefox.enable = true;
+  programs.firefox.package = config.lib.nixGL.wrap pkgs.firefox;
+  programs.firefox.languagePacks = [ "es-AR" "en-US" ];
+  programs.firefox.profiles.gocloud = {
+    id = 0;
+    isDefault = true;
+    extensions.packages = [ pkgs.nur.repos.rycee.firefox-addons.passbolt ];
+    settings = {
+      "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
+    };
+  };
+
   xdg.configFile."mimeapps.list".force = true;
   xdg.dataFile."applications/mimeapps.list".force = true;
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "text/html" = "firefox_firefox.desktop";
-      "x-scheme-handler/http" = "firefox_firefox.desktop";
-      "x-scheme-handler/https" = "firefox_firefox.desktop";
-      "x-scheme-handler/about" = "firefox_firefox.desktop";
-      "x-scheme-handler/unknown" = "firefox_firefox.desktop";
+      "text/html" = "firefox.desktop";
+      "x-scheme-handler/http" = "firefox.desktop";
+      "x-scheme-handler/https" = "firefox.desktop";
+      "x-scheme-handler/about" = "firefox.desktop";
+      "x-scheme-handler/unknown" = "firefox.desktop";
       "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
     };
   };

@@ -84,6 +84,14 @@
   };
   waybar.enable = true;
   firefox.enable = true;
+  programs.firefox.languagePacks = [ "es-AR" "en-US" ];
+  programs.firefox.profiles.personal = {
+    id = 0;
+    isDefault = true;
+    settings = {
+      "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
+    };
+  };
   rofi.enable = true;
   tealdeer.enable = true;
   screenshotin.enable = true;

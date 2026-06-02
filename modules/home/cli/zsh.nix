@@ -10,6 +10,12 @@
     programs.zsh = {
       enable = true;
       enableCompletion = true;
+      history = {
+        size = 100000;    # entradas en memoria por sesión
+        save = 100000;    # entradas persistidas en ~/.zsh_history
+        ignoreAllDups = false; # en caso de true, si el mismo comando ya está en el historial, borra el viejo en vez de duplicar
+        share = true;     # todas las sesiones de zsh comparten el mismo historial en tiempo real
+      };
       plugins = [
         {
           name = "zsh-history-substring-search";
@@ -18,8 +24,11 @@
         }
       ];
       initContent = ''
+        zmodload zsh/terminfo
         bindkey "$terminfo[kcuu1]" history-substring-search-up
         bindkey "$terminfo[kcud1]" history-substring-search-down
+        bindkey '^[[A' history-substring-search-up
+        bindkey '^[[B' history-substring-search-down
       '';
     };
 
