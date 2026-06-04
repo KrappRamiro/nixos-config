@@ -87,11 +87,11 @@
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1780421411,
-        "narHash": "sha256-UKjf9Cboegy44aPvc7fbhhzg67gp0Bc+XfcT47u4dlY=",
+        "lastModified": 1780604876,
+        "narHash": "sha256-bGsQ538pemVBdYqcF8MfQEohZcvgCfb70swKmY0z1l0=",
         "owner": "KrappRamiro",
         "repo": "krappvim",
-        "rev": "094cbe8901653febf10977b43fbbe224ce5cfca5",
+        "rev": "f7d19d63b4407373d176cc7eaab56befc83e65ec",
         "type": "github"
       },
       "original": {
