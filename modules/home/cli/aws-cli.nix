@@ -20,11 +20,22 @@
       };
     };
 
-    home.sessionVariables = {
-      AWS_CONFIG_FILE = "${config.home.homeDirectory}/.aws/file-used-to-stop-aws-login-to-complain-about-a-read-only-filesystem";
-    };
     home.packages = [
       pkgs.ssm-session-manager-plugin
+      pkgs.granted
     ];
+
+    # alias requerido por granted: sin source, las variables de entorno no llegan al shell actual
+    programs.zsh.shellAliases.assume = "source assume";
+
+    # wrapper de AWS CLI para recordarme que tengo que correr assume para seleccionar un profile
+    programs.zsh.initContent = ''
+      aws() {
+        if [[ -z "$AWS_PROFILE" && -z "$AWS_ACCESS_KEY_ID" ]]; then
+          echo "[!] No hay profile activo. Corré 'assume' para seleccionar uno."
+        fi
+        command aws "$@"
+      }
+    '';
   };
 }

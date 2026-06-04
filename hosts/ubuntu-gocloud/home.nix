@@ -63,7 +63,10 @@
   programs.firefox.profiles.gocloud = {
     id = 0;
     isDefault = true;
-    extensions.packages = [ pkgs.nur.repos.rycee.firefox-addons.passbolt ];
+    extensions.packages = [
+        pkgs.nur.repos.rycee.firefox-addons.passbolt
+        pkgs.nur.repos.rycee.firefox-addons.granted
+      ];
     settings = {
       "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
     };
