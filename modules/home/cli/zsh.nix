@@ -24,6 +24,10 @@
         }
       ];
       initContent = ''
+        # Allow # comments in interactive shell. Without this, typing "# foo" at
+        # the prompt tries to run "#" as a command → "zsh: command not found: #"
+        setopt INTERACTIVE_COMMENTS
+
         zmodload zsh/terminfo
         bindkey "$terminfo[kcuu1]" history-substring-search-up
         bindkey "$terminfo[kcud1]" history-substring-search-down
