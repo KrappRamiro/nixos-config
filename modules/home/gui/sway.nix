@@ -38,6 +38,11 @@
   config = lib.mkIf config.sway.enable {
     home.sessionVariables.XDG_CURRENT_DESKTOP = "sway";
 
+    home.packages = with pkgs; [
+      brightnessctl
+      playerctl
+    ];
+
     wayland.windowManager.sway = {
       enable = true;
       xwayland = true;

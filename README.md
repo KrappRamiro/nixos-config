@@ -104,7 +104,9 @@ Estos pasos requieren permisos de sistema y no se pueden automatizar con Home Ma
 
 **Agregar el usuario al grupo `video`:**
 
-Sway necesita acceso a `/dev/dri/card*` (owned `root:video`) para hacer DRM atomic commits. Sin esto aparece `Permission denied` al intentar renderizar:
+El grupo `video` da acceso a dos cosas:
+- `/dev/dri/card*` — Sway necesita esto para DRM atomic commits; sin él aparece `Permission denied` al renderizar
+- `/sys/class/backlight/*/brightness` — `brightnessctl` necesita esto para controlar el brillo de pantalla; sin el grupo solo root puede escribir ahí
 
 ```bash
 sudo usermod -aG video krapp
