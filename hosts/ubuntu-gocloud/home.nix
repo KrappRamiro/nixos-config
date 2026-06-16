@@ -142,6 +142,7 @@
     exec discord
   '';
   waybar.enable = true;
+  waybar.battery.enable = true;
   rofi.enable = true;
   mako.enable = true;
   screenshotin.enable = true;
