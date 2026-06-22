@@ -46,6 +46,9 @@
     swappy
     slurp
 
+    # Window picker for xdg-desktop-portal-wlr (required for per-window screen sharing)
+    wofi
+
     # Monitor brightness control
     brightnessctl
     # Controlling music with keyboard

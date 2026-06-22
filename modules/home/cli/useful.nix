@@ -46,6 +46,7 @@
 
       # infrastructure
       opentofu
+      mysql84 # MySQL CLI client
 
       # Python
       python3

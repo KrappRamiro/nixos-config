@@ -14,6 +14,7 @@
       dnsutils # dig + nslookup
       ldns # replacement of dig, it provides the command drill
       aria2 # lightweight multi-protocol & multi-source CLI download utility
+      dhcpcd # DHCP client (replaces dhclient; use: sudo dhcpcd <iface>)
     ];
   };
 
