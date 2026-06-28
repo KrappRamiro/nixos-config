@@ -53,5 +53,8 @@
     brightnessctl
     # Controlling music with keyboard
     playerctl
+
+    # GUI display configuration
+    wdisplays
   ];
 }

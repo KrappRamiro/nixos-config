@@ -35,6 +35,7 @@
 
   # CLI
   gh.enable = true;
+  glab.enable = true;
   git.enable = true;
   git.email = "contact@krapp.dev";
   k8s.enable = true;
@@ -119,6 +120,7 @@
   sway.enable = true;
   sway.wallpapers = ../../assets/wallpapers;
 
+  # `swaymsg -t get_outputs` shows you the possible outputs for your displays
   wayland.windowManager.sway.extraConfig = ''
     exec /bin/sh -c '. $HOME/.profile && systemctl --user import-environment PATH'
 

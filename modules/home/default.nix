@@ -5,6 +5,7 @@
     ./cli/direnv.nix
     ./cli/docker.nix
     ./cli/gh.nix
+    ./cli/glab.nix
     ./cli/git.nix
     ./cli/k8s.nix
     ./cli/monitoring.nix
