@@ -47,6 +47,7 @@
       # infrastructure
       opentofu
       mysql84 # MySQL CLI client
+      postgresql # psql client
 
       # Python
       python3
