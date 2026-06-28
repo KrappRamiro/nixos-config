@@ -48,6 +48,7 @@
       opentofu
       mysql84 # MySQL CLI client
       postgresql # psql client
+      mosquitto # MQTT clients (mosquitto_pub, mosquitto_sub)
 
       # Python
       python3

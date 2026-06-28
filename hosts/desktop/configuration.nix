@@ -69,6 +69,7 @@
   ];
 
   # Drivers settings
+  core.nix-ld.enable = true;
   drivers.amdgpu.enable = true;
   fonts.dpi = 109; # Samsung Odyssey CRG9
   drivers.local-hardware-clock.enable = true;

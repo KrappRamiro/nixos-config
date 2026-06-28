@@ -13,6 +13,7 @@
     ./services.nix
     ./unfree-firmware.nix
     ./users.nix
+    ./nix-ld.nix
     ./virtualisation.nix
     ./wayland.nix
   ];
