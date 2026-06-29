@@ -43,6 +43,7 @@
   networking.enable = true;
   systools.enable = true;
   useful.enable = true;
+  grip.enable = true;
   zsh.enable = true;
   eza.enable = true;
   tealdeer.enable = true;

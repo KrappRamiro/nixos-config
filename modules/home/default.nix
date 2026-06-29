@@ -16,6 +16,7 @@
     ./cli/useful.nix
     ./cli/zsh.nix
     ./cli/eza.nix
+    ./cli/grip.nix
     ./cli/kiro.nix
     ./gui/alacritty.nix
     ./gui/chromium.nix
