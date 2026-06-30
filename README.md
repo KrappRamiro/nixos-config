@@ -158,6 +158,20 @@ sudo systemctl restart gdm
 
 En el login, clickear en el nombre de usuario y usar el ícono de engranaje ⚙ (esquina inferior derecha) para elegir la sesión Sway.
 
+### Redmine MCP config files
+
+The Redmine MCP server reads credentials and user info from `~/.config/redmine/`
+at runtime (never stored in the repo). Create these files once per machine:
+
+```bash
+mkdir -p ~/.config/redmine
+echo "<redmine-url>"      > ~/.config/redmine/url       # URL base de tu instancia (e.g. https://redmine.example.com/)
+echo "<api-key>"          > ~/.config/redmine/api-key   # My account → API access key → Show
+echo "<username>"         > ~/.config/redmine/username  # Tu login de Redmine (My account → Identificador)
+echo "<user-id>"          > ~/.config/redmine/user-id      # curl -H "X-Redmine-API-Key: $(cat ~/.config/redmine/api-key)" "$(cat ~/.config/redmine/url)users/current.json" | jq .user.id
+echo "<rrhh-email>"      > ~/.config/redmine/rrhh-email  # Email de administración al que se envía el reporte mensual de horas
+```
+
 ## Usage
 
 ```bash
