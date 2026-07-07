@@ -42,7 +42,7 @@
       [Desktop Entry]
       Name=wdisplays
       Comment=Wayland display configurator
-      Exec=wdisplays
+      Exec=${pkgs.wdisplays}/bin/wdisplays
       Icon=preferences-desktop-display
       Type=Application
       Categories=Settings;HardwareSettings;
