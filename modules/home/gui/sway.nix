@@ -38,6 +38,16 @@
   config = lib.mkIf config.sway.enable {
     home.sessionVariables.XDG_CURRENT_DESKTOP = "sway";
 
+    xdg.dataFile."applications/wdisplays.desktop".text = ''
+      [Desktop Entry]
+      Name=wdisplays
+      Comment=Wayland display configurator
+      Exec=wdisplays
+      Icon=preferences-desktop-display
+      Type=Application
+      Categories=Settings;HardwareSettings;
+    '';
+
     home.packages = with pkgs; [
       brightnessctl
       playerctl
