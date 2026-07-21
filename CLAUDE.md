@@ -64,6 +64,8 @@ There are no system-wide or home-wide Rust modules. All Rust development is done
 
 ### Installing Claude Code plugins declaratively
 
+Reference: [Home Manager `programs.claude-code` options](https://nix-community.github.io/home-manager/options/home-manager/programs/claude-code.html) (covers `mcpServers`, `marketplaces`, `settings`, `rules`, `plugins`, and the rest of the module surface).
+
 Claude Code's `settings.json` is managed by Home Manager as a read-only Nix store symlink, so the interactive plugin installer in the Claude Code UI fails with `EROFS: read-only file system`. Plugins must be installed declaratively.
 
 The correct pattern (discovered from https://github.com/nix-community/home-manager/pull/8934#issuecomment-4172699593) is:
@@ -76,15 +78,15 @@ claude-plugins-official = {
 };
 ```
 
-2. In `modules/home/cli/claude.nix`, reference the marketplace via `marketplaces` and enable specific plugins by name via `settings.enabledPlugins`:
+2. In `modules/home/cli/claude.nix`, reference the marketplace via `marketplaces` and enable specific plugins by name via `settings.enabledPlugins`. **Do not name the `marketplaces` key `claude-plugins-official`** (or any other name Anthropic reserves for its own marketplaces) — Claude Code's `/plugin` command only trusts those reserved names when the registered source is a live GitHub reference under the `anthropics` org, but Home Manager always registers marketplaces as a local `directory` source pointing at the fetched `/nix/store` path, discarding the GitHub provenance. A reserved name here always fails with an "untrusted source" error. Use a non-reserved key instead:
 ```nix
 programs.claude-code = {
   marketplaces = {
-    claude-plugins-official = inputs.claude-plugins-official;
+    claude-plugins-official-nix = inputs.claude-plugins-official;
   };
   settings = {
     enabledPlugins = {
-      "rust-analyzer-lsp@claude-plugins-official" = true;
+      "rust-analyzer-lsp@claude-plugins-official-nix" = true;
     };
   };
 };
