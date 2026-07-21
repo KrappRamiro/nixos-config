@@ -87,6 +87,11 @@
             command = toString mcpRedmineWrapper;
           };
         };
+        # skills = {};
+
+        rules = {
+          google-dev-style = ./claude_code_rules/google-dev-style.md;
+        };
       };
 
       # ~/.claude.json holds dynamic state that Claude Code updates at runtime
