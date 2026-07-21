@@ -91,6 +91,7 @@
 
         rules = {
           google-dev-style = ./claude_code_rules/google-dev-style.md;
+          aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
         };
       };
 
