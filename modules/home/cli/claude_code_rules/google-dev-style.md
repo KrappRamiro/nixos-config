@@ -3,6 +3,8 @@
 Follow the Google developer documentation style guide for all prose: docs,
 comments, commit messages, PR descriptions, and any other written content.
 
+Do not use emdashes.
+
 Before writing content that falls into one of the categories below, fetch
 the corresponding URL and apply the guidance from that page:
 
