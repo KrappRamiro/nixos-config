@@ -73,6 +73,7 @@
   drivers.amdgpu.enable = true;
   fonts.dpi = 109; # Samsung Odyssey CRG9
   drivers.local-hardware-clock.enable = true;
+  fstrim.enable = true;
 
   pgadmin.enable = true;
   typst.enable = true;

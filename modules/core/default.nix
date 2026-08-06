@@ -11,6 +11,7 @@
     ./qmk-via.nix
     ./reduce-disk-usage.nix
     ./services.nix
+    ./fstrim.nix
     ./unfree-firmware.nix
     ./users.nix
     ./nix-ld.nix
