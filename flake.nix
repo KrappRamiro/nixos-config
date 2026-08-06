@@ -29,6 +29,32 @@
       flake = false;
     };
 
+    # CodSpeed's Claude Code plugin marketplace (performance testing/
+    # benchmarking tools). Same reasoning as claude-plugins-official above.
+    codspeed-claude-plugin = {
+      url = "github:CodSpeedHQ/codspeed";
+      flake = false;
+    };
+
+    # Jesse Vincent's Superpowers skills library marketplace.
+    superpowers = {
+      url = "github:obra/superpowers";
+      flake = false;
+    };
+
+    # claude-mem: persistent memory / context compression plugin marketplace.
+    claude-mem = {
+      url = "github:thedotmack/claude-mem";
+      flake = false;
+    };
+
+    # alirezarezvani/claude-skills: large multi-domain skills marketplace
+    # (88 plugins across engineering, product, marketing, etc.).
+    claude-skills = {
+      url = "github:alirezarezvani/claude-skills";
+      flake = false;
+    };
+
     # nixGL: wraps nix-installed binaries with the system's OpenGL/Vulkan
     # libraries. Required for GUI apps (e.g. ghostty) on non-NixOS systems.
     nixgl = {

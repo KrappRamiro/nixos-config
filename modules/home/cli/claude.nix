@@ -114,6 +114,13 @@
           # Using a non-reserved key sidesteps the check entirely (the
           # restriction is keyed on the marketplace *name*, not its content).
           claude-plugins-official-nix = inputs.claude-plugins-official;
+          # CodSpeed's own marketplace repo (single plugin, source "./" — see
+          # its .claude-plugin/marketplace.json). Not a reserved Anthropic
+          # name, so no naming workaround needed here.
+          codspeed = inputs.codspeed-claude-plugin;
+          superpowers-nix = inputs.superpowers;
+          claude-mem-nix = inputs.claude-mem;
+          claude-skills-nix = inputs.claude-skills;
         };
 
         settings = {
@@ -125,6 +132,104 @@
             # plugins/frontend-design
             # plugins/gopls-lsp
             "rust-analyzer-lsp@claude-plugins-official-nix" = true;
+            "frontend-design@claude-plugins-official-nix" = true;
+            "code-review@claude-plugins-official-nix" = true;
+            "code-modernization@claude-plugins-official-nix" = true;
+            "code-simplifier@claude-plugins-official-nix" = true;
+            "security-guidance@claude-plugins-official-nix" = true;
+            "codspeed@codspeed" = true;
+            "superpowers@superpowers-nix" = true;
+            "claude-mem@claude-mem-nix" = true;
+            # claude-skills-nix: all 88 plugins from alirezarezvani/claude-skills,
+            # spanning engineering, product, marketing, finance, compliance, etc.
+            "a11y-audit@claude-skills-nix" = true;
+            "aeo@claude-skills-nix" = true;
+            "agent-harness@claude-skills-nix" = true;
+            "agenthub@claude-skills-nix" = true;
+            "agile-product-owner@claude-skills-nix" = true;
+            "andreessen@claude-skills-nix" = true;
+            "apple-hig-expert@claude-skills-nix" = true;
+            "arquiteto-de-empresa@claude-skills-nix" = true;
+            "autoresearch-agent@claude-skills-nix" = true;
+            "behuman@claude-skills-nix" = true;
+            "business-growth-skills@claude-skills-nix" = true;
+            "business-investment-advisor@claude-skills-nix" = true;
+            "business-operations-skills@claude-skills-nix" = true;
+            "c-level-agents@claude-skills-nix" = true;
+            "c-level-skills@claude-skills-nix" = true;
+            "capture-skill@claude-skills-nix" = true;
+            "caveman@claude-skills-nix" = true;
+            "chaos-engineering@claude-skills-nix" = true;
+            "chief-ai-officer-advisor@claude-skills-nix" = true;
+            "chief-customer-officer-advisor@claude-skills-nix" = true;
+            "chief-data-officer-advisor@claude-skills-nix" = true;
+            "claude-coach@claude-skills-nix" = true;
+            "code-to-prd@claude-skills-nix" = true;
+            "code-tour@claude-skills-nix" = true;
+            "collab-proof@claude-skills-nix" = true;
+            "commercial-skills@claude-skills-nix" = true;
+            "compliance-os@claude-skills-nix" = true;
+            "compliance-team-eu-ai-act@claude-skills-nix" = true;
+            "compliance-team-iso42001@claude-skills-nix" = true;
+            "data-quality-auditor@claude-skills-nix" = true;
+            "deep-research@claude-skills-nix" = true;
+            "deep-work@claude-skills-nix" = true;
+            "demo-video@claude-skills-nix" = true;
+            "docker-development@claude-skills-nix" = true;
+            "dossier@claude-skills-nix" = true;
+            "email-pair@claude-skills-nix" = true;
+            "engineering-advanced-skills@claude-skills-nix" = true;
+            "engineering-skills@claude-skills-nix" = true;
+            "executive-mentor@claude-skills-nix" = true;
+            "fable-goal@claude-skills-nix" = true;
+            "feature-flags-architect@claude-skills-nix" = true;
+            "finance-skills@claude-skills-nix" = true;
+            "general-counsel-advisor@claude-skills-nix" = true;
+            "google-workspace-cli@claude-skills-nix" = true;
+            "grants@claude-skills-nix" = true;
+            "grill-me@claude-skills-nix" = true;
+            "grill-with-docs@claude-skills-nix" = true;
+            "handoff-engineering@claude-skills-nix" = true;
+            "handoff-productivity@claude-skills-nix" = true;
+            "helm-chart-builder@claude-skills-nix" = true;
+            "karpathy-coder@claude-skills-nix" = true;
+            "kubernetes-operator@claude-skills-nix" = true;
+            "landing@claude-skills-nix" = true;
+            "litreview@claude-skills-nix" = true;
+            "llm-cost-optimizer@claude-skills-nix" = true;
+            "llm-wiki@claude-skills-nix" = true;
+            "markdown-html-skills@claude-skills-nix" = true;
+            "marketing-skills@claude-skills-nix" = true;
+            "meetings@claude-skills-nix" = true;
+            "notebooklm@claude-skills-nix" = true;
+            "patent@claude-skills-nix" = true;
+            "pm-skills@claude-skills-nix" = true;
+            "product-skills@claude-skills-nix" = true;
+            "prompt-governance@claude-skills-nix" = true;
+            "pulse@claude-skills-nix" = true;
+            "pw@claude-skills-nix" = true;
+            "ra-qm-skills@claude-skills-nix" = true;
+            "reflect-skill@claude-skills-nix" = true;
+            "research-ops-skills@claude-skills-nix" = true;
+            "research-orchestrator@claude-skills-nix" = true;
+            "research-summarizer@claude-skills-nix" = true;
+            "roast@claude-skills-nix" = true;
+            "security-guidance@claude-skills-nix" = true;
+            "self-improving-agent@claude-skills-nix" = true;
+            "skillopt-sleep@claude-skills-nix" = true;
+            "slo-architect@claude-skills-nix" = true;
+            "snowflake-development@claude-skills-nix" = true;
+            "statistical-analyst@claude-skills-nix" = true;
+            "syllabus@claude-skills-nix" = true;
+            "terraform-patterns@claude-skills-nix" = true;
+            "universal-scraping-architect@claude-skills-nix" = true;
+            "video-content-strategist@claude-skills-nix" = true;
+            "vpe-advisor@claude-skills-nix" = true;
+            "weekly-review@claude-skills-nix" = true;
+            "workflow-builder@claude-skills-nix" = true;
+            "write-a-skill@claude-skills-nix" = true;
+            "youtube-full@claude-skills-nix" = true;
+            "zero-hallucination-coder@claude-skills-nix" = true;
           };
         };
 
@@ -141,12 +246,103 @@
             type = "stdio";
             command = toString mcpAwsWrapper;
           };
+          # Standalone MCP server (ChromeDevTools/chrome-devtools-mcp), not a
+          # Claude Code marketplace plugin — runs via npx like upstream docs.
+          chrome-devtools = {
+            type = "stdio";
+            command = "${pkgs.nodejs}/bin/npx";
+            args = [ "-y" "chrome-devtools-mcp@latest" ];
+          };
+          # Upstash Context7: up-to-date library/API docs lookup.
+          context7 = {
+            type = "stdio";
+            command = "${pkgs.nodejs}/bin/npx";
+            args = [ "-y" "@upstash/context7-mcp" ];
+          };
+          # Microsoft's official Playwright MCP server: browser automation.
+          playwright = {
+            type = "stdio";
+            command = "${pkgs.nodejs}/bin/npx";
+            args = [ "-y" "@playwright/mcp@latest" ];
+          };
+          # Cloudflare's official remote MCP servers. All use Streamable
+          # HTTP and prompt for OAuth login in-app on first use (see
+          # https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/).
+          cloudflare-api = {
+            type = "http";
+            url = "https://mcp.cloudflare.com/mcp";
+          };
+          cloudflare-docs = {
+            type = "http";
+            url = "https://docs.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-workers-bindings = {
+            type = "http";
+            url = "https://bindings.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-workers-builds = {
+            type = "http";
+            url = "https://builds.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-observability = {
+            type = "http";
+            url = "https://observability.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-radar = {
+            type = "http";
+            url = "https://radar.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-container = {
+            type = "http";
+            url = "https://containers.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-browser = {
+            type = "http";
+            url = "https://browser.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-logpush = {
+            type = "http";
+            url = "https://logs.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-ai-gateway = {
+            type = "http";
+            url = "https://ai-gateway.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-ai-search = {
+            type = "http";
+            url = "https://autorag.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-audit-logs = {
+            type = "http";
+            url = "https://auditlogs.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-dns-analytics = {
+            type = "http";
+            url = "https://dns-analytics.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-dex = {
+            type = "http";
+            url = "https://dex.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-casb = {
+            type = "http";
+            url = "https://casb.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-graphql = {
+            type = "http";
+            url = "https://graphql.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-agents-sdk-docs = {
+            type = "http";
+            url = "https://agents.cloudflare.com/mcp";
+          };
         };
         # skills = {};
 
         rules = {
           google-dev-style = ./claude_code_rules/google-dev-style.md;
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
+          skill-selection-guide = ./claude_code_rules/skill-selection-guide.md;
         };
       };
 

@@ -95,3 +95,12 @@ programs.claude-code = {
 The `"plugin-name@marketplace-name"` syntax is how Claude Code resolves which plugin to load from which marketplace. The `inputs` variable is already available in all home modules because `flake.nix` passes it via `home-manager.extraSpecialArgs = { inherit inputs; }`.
 
 To update the marketplace to its latest commit, run `just update` — no manual hash management needed.
+
+#### Workflow: installing a plugin on request
+
+When asked to install one or more Claude Code plugins by name (e.g. "install the plugins frontend-design and gopls-lsp"), do **not** point the user at the interactive `/plugin` UI — it always fails with the `EROFS` error described above. Instead:
+
+1. Confirm the plugin's directory name and marketplace. For plugins from `claude-plugins-official`, the directory name is the `plugins/<name>` folder in that repo (e.g. `plugins/frontend-design`); if unsure, check the repo or ask the user.
+2. If the marketplace isn't already a flake input, add it in `flake.nix` (`flake = false`) and register it under `programs.claude-code.marketplaces` in `modules/home/cli/claude.nix`, using a name that isn't reserved for Anthropic (see the naming rule above).
+3. Add `"<plugin-dir-name>@<marketplace-key>" = true;` to `programs.claude-code.settings.enabledPlugins` in `modules/home/cli/claude.nix`.
+4. Run `just deploy` to build and activate.

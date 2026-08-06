@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "claude-mem": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1785792482,
+        "narHash": "sha256-cVGBV0/Fdg1zCKb6flrmJIl4o9EKPZsXIxpBDrF9yyU=",
+        "owner": "thedotmack",
+        "repo": "claude-mem",
+        "rev": "f85bb28c4788ed6372e3406b3fc92cfbecf6df08",
+        "type": "github"
+      },
+      "original": {
+        "owner": "thedotmack",
+        "repo": "claude-mem",
+        "type": "github"
+      }
+    },
     "claude-plugins-official": {
       "flake": false,
       "locked": {
@@ -13,6 +29,38 @@
       "original": {
         "owner": "anthropics",
         "repo": "claude-plugins-official",
+        "type": "github"
+      }
+    },
+    "claude-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1784293370,
+        "narHash": "sha256-OHgdqIVmPq4Dv6Gp/20Gopw9hoOUhK+se0O61VMIM0o=",
+        "owner": "alirezarezvani",
+        "repo": "claude-skills",
+        "rev": "aa8d778811a557a2c28ccadda4cf3d0bd028a4cc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "alirezarezvani",
+        "repo": "claude-skills",
+        "type": "github"
+      }
+    },
+    "codspeed-claude-plugin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1785970217,
+        "narHash": "sha256-GGWjZdAF+xjbrzGj8baHiquHd7KbLy7+5X6JYVAT4p0=",
+        "owner": "CodSpeedHQ",
+        "repo": "codspeed",
+        "rev": "17d3098236375c083755cc75fc5f1c2fddb124b2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "CodSpeedHQ",
+        "repo": "codspeed",
         "type": "github"
       }
     },
@@ -286,12 +334,32 @@
     },
     "root": {
       "inputs": {
+        "claude-mem": "claude-mem",
         "claude-plugins-official": "claude-plugins-official",
+        "claude-skills": "claude-skills",
+        "codspeed-claude-plugin": "codspeed-claude-plugin",
         "home-manager": "home-manager",
         "krappvim": "krappvim",
         "nixgl": "nixgl",
         "nixpkgs": "nixpkgs_2",
-        "nur": "nur"
+        "nur": "nur",
+        "superpowers": "superpowers"
+      }
+    },
+    "superpowers": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1785266736,
+        "narHash": "sha256-fnl+HbPL2qD5Zgz8a1NctjFJSqu6UsyHJAhQMLQNXXc=",
+        "owner": "obra",
+        "repo": "superpowers",
+        "rev": "44c9b2d6e889982ac18c27d05a19fefe335194e1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "obra",
+        "repo": "superpowers",
+        "type": "github"
       }
     },
     "systems": {
