@@ -25,6 +25,11 @@
     experimental-features = ["nix-command" "flakes"];
     # Hyprland Cachix config
     trusted-users = ["root" "krapp"];
+    # Raise substitution parallelism above the defaults (16 jobs / 25
+    # connections) to make better use of ample CPU/bandwidth when
+    # downloading pre-built packages from the binary cache.
+    max-substitution-jobs = 64;
+    http-connections = 128;
   };
 
   # List packages installed in system profile. To search, run:
