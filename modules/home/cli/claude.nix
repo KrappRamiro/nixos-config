@@ -256,10 +256,13 @@
           };
           # Standalone MCP server (ChromeDevTools/chrome-devtools-mcp), not a
           # Claude Code marketplace plugin — runs via npx like upstream docs.
+          # NixOS has no FHS /opt/google/chrome/chrome, and `npx` can't
+          # download Playwright/Puppeteer's own Chrome build (dynamic linker
+          # expects FHS paths) — point it at the Nix-built chromium instead.
           chrome-devtools = {
             type = "stdio";
             command = "${pkgs.nodejs}/bin/npx";
-            args = [ "-y" "chrome-devtools-mcp@latest" ];
+            args = [ "-y" "chrome-devtools-mcp@latest" "--executablePath" "${pkgs.chromium}/bin/chromium" ];
           };
           # Upstash Context7: up-to-date library/API docs lookup.
           context7 = {
@@ -268,10 +271,12 @@
             args = [ "-y" "@upstash/context7-mcp" ];
           };
           # Microsoft's official Playwright MCP server: browser automation.
+          # Same NixOS caveat as chrome-devtools above — point it at the
+          # Nix-built chromium instead of Playwright's own downloaded browser.
           playwright = {
             type = "stdio";
             command = "${pkgs.nodejs}/bin/npx";
-            args = [ "-y" "@playwright/mcp@latest" ];
+            args = [ "-y" "@playwright/mcp@latest" "--executable-path" "${pkgs.chromium}/bin/chromium" ];
           };
           # Cloudflare's official remote MCP servers. All use Streamable
           # HTTP and prompt for OAuth login in-app on first use (see
