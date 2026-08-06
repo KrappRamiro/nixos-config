@@ -4,7 +4,7 @@
   users.users.krapp = {
     isNormalUser = true;
     description = "Ramiro Krapp";
-    extraGroups = ["networkmanager" "wheel" "video"];
+    extraGroups = ["networkmanager" "wheel" "video" "dialout"];
     shell = pkgs.zsh;
   };
 }
