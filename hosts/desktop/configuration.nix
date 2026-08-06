@@ -59,6 +59,12 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     users.krapp = import ./home.nix;
+    # On file collisions (e.g. Claude Code writing into a Home-Manager-managed
+    # path like ~/.claude/skills/claude-code-home-manager while it's running
+    # during a switch), back up the conflicting file instead of hard-failing
+    # the whole activation.
+    backupFileExtension = "backup";
+    overwriteBackup = true;
   };
   # --- ZSH
   # When adding a new shell, always enable the shell system-wide, even if it's already enabled in your Home Manager configuration, otherwise it won't source the necessary files.

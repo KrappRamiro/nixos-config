@@ -40,6 +40,12 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     users.krapp = import ./home.nix;
+    # On file collisions (e.g. Claude Code writing into a Home-Manager-managed
+    # path like ~/.claude/skills/claude-code-home-manager while it's running
+    # during a switch), back up the conflicting file instead of hard-failing
+    # the whole activation.
+    backupFileExtension = "backup";
+    overwriteBackup = true;
   };
 
   programs.zsh.enable = true;
