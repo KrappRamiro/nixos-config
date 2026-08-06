@@ -52,6 +52,9 @@
 
       # Python
       python3
+
+      # JavaScript
+      bun
     ];
   };
 }

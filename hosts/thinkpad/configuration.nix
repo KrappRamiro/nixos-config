@@ -55,6 +55,8 @@
     }
   ];
 
+  core.envfs.enable = true;
+
   # ThinkPad special keys (volume, brightness, mic mute)
   boot.kernelModules = ["thinkpad_acpi"];
 

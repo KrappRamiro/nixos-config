@@ -125,6 +125,14 @@
 
         settings = {
           includeCoAuthoredBy = false;
+          # pw-browserstack and pw-testrail are two MCP servers bundled inside
+          # the pw plugin's own .mcp.json. Both crash on startup (they ship
+          # TypeScript source with no vendored node_modules, so
+          # `@modelcontextprotocol/sdk` fails to resolve) and both require
+          # paid third-party accounts (BrowserStack, TestRail) that aren't
+          # configured anywhere in this repo. Disabling them silences the
+          # reconnect errors without disabling the rest of the pw plugin.
+          disabledMcpjsonServers = [ "pw-browserstack" "pw-testrail" ];
           enabledPlugins = {
             # The pattern here is "<directory-name>@<marketplace-name>"
             # To know the directory-name, go to the marketplace repo and see the plugins/ folder
