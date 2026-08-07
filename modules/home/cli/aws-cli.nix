@@ -26,7 +26,12 @@
     programs.zsh.initContent = ''
       aws() {
         if [[ -z "$AWS_PROFILE" && -z "$AWS_ACCESS_KEY_ID" ]]; then
-          echo "[!] No hay profile activo. Corré 'assume' para seleccionar uno."
+          # si ~/.aws/credentials ya tiene un access key y secret key cargados
+          # (ej. perfil "default"), no hace falta assume para tener credenciales
+          local creds_file="$HOME/.aws/credentials"
+          if [[ ! -f "$creds_file" ]] || ! grep -Eq '^aws_access_key_id[[:space:]]*=[[:space:]]*\S+' "$creds_file" || ! grep -Eq '^aws_secret_access_key[[:space:]]*=[[:space:]]*\S+' "$creds_file"; then
+            echo "[!] No hay profile activo. Corré 'assume' para seleccionar uno."
+          fi
         fi
         command aws "$@"
       }
