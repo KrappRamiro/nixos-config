@@ -102,6 +102,19 @@ La config del host Ubuntu está en `hosts/ubuntu-gocloud/home.nix`.
 
 Estos pasos requieren permisos de sistema y no se pueden automatizar con Home Manager standalone.
 
+**Agregar el usuario a `trusted-users` en la config del daemon Nix:**
+
+`devenv` necesita pasar el setting `system` al daemon Nix al evaluar shells. Por defecto solo `root` es trusted, así que devenv falla con:
+
+> Failed to get drvPath from shell derivation: warning: ignoring the client-specified setting 'system', because it is a restricted setting and you are not a trusted user
+
+Fix:
+
+```bash
+echo "trusted-users = root krapp" | sudo tee -a /etc/nix/nix.conf
+sudo systemctl restart nix-daemon
+```
+
 **Agregar el usuario al grupo `video`:**
 
 El grupo `video` da acceso a dos cosas:
