@@ -5,7 +5,7 @@
   home.stateVersion = "25.05";
 
   home.packages = [
-    inputs.krappvim.packages.${pkgs.system}.default
+    inputs.krappvim.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   home.sessionVariables = {

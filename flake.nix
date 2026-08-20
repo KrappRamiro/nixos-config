@@ -114,6 +114,7 @@
                 # Overlays add or override packages in `pkgs`.
                 nixpkgs.overlays = [
                   inputs.nur.overlays.default
+                  (import ./overlays/ghostty-wuffs-fix.nix)
                 ];
               }
             )
@@ -132,6 +133,7 @@
               nixpkgs.config.allowUnfree = true;
               nixpkgs.overlays = [
                 inputs.nur.overlays.default
+                (import ./overlays/ghostty-wuffs-fix.nix)
               ];
             }
           ];
