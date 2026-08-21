@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "claude-code-notion-plugin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1769109692,
+        "narHash": "sha256-/x5GXCKEwYSs2Wk5mGfKsR4oRdNjGDyYoGitEiX5oPw=",
+        "owner": "makenotion",
+        "repo": "claude-code-notion-plugin",
+        "rev": "9847f2aa1a15f25df35ed1fb7b4557dbb60cd651",
+        "type": "github"
+      },
+      "original": {
+        "owner": "makenotion",
+        "repo": "claude-code-notion-plugin",
+        "type": "github"
+      }
+    },
     "claude-mem": {
       "flake": false,
       "locked": {
@@ -334,6 +350,7 @@
     },
     "root": {
       "inputs": {
+        "claude-code-notion-plugin": "claude-code-notion-plugin",
         "claude-mem": "claude-mem",
         "claude-plugins-official": "claude-plugins-official",
         "claude-skills": "claude-skills",

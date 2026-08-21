@@ -121,6 +121,9 @@
           superpowers-nix = inputs.superpowers;
           claude-mem-nix = inputs.claude-mem;
           claude-skills-nix = inputs.claude-skills;
+          # Notion's own marketplace: single plugin, repo root is the
+          # plugin (github source, not a plugins/<name> subfolder).
+          notion-marketplace-nix = inputs.claude-code-notion-plugin;
         };
 
         settings = {
@@ -148,6 +151,10 @@
             "codspeed@codspeed" = true;
             "superpowers@superpowers-nix" = true;
             "claude-mem@claude-mem-nix" = true;
+            # Bundles Notion Skills + the same Notion MCP server we'd
+            # otherwise configure manually — see notion-workspace-plugin's
+            # marketplace.json / .mcp.json in the repo.
+            "notion-workspace-plugin@notion-marketplace-nix" = true;
             # claude-skills-nix: all 88 plugins from alirezarezvani/claude-skills,
             # spanning engineering, product, marketing, finance, compliance, etc.
             "a11y-audit@claude-skills-nix" = true;
@@ -349,6 +356,27 @@
             type = "http";
             url = "https://agents.cloudflare.com/mcp";
           };
+          # Notion's official remote MCP server, configured directly here
+          # rather than relying on notion-workspace-plugin's bundled
+          # .mcp.json below. That plugin's marketplace.json declares its
+          # plugin `source` as an explicit GitHub-fetch object
+          # ({"source": "github", "repo": "makenotion/..."}) instead of a
+          # plain relative-path string like every other multi-plugin
+          # marketplace here (e.g. claude-skills-nix uses "./marketing-skill").
+          # Home Manager always registers marketplaces as a local
+          # "directory" source, discarding GitHub provenance (see the
+          # naming-rule comment on `marketplaces` above), so Claude Code
+          # can't resolve that GitHub-typed plugin source and its bundled
+          # MCP server never registers — confirmed via `claude mcp list`
+          # (notion-workspace-plugin doesn't even appear as an attempt,
+          # unlike e.g. pw-testrail which uses a relative source and shows
+          # up, just failing to connect for unrelated reasons). Streamable
+          # HTTP, prompts for OAuth login in-app on first use (see
+          # https://developers.notion.com/guides/mcp/get-started-with-mcp).
+          notion = {
+            type = "http";
+            url = "https://mcp.notion.com/mcp";
+          };
         };
         # skills = {};
 
@@ -356,6 +384,7 @@
           google-dev-style = ./claude_code_rules/google-dev-style.md;
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
           skill-selection-guide = ./claude_code_rules/skill-selection-guide.md;
+          runbook-writing-style = ./claude_code_rules/runbook-writing-style.md;
         };
       };
 

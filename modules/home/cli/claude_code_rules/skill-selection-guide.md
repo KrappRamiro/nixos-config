@@ -222,6 +222,10 @@ not for routine engineering tasks in this repo.
   via the `gws` CLI.
 - **code-tour** — generating step-by-step CodeTour walkthroughs of code
   for onboarding.
+- **notion-workspace-plugin** — reading, searching, or editing Notion
+  pages/databases, or any task the user frames as "in Notion." Bundles
+  Notion skills plus the Notion MCP server (OAuth login in-app on first
+  use).
 
 ## MCP servers (`programs.claude-code.mcpServers`)
 

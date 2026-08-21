@@ -61,6 +61,14 @@
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Notion's official Claude Code plugin marketplace (Notion skills +
+    # bundled Notion MCP server). Same reasoning as claude-plugins-official
+    # above: plain JSON/skills repo, not a Nix flake.
+    claude-code-notion-plugin = {
+      url = "github:makenotion/claude-code-notion-plugin";
+      flake = false;
+    };
   };
 
   # ============================================================
