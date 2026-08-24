@@ -171,6 +171,85 @@ sudo systemctl restart gdm
 
 En el login, clickear en el nombre de usuario y usar el ícono de engranaje ⚙ (esquina inferior derecha) para elegir la sesión Sway.
 
+**Permitir que bwrap del Nix store cree user namespaces (AppArmor):**
+
+Ubuntu restringe la creación de user namespaces sin privilegios via AppArmor
+(`kernel.apparmor_restrict_unprivileged_userns=1`). El único perfil que lo
+permite explícitamente es el de `/usr/bin/bwrap` (el bubblewrap de Ubuntu);
+el bwrap que viene del Nix store, el que usa cualquier paquete armado con
+`buildFHSEnv`, como `kiro-cli`, corre sin perfil (`unconfined`) y por lo
+tanto queda bloqueado, fallando con:
+
+> bwrap: setting up uid map: Permission denied
+
+Fix: agregar un perfil de AppArmor propio que apunte al path del Nix store
+(con glob, para sobrevivir a rebuilds de bubblewrap) en vez de tocar el
+perfil de Ubuntu:
+
+```bash
+sudo tee /etc/apparmor.d/nix-bwrap > /dev/null <<'EOF'
+# Allow bubblewrap binaries built via Nix (nixpkgs `buildFHSEnv`, kiro-cli,
+# and anything else that shells out to bwrap from the Nix store) to create
+# user namespaces under Ubuntu's AppArmor unprivileged-userns restriction
+# (kernel.apparmor_restrict_unprivileged_userns=1).
+#
+# Mirrors Ubuntu's stock profile for /usr/bin/bwrap
+# (/etc/apparmor.d/bwrap-userns-restrict), but attaches to the Nix store
+# path instead (which changes hash per rebuild, hence the glob) since the
+# stock profile only covers the Ubuntu-packaged binary at /usr/bin/bwrap.
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+profile nix_bwrap /nix/store/*/bin/bwrap flags=(attach_disconnected,mediate_deleted) {
+  allow capability,
+  allow file rwlkm /{**,},
+  allow network,
+  allow unix,
+  allow ptrace,
+  allow signal,
+  allow mqueue,
+  allow io_uring,
+  allow userns,
+  allow mount,
+  allow umount,
+  allow pivot_root,
+  allow dbus,
+
+  allow pix /** -> &nix_bwrap//&nix_unpriv_bwrap,
+
+  include if exists <local/nix_bwrap>
+}
+
+profile nix_unpriv_bwrap flags=(attach_disconnected,mediate_deleted) {
+  allow file rwlkm /{**,},
+  allow network,
+  allow unix,
+  allow ptrace,
+  allow signal,
+  allow mqueue,
+  allow io_uring,
+  allow userns,
+  allow mount,
+  allow umount,
+  allow pivot_root,
+  allow dbus,
+
+  allow pix /** -> &nix_unpriv_bwrap,
+
+  audit deny capability,
+
+  include if exists <local/nix_unpriv_bwrap>
+}
+EOF
+sudo apparmor_parser -r /etc/apparmor.d/nix-bwrap
+```
+
+Se aplica una sola vez por máquina; al ser un archivo propio en
+`/etc/apparmor.d/` (no una edición del perfil de Ubuntu) sobrevive updates
+del paquete `apparmor`.
+
 ### Redmine MCP config files
 
 The Redmine MCP server reads credentials and user info from `~/.config/redmine/`
