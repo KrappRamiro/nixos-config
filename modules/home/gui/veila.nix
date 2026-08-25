@@ -8,6 +8,38 @@
   options.veila = {
     enable = lib.mkEnableOption "Veila lock screen (Wayland)";
 
+    wallpaper = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Path to the wallpaper image for the lock screen background.";
+    };
+
+    avatar = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Path to the avatar image shown on the lock screen.";
+    };
+
+    weather = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable the weather widget on the lock screen.";
+      };
+
+      location = lib.mkOption {
+        type = lib.types.str;
+        default = "Buenos Aires";
+        description = "Place name for weather lookup.";
+      };
+
+      unit = lib.mkOption {
+        type = lib.types.enum [ "celsius" "fahrenheit" ];
+        default = "celsius";
+        description = "Temperature unit for the weather widget.";
+      };
+    };
+
     lockAfter = lib.mkOption {
       type = lib.types.int;
       default = 300;
@@ -59,6 +91,26 @@
       service.enable = true;
       settings = {
         theme = "seceda";
+      }
+      // lib.optionalAttrs (config.veila.wallpaper != null) {
+        background = {
+          mode = "file";
+          path = toString config.veila.wallpaper;
+        };
+      }
+      // lib.optionalAttrs (config.veila.avatar != null) {
+        visuals = {
+          avatar = {
+            image_path = toString config.veila.avatar;
+          };
+        };
+      }
+      // lib.optionalAttrs config.veila.weather.enable {
+        weather = {
+          enabled = true;
+          location = config.veila.weather.location;
+          unit = config.veila.weather.unit;
+        };
       };
       idle = {
         enable = true;

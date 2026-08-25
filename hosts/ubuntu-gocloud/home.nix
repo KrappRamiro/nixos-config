@@ -121,6 +121,10 @@
   sway.enable = true;
   sway.wallpapers = ../../assets/wallpapers;
   veila.enable = true;
+  veila.wallpaper = ../../assets/veila-lock.jpg;
+  veila.avatar = ../../assets/avatar.png;
+  veila.weather.enable = true;
+  veila.weather.location = "Buenos Aires";
 
   # `swaymsg -t get_outputs` shows you the possible outputs for your displays
   wayland.windowManager.sway.extraConfig = ''

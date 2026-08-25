@@ -104,7 +104,20 @@
         mcpServers = { };
         tools = [ "*" ];
         toolAliases = { };
-        allowedTools = [ ];
+        allowedTools = [
+          "read"
+          "write"
+          "shell"
+          "grep"
+          "glob"
+          "code"
+          "web_search"
+          "web_fetch"
+          "knowledge"
+          "subagent"
+          "todo_list"
+          "@*"
+        ];
         resources = [
           "file://AmazonQ.md"
           "file://AGENTS.md"
@@ -117,7 +130,35 @@
           "file://${./claude_code_rules/skill-selection-guide.md}"
           "file://${./claude_code_rules/runbook-writing-style.md}"
         ];
-        toolsSettings = { };
+        toolsSettings = {
+          write = {
+            allowedPaths = [
+              "~/nixos-config/**"
+              "~/dev/client/**"
+              "~/.kiro/**"
+              "~/.config/**"
+            ];
+            deniedPaths = [
+              "**/.env"
+              "**/secrets/**"
+              "**/*.tfstate"
+              "**/*.tfstate.*"
+            ];
+          };
+          use_aws = {
+            autoAllowReadonly = true;
+          };
+          web_fetch = {
+            trusted = [
+              ".*docs\\.aws\\.amazon\\.com.*"
+              ".*registry\\.terraform\\.io.*"
+              ".*nixos\\.org.*"
+              ".*search\\.nixos\\.org.*"
+              ".*nix\\.dev.*"
+              ".*developer\\.hashicorp\\.com.*"
+            ];
+          };
+        };
         includeMcpJson = true;
         model = null;
         permissions.rules = [ ];
