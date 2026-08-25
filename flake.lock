@@ -360,7 +360,8 @@
         "nixgl": "nixgl",
         "nixpkgs": "nixpkgs_2",
         "nur": "nur",
-        "superpowers": "superpowers"
+        "superpowers": "superpowers",
+        "veila": "veila"
       }
     },
     "superpowers": {
@@ -391,6 +392,26 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "veila": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785583318,
+        "narHash": "sha256-IhFuC+TAYO+OfKhzyZVQTucrMm+uzf5ZSCBWKnPRUXo=",
+        "owner": "naurissteins",
+        "repo": "Veila",
+        "rev": "1b84bd81e72cbf292d65c5d087d444cd628a92db",
+        "type": "github"
+      },
+      "original": {
+        "owner": "naurissteins",
+        "repo": "Veila",
         "type": "github"
       }
     },

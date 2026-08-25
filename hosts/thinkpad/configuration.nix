@@ -51,6 +51,15 @@
   programs.zsh.enable = true;
   security.polkit.enable = true;
 
+  # Veila lock screen requires a PAM service for password authentication.
+  security.pam.services.veila = {};
+
+  # When the lid closes while external power/monitor is connected, tell logind
+  # to send a Lock signal instead of suspending. Veila's bindswitch handles the
+  # actual locking at the Sway level regardless, but this prevents unwanted
+  # suspend when docked.
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
+
   security.pam.loginLimits = [
     {
       domain = "*";

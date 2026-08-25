@@ -120,6 +120,7 @@
   fonts.enable = true;
   sway.enable = true;
   sway.wallpapers = ../../assets/wallpapers;
+  veila.enable = true;
 
   # `swaymsg -t get_outputs` shows you the possible outputs for your displays
   wayland.windowManager.sway.extraConfig = ''

@@ -133,6 +133,45 @@ GDM lanza la sesión con `/bin/sh` (dash), que no sourcéa `~/.bashrc`. El setup
 
 `hm-session-vars.sh` es generado por HM y sourcéa `nix.sh`, que agrega el perfil de Nix al PATH. Al sourcearlo en el `Exec` del `.desktop`, sway y todos sus procesos hijos tienen el entorno de Nix completo.
 
+**Configurar PAM para Veila (lock screen):**
+
+Veila necesita dos cosas para autenticar la contraseña al desbloquear:
+
+1. Un servicio PAM (`/etc/pam.d/veila`) que solo use módulos disponibles en el Nix store
+2. El helper `unix_chkpwd` con bit setuid en una ruta que la `pam_unix.so` de Nix espera
+
+El `pam_unix.so` del Nix store tiene hardcodeado `/run/wrappers/bin/unix_chkpwd`
+(la ruta de NixOS). En Ubuntu ese binario vive en `/usr/sbin/unix_chkpwd`. Además:
+- `/run` está montado con `nosuid`, así que un symlink no sirve (el kernel ignora suid)
+- Ubuntu incluye `pam_sss.so` en su cadena de auth, pero ese módulo no existe en el Nix store
+
+La solución (lo que NixOS hace): montar `/run/wrappers` como su propio tmpfs con suid
+habilitado, y copiar `unix_chkpwd` ahí con el bit setuid.
+
+Home Manager genera un script automatizado:
+
+```bash
+sudo ~/.config/veila/pam-fix/setup.sh
+```
+
+Instala dos systemd units (mount + oneshot copy) que recrean el wrapper en cada boot,
+y un `/etc/pam.d/veila` autocontenido que no depende de módulos de Ubuntu.
+
+**Configurar logind para no suspender al cerrar la tapa con monitor externo:**
+
+Por defecto, `systemd-logind` suspende el sistema al cerrar la tapa, incluso con un monitor HDMI conectado. Para que solo envíe una señal de Lock (y Veila se encargue del bloqueo via `bindswitch`):
+
+```bash
+sudo mkdir -p /etc/systemd/logind.conf.d
+sudo tee /etc/systemd/logind.conf.d/lid-switch.conf << 'EOF'
+[Login]
+HandleLidSwitchExternalPower=lock
+EOF
+sudo systemctl restart systemd-logind
+```
+
+Esto es equivalente al `services.logind.settings.Login.HandleLidSwitchExternalPower = "lock"` que se configura en NixOS via `configuration.nix`.
+
 **Instalar xdg-desktop-portal para screen sharing:**
 
 Screen sharing en Wayland (Chrome, Discord, Slack, etc.) requiere `xdg-desktop-portal-wlr`. Home Manager no puede instalar servicios de sistema, así que hay que hacerlo con apt una sola vez:

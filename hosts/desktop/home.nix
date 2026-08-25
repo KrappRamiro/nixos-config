@@ -82,6 +82,7 @@
     swaylock.enable = false;
     wallpapers = ../../assets/wallpapers;
   };
+  veila.enable = true;
   waybar.enable = true;
   firefox.enable = true;
   programs.firefox.languagePacks = [ "es-AR" "en-US" ];

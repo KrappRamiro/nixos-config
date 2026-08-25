@@ -74,6 +74,10 @@
   # See https://drakerossman.com/blog/wayland-on-nixos-confusion-conquest-triumph
   security.polkit.enable = true;
 
+  # Veila lock screen requires a PAM service for password authentication.
+  # Without this, the lock screen starts but rejects the correct password.
+  security.pam.services.veila = {};
+
   security.pam.loginLimits = [
     { domain = "*"; type = "soft"; item = "nofile"; value = "65536"; }
     { domain = "*"; type = "hard"; item = "nofile"; value = "65536"; }

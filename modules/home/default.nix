@@ -32,6 +32,7 @@
     ./gui/bluetooth-files.nix
     ./gui/fonts.nix
     ./gui/slack.nix
+    ./gui/veila.nix
     ./gui/kiro-ide.nix
   ];
 }

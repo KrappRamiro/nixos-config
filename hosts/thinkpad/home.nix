@@ -63,6 +63,7 @@
     swaylock.enable = true;
     wallpapers = ../../assets/wallpapers;
   };
+  veila.enable = true;
   waybar.enable = true;
   waybar.battery.enable = true;
   firefox.enable = true;

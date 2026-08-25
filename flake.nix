@@ -42,6 +42,13 @@
       flake = false;
     };
 
+    # Veila: Wayland-first screen locker written in Rust.
+    # Provides nixosModules.default and homeModules.default.
+    veila = {
+      url = "github:naurissteins/Veila";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # claude-mem: persistent memory / context compression plugin marketplace.
     claude-mem = {
       url = "github:thedotmack/claude-mem";
