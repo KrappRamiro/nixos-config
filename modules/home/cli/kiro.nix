@@ -88,6 +88,19 @@
           args = [ "-y" "@playwright/mcp@latest" "--executable-path" "${pkgs.chromium}/bin/chromium" ];
           transport = "stdio";
         };
+        # Notion's official remote MCP server (parity with claude.nix's
+        # `notion` server). Unlike the stdio servers above, a remote MCP
+        # server in kiro-cli is declared with `url` and no `command` — the
+        # presence of `url` is what marks it remote, so there's no
+        # `transport`/`type` key (kiro-cli 2.18.1 rejects those for HTTP
+        # servers; see https://kiro.dev/docs/mcp/configuration.md). Notion
+        # supports Dynamic Client Registration, so kiro-cli runs the OAuth
+        # browser flow on first use with no clientId/secret needed — the
+        # same in-app login Claude Code's http-type `notion` server does.
+        # Re-auth with `/mcp auth`, clear with `/mcp logout`.
+        notion = {
+          url = "https://mcp.notion.com/mcp";
+        };
       };
 
       # Custom global default agent: a strict superset of kiro-cli's

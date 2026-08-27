@@ -130,15 +130,15 @@
   wayland.windowManager.sway.extraConfig = ''
     exec /bin/sh -c '. $HOME/.profile && systemctl --user import-environment PATH'
 
-    output eDP-1    pos 0    0 res 1920x1200
-    output HDMI-A-1 pos 1920 0 res 2560x1440 mode 2560x1440@100Hz
+    output eDP-1 pos 0    0 res 1920x1200
+    output DP-2  pos 1920 0 res 5120x1440 mode 5120x1440@59.977Hz
 
-    workspace 1  output HDMI-A-1
-    workspace 2  output HDMI-A-1
-    workspace 3  output HDMI-A-1
-    workspace 4  output HDMI-A-1
-    workspace 5  output HDMI-A-1
-    workspace 6  output HDMI-A-1
+    workspace 1  output DP-2
+    workspace 2  output DP-2
+    workspace 3  output DP-2
+    workspace 4  output DP-2
+    workspace 5  output DP-2
+    workspace 6  output DP-2
     workspace 7  output eDP-1
     workspace 8  output eDP-1
     workspace 9  output eDP-1
