@@ -3,6 +3,7 @@
     ./audio.nix
     ./bluetooth.nix
     ./boot.nix
+    ./coolercontrol.nix
     ./envfs.nix
     ./fingerprint-scanner.nix
     ./fonts.nix

@@ -90,6 +90,17 @@
   fonts.dpi = 109; # Samsung Odyssey CRG9
   drivers.local-hardware-clock.enable = true;
   fstrim.enable = true;
+  core.coolercontrol.enable = true;
+
+  # Motherboard: Gigabyte B650 AORUS ELITE AX. Its CPU/chassis fans are
+  # exposed through an ITE IT8689E Super-I/O chip that the kernel's it87
+  # driver won't claim by default: ACPI reserves its I/O port range, and
+  # the chip ID needs to be forced explicitly. Without both options, fans
+  # show up as read-only or don't show up at all in CoolerControl.
+  boot.kernelModules = ["it87"];
+  boot.extraModprobeConfig = ''
+    options it87 ignore_resource_conflict=1 force_id=0x8689
+  '';
 
   pgadmin.enable = true;
   typst.enable = true;
