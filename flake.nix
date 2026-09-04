@@ -130,6 +130,7 @@
                 nixpkgs.overlays = [
                   inputs.nur.overlays.default
                   (import ./overlays/ghostty-wuffs-fix.nix)
+                  (import ./overlays/calibre-unrardll-fix.nix)
                 ];
               }
             )
