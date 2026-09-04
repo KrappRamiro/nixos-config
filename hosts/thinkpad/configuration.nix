@@ -80,6 +80,11 @@
   # ThinkPad special keys (volume, brightness, mic mute)
   boot.kernelModules = ["thinkpad_acpi"];
 
+  # Hibernation: swap is a dedicated partition (not a btrfs swapfile), so no
+  # resume_offset is needed, just point the kernel at it directly.
+  boot.resumeDevice = "/dev/disk/by-uuid/0e6cf613-889b-4ef1-9746-deacab50f53a";
+  boot.kernelParams = [ "resume=/dev/disk/by-uuid/0e6cf613-889b-4ef1-9746-deacab50f53a" ];
+
   # Allow the video group to write to the mic mute LED sysfs (for keybinding sync)
   services.udev.extraRules = ''
     SUBSYSTEM=="leds", KERNEL=="platform::micmute", ACTION=="add", \
