@@ -11,6 +11,8 @@
     ../../modules/nix
   ];
 
+  networking.hostName = "thinkpad";
+
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
@@ -75,6 +77,7 @@
     }
   ];
 
+  core.nix-ld.enable = true;
   core.envfs.enable = true;
 
   # ThinkPad special keys (volume, brightness, mic mute)

@@ -1,7 +1,6 @@
 {pkgs, ...}: {
   networking = {
     networkmanager.enable = true;
-    hostName = "desktop";
     firewall.allowedTCPPorts = [22 5173 8000 8080];
 
     # Needed for ProtonVPN
