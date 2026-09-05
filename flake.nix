@@ -131,6 +131,7 @@
                   inputs.nur.overlays.default
                   (import ./overlays/ghostty-wuffs-fix.nix)
                   (import ./overlays/calibre-unrardll-fix.nix)
+                  (import ./overlays/avrdude-no-docs.nix)
                 ];
               }
             )
