@@ -128,6 +128,7 @@
 
         settings = {
           includeCoAuthoredBy = false;
+          permissions.defaultMode = "auto";
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
           # the pw plugin's own .mcp.json. Both crash on startup (they ship
           # TypeScript source with no vendored node_modules, so
@@ -155,53 +156,34 @@
             # otherwise configure manually — see notion-workspace-plugin's
             # marketplace.json / .mcp.json in the repo.
             "notion-workspace-plugin@notion-marketplace-nix" = true;
-            # claude-skills-nix: all 88 plugins from alirezarezvani/claude-skills,
-            # spanning engineering, product, marketing, finance, compliance, etc.
+            # claude-skills-nix: a curated subset of alirezarezvani/claude-skills
+            # (engineering + personal-productivity skills). Business/executive,
+            # marketing, and for-hire-research skills were deliberately dropped
+            # here — see /doctor's 2026-09-04 cleanup.
             "a11y-audit@claude-skills-nix" = true;
-            "aeo@claude-skills-nix" = true;
             "agent-harness@claude-skills-nix" = true;
             "agenthub@claude-skills-nix" = true;
-            "agile-product-owner@claude-skills-nix" = true;
-            "andreessen@claude-skills-nix" = true;
             "apple-hig-expert@claude-skills-nix" = true;
-            "arquiteto-de-empresa@claude-skills-nix" = true;
             "autoresearch-agent@claude-skills-nix" = true;
             "behuman@claude-skills-nix" = true;
-            "business-growth-skills@claude-skills-nix" = true;
-            "business-investment-advisor@claude-skills-nix" = true;
-            "business-operations-skills@claude-skills-nix" = true;
-            "c-level-agents@claude-skills-nix" = true;
-            "c-level-skills@claude-skills-nix" = true;
             "capture-skill@claude-skills-nix" = true;
             "caveman@claude-skills-nix" = true;
             "chaos-engineering@claude-skills-nix" = true;
-            "chief-ai-officer-advisor@claude-skills-nix" = true;
-            "chief-customer-officer-advisor@claude-skills-nix" = true;
-            "chief-data-officer-advisor@claude-skills-nix" = true;
             "claude-coach@claude-skills-nix" = true;
             "code-to-prd@claude-skills-nix" = true;
             "code-tour@claude-skills-nix" = true;
             "collab-proof@claude-skills-nix" = true;
-            "commercial-skills@claude-skills-nix" = true;
-            "compliance-os@claude-skills-nix" = true;
-            "compliance-team-eu-ai-act@claude-skills-nix" = true;
-            "compliance-team-iso42001@claude-skills-nix" = true;
             "data-quality-auditor@claude-skills-nix" = true;
             "deep-research@claude-skills-nix" = true;
             "deep-work@claude-skills-nix" = true;
             "demo-video@claude-skills-nix" = true;
             "docker-development@claude-skills-nix" = true;
-            "dossier@claude-skills-nix" = true;
             "email-pair@claude-skills-nix" = true;
             "engineering-advanced-skills@claude-skills-nix" = true;
             "engineering-skills@claude-skills-nix" = true;
-            "executive-mentor@claude-skills-nix" = true;
             "fable-goal@claude-skills-nix" = true;
             "feature-flags-architect@claude-skills-nix" = true;
-            "finance-skills@claude-skills-nix" = true;
-            "general-counsel-advisor@claude-skills-nix" = true;
             "google-workspace-cli@claude-skills-nix" = true;
-            "grants@claude-skills-nix" = true;
             "grill-me@claude-skills-nix" = true;
             "grill-with-docs@claude-skills-nix" = true;
             "handoff-engineering@claude-skills-nix" = true;
@@ -209,41 +191,29 @@
             "helm-chart-builder@claude-skills-nix" = true;
             "karpathy-coder@claude-skills-nix" = true;
             "kubernetes-operator@claude-skills-nix" = true;
-            "landing@claude-skills-nix" = true;
-            "litreview@claude-skills-nix" = true;
             "llm-cost-optimizer@claude-skills-nix" = true;
             "llm-wiki@claude-skills-nix" = true;
             "markdown-html-skills@claude-skills-nix" = true;
-            "marketing-skills@claude-skills-nix" = true;
             "meetings@claude-skills-nix" = true;
-            "notebooklm@claude-skills-nix" = true;
-            "patent@claude-skills-nix" = true;
-            "pm-skills@claude-skills-nix" = true;
-            "product-skills@claude-skills-nix" = true;
             "prompt-governance@claude-skills-nix" = true;
-            "pulse@claude-skills-nix" = true;
             "pw@claude-skills-nix" = true;
-            "ra-qm-skills@claude-skills-nix" = true;
             "reflect-skill@claude-skills-nix" = true;
-            "research-ops-skills@claude-skills-nix" = true;
             "research-orchestrator@claude-skills-nix" = true;
             "research-summarizer@claude-skills-nix" = true;
-            "roast@claude-skills-nix" = true;
-            "security-guidance@claude-skills-nix" = true;
+            # security-guidance is also enabled above via claude-plugins-official-nix
+            # (the official Anthropic marketplace) — that's the one actually running
+            # (confirmed by hook usage counters), so the claude-skills-nix duplicate
+            # is dropped to avoid the hook firing twice per tool call.
             "self-improving-agent@claude-skills-nix" = true;
             "skillopt-sleep@claude-skills-nix" = true;
             "slo-architect@claude-skills-nix" = true;
             "snowflake-development@claude-skills-nix" = true;
             "statistical-analyst@claude-skills-nix" = true;
-            "syllabus@claude-skills-nix" = true;
             "terraform-patterns@claude-skills-nix" = true;
             "universal-scraping-architect@claude-skills-nix" = true;
-            "video-content-strategist@claude-skills-nix" = true;
-            "vpe-advisor@claude-skills-nix" = true;
             "weekly-review@claude-skills-nix" = true;
             "workflow-builder@claude-skills-nix" = true;
             "write-a-skill@claude-skills-nix" = true;
-            "youtube-full@claude-skills-nix" = true;
             "zero-hallucination-coder@claude-skills-nix" = true;
           };
         };

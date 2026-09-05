@@ -119,6 +119,9 @@
 
   fonts.enable = true;
   sway.enable = true;
+  # swayidle and swaylock disabled on ubuntu-gocloud (no battery/lid concerns)
+  sway.swayidle.enable = false;
+  sway.swaylock.enable = false;
   sway.wallpapers = ../../assets/wallpapers;
   veila.enable = true;
   veila.wallpaper = ../../assets/veila-lock.jpg;

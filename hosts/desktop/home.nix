@@ -16,7 +16,7 @@
   home.file = {};
 
   home.sessionVariables = {
-    EDITOR = "nvim";
+    EDITOR = "kvim";
     NIXOS_OZONE_WL = "1";
   };
 
