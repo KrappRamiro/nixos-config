@@ -128,6 +128,9 @@
 
         settings = {
           includeCoAuthoredBy = false;
+          # Suppresses the "Claude-Session: https://..." trailer Claude Code
+          # appends to commits and PR descriptions.
+          attribution.sessionUrl = false;
           permissions.defaultMode = "auto";
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
           # the pw plugin's own .mcp.json. Both crash on startup (they ship
