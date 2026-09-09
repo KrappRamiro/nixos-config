@@ -72,6 +72,7 @@
   useful.enable = true;
   zsh.enable = true;
   eza.enable = true;
+  grip.enable = true;
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
