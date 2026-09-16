@@ -72,6 +72,19 @@
       # AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN before launching the
       # proxy. Refresh credentials with:
       #   assume my-profile --export
+      # Context7 API key is read from ~/.config/context7/api-key at runtime,
+      # kept out of the (world-readable) Nix store. Get a key from the
+      # dashboard at https://context7.com/dashboard. Falls back to
+      # anonymous/rate-limited access if the file isn't present.
+      mcpContext7Wrapper = pkgs.writeShellScript "mcp-context7-wrapper" ''
+        API_KEY_FILE="$HOME/.config/context7/api-key"
+        if [ -f "$API_KEY_FILE" ]; then
+          exec ${pkgs.nodejs}/bin/npx -y @upstash/context7-mcp --api-key "$(cat "$API_KEY_FILE")"
+        else
+          exec ${pkgs.nodejs}/bin/npx -y @upstash/context7-mcp
+        fi
+      '';
+
       mcpAwsWrapper = pkgs.writeShellScript "mcp-aws-wrapper" ''
         PROFILE="''${AWS_PROFILE:-default}"
         CREDS_FILE="$HOME/.aws/credentials"
@@ -124,6 +137,9 @@
           # Notion's own marketplace: single plugin, repo root is the
           # plugin (github source, not a plugins/<name> subfolder).
           notion-marketplace-nix = inputs.claude-code-notion-plugin;
+          # Cloudflare's own marketplace: single plugin named "cloudflare",
+          # repo root is the plugin (source "./" in its marketplace.json).
+          cloudflare-marketplace-nix = inputs.claude-code-cloudflare-plugin;
         };
 
         settings = {
@@ -159,6 +175,14 @@
             # otherwise configure manually — see notion-workspace-plugin's
             # marketplace.json / .mcp.json in the repo.
             "notion-workspace-plugin@notion-marketplace-nix" = true;
+            # Bundles Cloudflare's platform-guidance skills (Wrangler,
+            # Workers, Durable Objects, Agents SDK, etc.), the
+            # /cloudflare:build-agent and /cloudflare:build-mcp slash
+            # commands, and its own "cloudflare" MCP server (same endpoint
+            # as our manually configured cloudflare-api server below — kept
+            # as a harmless duplicate rather than disabled, since it ships
+            # inside the plugin's own mcp.json).
+            "cloudflare@cloudflare-marketplace-nix" = true;
             # claude-skills-nix: a curated subset of alirezarezvani/claude-skills
             # (engineering + personal-productivity skills). Business/executive,
             # marketing, and for-hire-research skills were deliberately dropped
@@ -247,8 +271,7 @@
           # Upstash Context7: up-to-date library/API docs lookup.
           context7 = {
             type = "stdio";
-            command = "${pkgs.nodejs}/bin/npx";
-            args = [ "-y" "@upstash/context7-mcp" ];
+            command = toString mcpContext7Wrapper;
           };
           # Microsoft's official Playwright MCP server: browser automation.
           # Same NixOS caveat as chrome-devtools above — point it at the
@@ -324,6 +347,10 @@
           cloudflare-graphql = {
             type = "http";
             url = "https://graphql.mcp.cloudflare.com/mcp";
+          };
+          cloudflare-blog = {
+            type = "http";
+            url = "https://blog.mcp.cloudflare.com/mcp";
           };
           cloudflare-agents-sdk-docs = {
             type = "http";

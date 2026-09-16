@@ -76,6 +76,15 @@
       url = "github:makenotion/claude-code-notion-plugin";
       flake = false;
     };
+
+    # Cloudflare's official Claude Code plugin marketplace (Wrangler skill,
+    # platform-guidance skills, /cloudflare:build-agent and
+    # /cloudflare:build-mcp slash commands, plus a bundled Cloudflare MCP
+    # server). Same reasoning as claude-plugins-official above.
+    claude-code-cloudflare-plugin = {
+      url = "github:cloudflare/skills";
+      flake = false;
+    };
   };
 
   # ============================================================

@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "claude-code-cloudflare-plugin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788843119,
+        "narHash": "sha256-eObCxuhTN/mujcUpIzGlX62M5ocFgrUUwEWSrHMbcf8=",
+        "owner": "cloudflare",
+        "repo": "skills",
+        "rev": "b052c32bab7dd493513260228a36c88294f343f1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cloudflare",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "claude-code-notion-plugin": {
       "flake": false,
       "locked": {
@@ -350,6 +366,7 @@
     },
     "root": {
       "inputs": {
+        "claude-code-cloudflare-plugin": "claude-code-cloudflare-plugin",
         "claude-code-notion-plugin": "claude-code-notion-plugin",
         "claude-mem": "claude-mem",
         "claude-plugins-official": "claude-plugins-official",
