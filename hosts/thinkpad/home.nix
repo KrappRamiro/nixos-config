@@ -55,12 +55,11 @@
   zsh.enable = true;
   eza.enable = true;
   grip.enable = true;
-  alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
   sway = {
     enable = true;
-    swayidle.enable = true;
+    swayidle.enable = false;
     swaylock.enable = true;
     wallpapers = ../../assets/wallpapers;
   };
