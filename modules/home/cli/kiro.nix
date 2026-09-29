@@ -232,38 +232,189 @@
           "file://${./claude_code_rules/skill-selection-guide.md}"
           "file://${./claude_code_rules/runbook-writing-style.md}"
         ];
+        # use_aws.autoAllowReadonly is still a valid CLI 3.0 knob (it's an
+        # MCP/aws tool-specific setting, not a shell/fs rule), so it stays
+        # in toolsSettings. Everything that used to live here for
+        # write.allowedPaths / write.deniedPaths / web_fetch.trusted has
+        # moved into `permissions.rules` below — in CLI 3.0 the shell/fs/web
+        # knobs of toolsSettings are deprecated in favour of the
+        # capability-based permissions model. See
+        # https://kiro.dev/docs/permissions.md and
+        # https://kiro.dev/docs/custom-agents/configuration-reference.md
         toolsSettings = {
-          write = {
-            allowedPaths = [
+          use_aws = {
+            autoAllowReadonly = true;
+          };
+        };
+        includeMcpJson = false;
+        model = null;
+
+        # Capability-based auto-approval (CLI 3.0). Goal: stop per-action
+        # prompts for the day-to-day tooling on this machine while keeping
+        # destructive shell ops and secret files gated. Evaluation is
+        # deny-overrides (deny > ask > allow), so the deny rules at the end
+        # always win over the broad allows above them regardless of order.
+        # Kiro-scope invariants still apply on top of this and cannot be
+        # overridden: writes to ~/.kiro/settings, .kiro/settings and
+        # ~/.kiro/workspace-roots are always denied, and .git/**,
+        # .kiro/agents/**, .kiro/hooks/** and .kiroignore always ask.
+        permissions.rules = [
+          # Reads: allow everywhere except secret material.
+          { capability = "fs_read"; effect = "allow"; }
+
+          # Writes: only the roots this machine actually works in
+          # (migrated 1:1 from the old toolsSettings.write.allowedPaths).
+          {
+            capability = "fs_write";
+            match = [
               "~/nixos-config/**"
               "~/dev/client/**"
               "~/.kiro/**"
               "~/.config/**"
             ];
-            deniedPaths = [
-              "**/.env"
+            effect = "allow";
+          }
+
+          # Common, low-risk commands run constantly during DR-migration
+          # and Nix work. Shell patterns support only `*` (no `**`/`?`),
+          # and compound commands are split on ; && || | and matched
+          # per-sub-command, so these prefixes can't be used to smuggle an
+          # untrusted second command.
+          {
+            capability = "shell";
+            match = [
+              "git *" "glab *" "gh *"
+              "terraform *" "tofu *"
+              "just *" "nix *" "nixos-rebuild *" "home-manager *"
+              "npm *" "npx *" "uv *" "uvx *"
+              # Python dev: type-checking, linting/formatting, tests,
+              # non-mutating package inspection. All read/analyze only —
+              # they don't touch infra or install into the environment
+              # (bare `pip install` is intentionally NOT here; it mutates
+              # the env, so it still prompts. uv/uvx above cover the
+              # project-scoped installs this machine actually uses).
+              "python *" "python3 *" "pytest *" "ruff *"
+              "mypy *" "pyright *" "black *" "isort *"
+              "flake8 *" "pylint *" "tox *" "coverage *"
+              "pip list*" "pip show*" "pip freeze*" "pip check*"
+              "poetry run *" "poetry check*" "poetry show*"
+              # File inspection / navigation — read-only.
+              "ls *" "cat *" "grep *" "rg *" "fd *" "eza *"
+              "head *" "tail *" "wc *" "diff *" "tree *"
+              "echo *" "which *" "type *" "file *" "stat *" "du *" "df *"
+              "jq *" "yq *" "sort *" "uniq *" "cut *" "awk *"
+              # NOTE: `find`, `sed`, `docker`, `kubectl` and `aws` are NOT
+              # broadly allowed here — each has destructive subcommands
+              # (`find -delete`, `sed -i`, `docker system prune`,
+              # `kubectl delete`, `aws s3 rm`) that a base-command `*`
+              # allow can't carve back out. They're routed through the
+              # `ask` tier below so their read-only uses still prompt once
+              # rather than running silently. Their safe read-only forms
+              # (`kubectl get`, `aws s3 ls`, `docker ps`, `find -name`)
+              # are enumerated as allows instead.
+              "kubectl get*" "kubectl describe*" "kubectl logs*"
+              "kubectl config*" "kubectl top*" "kubectl explain*"
+              "docker ps*" "docker images*" "docker logs*"
+              "docker inspect*" "docker version*" "docker compose ls*"
+              "aws s3 ls*" "aws sts get-caller-identity*"
+              "find * -name *" "find * -type *" "find * -iname *"
+            ];
+            effect = "allow";
+          }
+
+          # Web access: allow generally (replaces the old regex-based
+          # web_fetch.trusted allowlist, which was the pre-3.0 model).
+          { capability = "web_fetch"; effect = "allow"; }
+          { capability = "web_search"; effect = "allow"; }
+
+          # --- Denies (win over every allow above) ---
+
+          # Destructive / privilege-escalating shell — hard-blocked. These
+          # are things the agent should essentially never run unattended;
+          # `deny` blocks outright (it does not prompt). `rm` is denied for
+          # any recursive OR force form and in any flag order (`rm -rf`,
+          # `rm -fr`, `rm -r`, `rm -f`, `rm --recursive`, `rm --force`);
+          # a plain `rm file` still prompts via the catch-all `rm *` in the
+          # ask tier rather than being blocked.
+          {
+            capability = "shell";
+            match = [
+              "rm -r*" "rm -f*" "rm --recursive*" "rm --force*"
+              "sudo *" "doas *"
+              "git push --force*" "git push -f*"
+              "git reset --hard*" "git clean -f*"
+            ];
+            effect = "deny";
+          }
+
+          # Mutating-but-legitimate commands — prompt instead of blocking.
+          # This is the deliberate design: the base commands above are
+          # allowed broadly for their safe/read-only forms, and every
+          # destructive verb is routed here so it prompts once. `ask` beats
+          # `allow` under deny-overrides, so e.g. `git push*` prompts even
+          # though `git *` is allowed. Covers: terraform/tofu state changes
+          # (live DR infra), all destructive git verbs (including the
+          # refspec force-push `git push origin +branch` and
+          # `--force-with-lease`, which the deny prefixes above can't
+          # catch), env-mutating installs, in-place/deleting file edits,
+          # and destructive docker/kubectl/aws verbs. Anything not matched
+          # by an allow, ask or deny rule already prompts by default — the
+          # broad `aws */docker */kubectl *` entries here exist so their
+          # NON-enumerated (i.e. potentially destructive) subcommands are
+          # explicitly gated rather than relying on that default.
+          {
+            capability = "shell";
+            match = [
+              # terraform / tofu state changes
+              "terraform apply*" "terraform destroy*" "terraform import*"
+              "terraform state rm*" "terraform state mv*" "terraform taint*"
+              "tofu apply*" "tofu destroy*" "tofu import*"
+              "tofu state rm*" "tofu state mv*" "tofu taint*"
+              # env-mutating installs
+              "pip install*" "pip3 install*"
+              # destructive git verbs (base `git *` is allowed above)
+              "git push*" "git reset*" "git rebase*" "git checkout -f*"
+              "git branch -D*" "git branch -d*" "git stash clear*"
+              "git stash drop*" "git worktree remove*" "git tag -d*"
+              "git rm*" "git filter-branch*" "git update-ref -d*"
+              # in-place / deleting file edits (else they bypass fs_write)
+              "sed -i*" "find * -delete*" "find * -exec*" "find * -execdir*"
+              # catch-all rm (recursive/force forms are hard-denied above)
+              "rm *"
+              # destructive container / cluster / cloud verbs. These broad
+              # entries gate every non-read-only subcommand of these tools.
+              "docker *" "kubectl *" "aws *"
+            ];
+            effect = "ask";
+          }
+
+          # Never auto-write secrets or Terraform state (migrated from the
+          # old toolsSettings.write.deniedPaths, plus keys/pem).
+          {
+            capability = "fs_write";
+            match = [
+              "**/.env" "**/.env.*"
               "**/secrets/**"
-              "**/*.tfstate"
-              "**/*.tfstate.*"
+              "**/*.tfstate" "**/*.tfstate.*"
+              "**/*.pem" "**/*.key"
             ];
-          };
-          use_aws = {
-            autoAllowReadonly = true;
-          };
-          web_fetch = {
-            trusted = [
-              ".*docs\\.aws\\.amazon\\.com.*"
-              ".*registry\\.terraform\\.io.*"
-              ".*nixos\\.org.*"
-              ".*search\\.nixos\\.org.*"
-              ".*nix\\.dev.*"
-              ".*developer\\.hashicorp\\.com.*"
+            effect = "deny";
+          }
+
+          # And don't silently read secret material either. Includes
+          # tfstate: it's write-denied above, but state files hold
+          # plaintext secrets so reading them must be gated too.
+          {
+            capability = "fs_read";
+            match = [
+              "**/.env" "**/.env.*"
+              "**/secrets/**"
+              "**/*.pem" "**/*.key"
+              "**/*.tfstate" "**/*.tfstate.*"
             ];
-          };
-        };
-        includeMcpJson = false;
-        model = null;
-        permissions.rules = [ ];
+            effect = "deny";
+          }
+        ];
       };
 
       # Dedicated browser-automation agent. Same base prompt and rules as
