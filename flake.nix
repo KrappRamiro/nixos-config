@@ -141,6 +141,8 @@
                   (import ./overlays/ghostty-wuffs-fix.nix)
                   (import ./overlays/calibre-unrardll-fix.nix)
                   (import ./overlays/avrdude-no-docs.nix)
+                  (import ./overlays/ltrace-no-check.nix)
+                  (import ./overlays/pgadmin-no-importscheck.nix)
                 ];
               }
             )
@@ -160,6 +162,7 @@
               nixpkgs.overlays = [
                 inputs.nur.overlays.default
                 (import ./overlays/ghostty-wuffs-fix.nix)
+                (import ./overlays/ltrace-no-check.nix)
               ];
             }
           ];
