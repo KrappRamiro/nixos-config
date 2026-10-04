@@ -116,6 +116,11 @@
       START_CHARGE_THRESH_BAT0 = 50;
       STOP_CHARGE_THRESH_BAT0 = 80;
       CHARGE_BEHAVIOUR_BAT0 = "auto";
+
+      # TLP enables Wi-Fi power saving on battery by default, which causes
+      # latency spikes and stalls on the ath11k (QCNFA765) card.
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "off";
     };
   };
 
