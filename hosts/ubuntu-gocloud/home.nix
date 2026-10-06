@@ -113,11 +113,22 @@
     DesktopNames=sway;wlroots
   '';
 
-  # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS, and the
-  # Chromium sandbox can't be SUID on the read-only Nix store (see kiro-ide.nix).
+  # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS.
+  # Chromium flags go on the command line: argv.json's "no-sandbox" is not
+  # read by Chromium, so the wrapper adds --no-sandbox (the SUID sandbox can't
+  # be set up on the read-only Nix store). --password-store stops Electron
+  # from asking for an encryption choice, since sway isn't a desktop it knows.
   kiro.enable = true;
-  kiro.noSandbox = true;
-  programs.kiro.package = config.lib.nixGL.wrap pkgs.kiro;
+  programs.kiro.package = config.lib.nixGL.wrap (pkgs.symlinkJoin {
+    name = "kiro";
+    paths = [ pkgs.kiro ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      rm $out/bin/kiro
+      makeWrapper ${pkgs.kiro}/bin/kiro $out/bin/kiro \
+        --add-flags "--no-sandbox --password-store=gnome-libsecret"
+    '';
+  });
 
   fonts.enable = true;
   sway.enable = true;
