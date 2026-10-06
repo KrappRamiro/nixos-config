@@ -18,5 +18,12 @@ final: prev: {
       mkdir -p resources/app/node_modules/@vscode/ripgrep/bin
       touch resources/app/node_modules/@vscode/ripgrep/bin/rg
     '';
+    # The bundled ripgrep-universal rg is shipped without the execute bit,
+    # so the extension gets EACCES when it spawns it. Point it at nixpkgs'
+    # ripgrep, as buildVscode does for its own copy.
+    postPatch = (old.postPatch or "") + ''
+      rm -f resources/app/node_modules/@vscode/ripgrep-universal/bin/linux-x64/rg
+      ln -s ${prev.ripgrep}/bin/rg resources/app/node_modules/@vscode/ripgrep-universal/bin/linux-x64/rg
+    '';
   });
 }
