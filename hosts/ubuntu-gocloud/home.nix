@@ -113,9 +113,11 @@
     DesktopNames=sway;wlroots
   '';
 
-  # kiro.enable = true;
-  # kiro.noSandbox = true;  # needed on Ubuntu — see kiro-ide.nix for explanation
-  # programs.kiro.package = config.lib.nixGL.wrap pkgs.kiro;
+  # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS, and the
+  # Chromium sandbox can't be SUID on the read-only Nix store (see kiro-ide.nix).
+  kiro.enable = true;
+  kiro.noSandbox = true;
+  programs.kiro.package = config.lib.nixGL.wrap pkgs.kiro;
 
   fonts.enable = true;
   sway.enable = true;
