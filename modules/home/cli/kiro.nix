@@ -172,12 +172,6 @@
         };
       };
 
-      # The full set still goes into ~/.kiro/settings/mcp.json so any
-      # agent (or an ad-hoc session) can reference any server by name.
-      # What changes per-agent is which of these the agent actually
-      # activates via its own `mcpServers`/`includeMcpJson`.
-      mcpServers = coreMcpServers // browserMcpServers;
-
       # Custom global default agent: a strict superset of kiro-cli's
       # built-in kiro_default (same prompt and resources, reproduced from
       # `kiro-cli agent create --from kiro_default`) plus the same
@@ -433,8 +427,12 @@
       home.packages = [ pkgs.kiro-cli ];
 
       home.file = skillFiles // {
+        # Global mcp.json is what the Kiro IDE loads for every session, and
+        # it counts every enabled tool toward its limit (warns above 50). Keep
+        # only the core servers here; browserAgent declares the browser
+        # servers itself.
         ".kiro/settings/mcp.json".source =
-          jsonFormat.generate "kiro-mcp.json" { mcpServers = mcpServers; };
+          jsonFormat.generate "kiro-mcp.json" { mcpServers = coreMcpServers; };
 
         ".kiro/agents/nix-default.json".source =
           jsonFormat.generate "kiro-nix-default-agent.json" defaultAgent;
