@@ -163,6 +163,7 @@
                 inputs.nur.overlays.default
                 (import ./overlays/ghostty-wuffs-fix.nix)
                 (import ./overlays/ltrace-no-check.nix)
+                (import ./overlays/kiro-latest.nix)
               ];
             }
           ];
