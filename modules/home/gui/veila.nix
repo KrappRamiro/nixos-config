@@ -40,6 +40,12 @@
       };
     };
 
+    idleLock = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to lock the screen automatically after inactivity (see lockAfter).";
+    };
+
     lockAfter = lib.mkOption {
       type = lib.types.int;
       default = 300;
@@ -113,7 +119,7 @@
         };
       };
       idle = {
-        enable = true;
+        enable = config.veila.idleLock;
         lockAfter = config.veila.lockAfter;
         lockBeforeSleep = config.veila.lockBeforeSleep;
       };

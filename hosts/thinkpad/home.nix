@@ -64,6 +64,7 @@
     wallpapers = ../../assets/wallpapers;
   };
   veila.enable = true;
+  veila.idleLock = false; # no automatic lock after inactivity on this machine
   waybar.enable = true;
   waybar.battery.enable = true;
   firefox.enable = true;
