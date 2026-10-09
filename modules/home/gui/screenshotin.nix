@@ -15,6 +15,7 @@
       pkgs.slurp
       pkgs.swappy
       pkgs.wl-clipboard
+      pkgs.wayfreeze
       (pkgs.writeShellScriptBin "screenshotin" ''
         ${if config.screenshotin.debug then ''
           _LOG=/tmp/screenshotin-debug.log
@@ -27,6 +28,17 @@
         INFILE=$(mktemp --suffix=.png)
         OUTFILE=$(mktemp --suffix=.png)
         _debug "screenshotin" "Temp files: in=$INFILE out=$OUTFILE"
+
+        # Freeze the screen before selecting: without this, hover/focus-only
+        # UI (tooltips, menus) disappears the moment the mouse moves to draw
+        # the slurp selection, so grim ends up capturing the wrong state.
+        # wayfreeze shows a static layer-shell overlay of the current frame;
+        # slurp selects over that frozen image instead of the live desktop.
+        _debug "wayfreeze" "Freezing screen"
+        ${pkgs.wayfreeze}/bin/wayfreeze --hide-cursor &
+        FREEZE_PID=$!
+        trap 'kill "$FREEZE_PID" 2>/dev/null' EXIT
+        sleep 0.1
 
         _debug "slurp" "Waiting for area selection"
         AREA=$(${pkgs.slurp}/bin/slurp)
@@ -42,6 +54,10 @@
         ${pkgs.grim}/bin/grim -g "$AREA" "$INFILE"
         GRIM_EXIT=$?
         _debug "grim" "Exit $GRIM_EXIT, $(stat -c%s "$INFILE") bytes"
+
+        kill "$FREEZE_PID" 2>/dev/null
+        trap - EXIT
+
         [ $GRIM_EXIT -ne 0 ] && { rm -f "$INFILE" "$OUTFILE"; exit 1; }
 
         _debug "swappy" "Opening annotation tool"
