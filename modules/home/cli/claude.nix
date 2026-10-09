@@ -85,6 +85,14 @@
         fi
       '';
 
+      # Status line shown at the bottom of Claude Code. The script lives next
+      # to this file; writeShellApplication puts jq and git on its PATH.
+      claudeStatusline = pkgs.writeShellApplication {
+        name = "claude-code-statusline";
+        runtimeInputs = [ pkgs.jq pkgs.git ];
+        text = builtins.readFile ./claude_code_statusline.sh;
+      };
+
       mcpAwsWrapper = pkgs.writeShellScript "mcp-aws-wrapper" ''
         PROFILE="''${AWS_PROFILE:-default}"
         CREDS_FILE="$HOME/.aws/credentials"
@@ -144,6 +152,10 @@
 
         settings = {
           includeCoAuthoredBy = false;
+          statusLine = {
+            type = "command";
+            command = "${claudeStatusline}/bin/claude-code-statusline";
+          };
           # Suppresses the "Claude-Session: https://..." trailer Claude Code
           # appends to commits and PR descriptions.
           attribution.sessionUrl = false;
