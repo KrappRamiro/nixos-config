@@ -206,7 +206,20 @@ in {
                 stop=$(cat /sys/class/power_supply/BAT0/charge_stop_threshold 2>/dev/null || echo "?")
                 behaviour=$(cat /sys/class/power_supply/BAT0/charge_behaviour 2>/dev/null | grep -oP '\[\K[^\]]+' || echo "?")
                 status=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo "?")
-                ac=$(cat /sys/class/power_supply/AC/online 2>/dev/null || echo "?")
+                power_now=$(cat /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo "0")
+                energy_now=$(cat /sys/class/power_supply/BAT0/energy_now 2>/dev/null || echo "0")
+                energy_full=$(cat /sys/class/power_supply/BAT0/energy_full 2>/dev/null || echo "0")
+
+                # Mains supply isn't always named "AC" (e.g. "ADP1" on some
+                # Lenovo boards), so find whichever power_supply reports
+                # type "Mains" instead of hardcoding the device name.
+                ac="0"
+                for mains_type in /sys/class/power_supply/*/type; do
+                  if [ "$(cat "''${mains_type}" 2>/dev/null)" = "Mains" ]; then
+                    ac=$(cat "''${mains_type%/type}/online" 2>/dev/null || echo "0")
+                    break
+                  fi
+                done
 
                 if [ "''${ac}" = "1" ]; then
                   icon=""
@@ -224,6 +237,11 @@ in {
 
                 if [ "''${behaviour}" = "inhibit-charge" ]; then
                   profile="AC-only"
+                elif [ "''${start}" = "?" ] && [ "''${stop}" = "?" ]; then
+                  # No charge-threshold sysfs on this hardware (e.g. plain
+                  # ACPI battery instead of thinkpad_acpi) — omit the line
+                  # instead of showing a meaningless "?-?%".
+                  profile=""
                 else
                   profile="''${start}-''${stop}%"
                 fi
@@ -234,7 +252,56 @@ in {
                   charger="not connected"
                 fi
 
-                tooltip="Battery: ''${capacity}% — ''${status}\nProfile: ''${profile}\nCharger: ''${charger}"
+                # power_now/energy_now/energy_full are in µW/µWh, so
+                # energy_now / power_now already comes out in hours —
+                # awk does the division since bash has no floats.
+                watts=""
+                time_est=""
+                energy_now_wh=""
+                energy_full_wh=""
+                if [ "''${power_now}" -gt 0 ] 2>/dev/null; then
+                  watts=$(${pkgs.gawk}/bin/awk -v p="''${power_now}" 'BEGIN { printf "%.1f", p / 1000000 }')
+
+                  if [ "''${status}" = "Discharging" ] && [ "''${energy_now}" -gt 0 ] 2>/dev/null; then
+                    time_est=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" -v p="''${power_now}" \
+                      'BEGIN { m = int(e / p * 60); printf "Time left: %dh %02dm", int(m / 60), m % 60 }')
+                  elif [ "''${status}" = "Charging" ] && [ "''${energy_full}" -gt 0 ] 2>/dev/null; then
+                    time_est=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" -v f="''${energy_full}" -v p="''${power_now}" \
+                      'BEGIN { m = int((f - e) / p * 60); printf "Time to full: %dh %02dm", int(m / 60), m % 60 }')
+                  fi
+                fi
+
+                # energy_now/energy_full are capacity (Wh), not a rate —
+                # distinct from power_now (W), which is the draw/charge
+                # rate shown separately as "Power Draw" below.
+                if [ "''${energy_full}" -gt 0 ] 2>/dev/null; then
+                  energy_now_wh=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" 'BEGIN { printf "%.1f", e / 1000000 }')
+                  energy_full_wh=$(${pkgs.gawk}/bin/awk -v f="''${energy_full}" 'BEGIN { printf "%.1f", f / 1000000 }')
+                fi
+
+                # printf interprets \n in its format string into a real
+                # newline; plain string interpolation doesn't (neither Nix
+                # nor bash double quotes treat \n as an escape here) — it
+                # used to land as literal backslash-n text in the tooltip.
+                if [ -n "''${energy_full_wh}" ]; then
+                  tooltip=$(printf 'Battery: %s%% (%s Wh / %s Wh) — %s' \
+                    "''${capacity}" "''${energy_now_wh}" "''${energy_full_wh}" "''${status}")
+                else
+                  tooltip=$(printf 'Battery: %s%% — %s' "''${capacity}" "''${status}")
+                fi
+
+                if [ -n "''${profile}" ]; then
+                  tooltip=$(printf '%s\nProfile: %s' "''${tooltip}" "''${profile}")
+                fi
+
+                tooltip=$(printf '%s\nCharger: %s' "''${tooltip}" "''${charger}")
+
+                if [ -n "''${watts}" ]; then
+                  tooltip=$(printf '%s\nPower Draw: %s W' "''${tooltip}" "''${watts}")
+                fi
+                if [ -n "''${time_est}" ]; then
+                  tooltip=$(printf '%s\n%s' "''${tooltip}" "''${time_est}")
+                fi
 
                 ${pkgs.jq}/bin/jq -nc \
                   --arg text "''${icon}" \

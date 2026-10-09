@@ -289,6 +289,60 @@ Se aplica una sola vez por máquina; al ser un archivo propio en
 `/etc/apparmor.d/` (no una edición del perfil de Ubuntu) sobrevive updates
 del paquete `apparmor`.
 
+**Instalar TLP para que la batería no se descargue tan rápido:**
+
+Por defecto, Ubuntu gestiona la energía con `power-profiles-daemon`, que
+puede quedar fijo en el perfil `performance` sin importar si estás
+conectado a la corriente o no — esto hace que la batería se descargue
+mucho más rápido de lo normal. Home Manager no puede instalar servicios
+de sistema, así que hay que hacerlo con apt (el thinkpad ya resuelve esto
+a nivel sistema vía `services.tlp` en `hosts/thinkpad/configuration.nix`,
+acá es el equivalente manual):
+
+```bash
+sudo apt install -y tlp tlp-rdw
+sudo systemctl disable --now power-profiles-daemon
+sudo systemctl enable --now tlp
+```
+
+Agregar las reglas de AC/batería (gobernador de CPU, turbo boost, perfil
+de plataforma ACPI):
+
+```bash
+sudo tee /etc/tlp.d/90-battery-saving.conf > /dev/null <<'EOF'
+CPU_SCALING_GOVERNOR_ON_AC=performance
+CPU_SCALING_GOVERNOR_ON_BAT=powersave
+
+CPU_ENERGY_PERF_POLICY_ON_AC=performance
+CPU_ENERGY_PERF_POLICY_ON_BAT=power
+
+CPU_MIN_PERF_ON_AC=0
+CPU_MAX_PERF_ON_AC=100
+CPU_MIN_PERF_ON_BAT=0
+CPU_MAX_PERF_ON_BAT=30
+
+CPU_BOOST_ON_AC=1
+CPU_BOOST_ON_BAT=0
+
+PLATFORM_PROFILE_ON_AC=performance
+PLATFORM_PROFILE_ON_BAT=low-power
+
+PCIE_ASPM_ON_AC=default
+PCIE_ASPM_ON_BAT=powersave
+EOF
+sudo tlp start
+```
+
+> INFO: `CPU_MAX_PERF_ON_BAT=30` es un valor probado en el ThinkBook 16 G7
+> (Ryzen 5 7535HS) que bajó el consumo medido de ~35 W a ~17 W en batería.
+> En otra máquina puede valer la pena ajustarlo si se siente muy lento.
+
+Verificar que corrió:
+
+```bash
+tlp-stat -s -p
+```
+
 ### Redmine MCP config files
 
 The Redmine MCP server reads credentials and user info from `~/.config/redmine/`
