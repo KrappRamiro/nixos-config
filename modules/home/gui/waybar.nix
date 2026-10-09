@@ -23,7 +23,6 @@
 
   pwvucontrolToggle = toggleApp "${pkgs.pwvucontrol}/bin/pwvucontrol";
   overskrideToggle = toggleApp "${pkgs.overskride}/bin/overskride";
-  nmConnEditorToggle = toggleApp "${pkgs.networkmanagerapplet}/bin/nm-connection-editor";
 
   # Small rofi-based power menu — toggles itself on repeated waybar clicks.
   powerMenu = pkgs.writeShellApplication {
@@ -118,7 +117,7 @@ in {
             modules-left = ["clock" "tray"];
             modules-center = ["sway/workspaces"];
             modules-right =
-              ["network" "wireplumber" "bluetooth"]
+              ["wireplumber" "bluetooth"]
               ++ lib.optional cfg.battery.enable "custom/battery-profile"
               ++ ["custom/power"];
 
@@ -151,20 +150,6 @@ in {
               icon-size = 16;
               spacing = 6;
               show-passive-items = true;
-            };
-
-            network = {
-              format = "";
-              format-wifi = "";
-              format-ethernet = "";
-              format-linked = "";
-              format-disconnected = "";
-              tooltip-format = "{ifname} via {gwaddr}";
-              tooltip-format-wifi = "  {essid} ({signalStrength}%)\n {ipaddr}";
-              tooltip-format-ethernet = "{ifname}\n {ipaddr}";
-              tooltip-format-disconnected = "Disconnected";
-              interval = 5;
-              on-click = "${nmConnEditorToggle}/bin/toggle-nm-connection-editor";
             };
 
             wireplumber = {
@@ -416,7 +401,6 @@ in {
         }
 
         /* ---- Each system module = its own pill, accent via top border ---- */
-        #network,
         #wireplumber,
         #bluetooth,
         #custom-battery-profile {
@@ -427,9 +411,6 @@ in {
           border-top: 3px solid;
           transition: all 0.2s ease;
         }
-
-        #network            { color: @green;  border-top-color: @green; }
-        #network.disconnected { color: @red; border-top-color: @red; }
 
         /* Bigger icon than the others, but compensate with less padding so
            the pill stays the same total height. */
@@ -445,7 +426,7 @@ in {
         #custom-battery-profile.critical { color: @red;    border-top-color: @red; }
 
         /* hover dim */
-        #network:hover, #wireplumber:hover, #bluetooth:hover,
+        #wireplumber:hover, #bluetooth:hover,
         #custom-battery-profile:hover { opacity: 0.85; }
 
         /* ---- Tray (own pill, bordered) ---- */

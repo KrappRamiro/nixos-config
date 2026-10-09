@@ -69,8 +69,12 @@
         # Bare command names like "mako" or "waybar" would silently fail.
         startup =
           lib.optional config.mako.enable {command = "${pkgs.mako}/bin/mako";}
-          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";};
-        # nm-applet intentionally NOT started — waybar's network module + nm-connection-editor cover it.
+          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";}
+          ++ [{command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator";}];
+        # nm-applet lives in the waybar tray and is the actual Wi-Fi picker
+        # (lists nearby networks, connects, prompts for passwords) — the
+        # waybar network module is just a status readout, and
+        # nm-connection-editor is still there for editing/deleting profiles.
         # wpaperd runs as a systemd user service.
 
         # ----------------------------------------------------------
@@ -148,6 +152,7 @@
           "${modifier}+f" = "floating toggle";
 
           # Workspaces
+          "${modifier}+Tab" = "workspace back_and_forth";
           "${modifier}+1" = "workspace number 1";
           "${modifier}+2" = "workspace number 2";
           "${modifier}+3" = "workspace number 3";
