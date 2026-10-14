@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+{...}: {
   home.username = "krapp";
   home.homeDirectory = "/home/krapp";
   home.stateVersion = "25.05";
@@ -21,25 +21,11 @@
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "inode/directory" = ["nemo.desktop"];
-      "application/x-gnome-saved-search" = ["nemo.desktop"];
       "text/html" = "firefox.desktop";
       "x-scheme-handler/http" = "firefox.desktop";
       "x-scheme-handler/https" = "firefox.desktop";
       "x-scheme-handler/about" = "firefox.desktop";
       "x-scheme-handler/unknown" = "firefox.desktop";
-    };
-  };
-  xdg.desktopEntries.nemo = {
-    name = "Nemo";
-    exec = "${pkgs.nemo-with-extensions}/bin/nemo";
-  };
-
-  dconf = {
-    settings = {
-      "org/cinnamon/desktop/applications/terminal" = {
-        exec = "ghostty";
-      };
     };
   };
 
@@ -54,6 +40,8 @@
   useful.enable = true;
   zsh.enable = true;
   eza.enable = true;
+  yazi.enable = true;
+  nemo.enable = true;
   grip.enable = true;
   ghostty.enable = true;
   chromium.enable = true;

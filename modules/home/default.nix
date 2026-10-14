@@ -16,6 +16,7 @@
     ./cli/useful.nix
     ./cli/zsh.nix
     ./cli/eza.nix
+    ./cli/yazi.nix
     ./cli/grip.nix
     ./cli/kiro.nix
     ./gui/alacritty.nix
@@ -34,5 +35,6 @@
     ./gui/slack.nix
     ./gui/veila.nix
     ./gui/kiro-ide.nix
+    ./gui/nemo.nix
   ];
 }

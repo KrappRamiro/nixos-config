@@ -132,6 +132,7 @@
           "${modifier}+Return" = "exec ${config.programs.ghostty.package}/bin/ghostty";
           "${modifier}+space" = "exec ${pkgs.rofi}/bin/rofi -show drun";
           "XF86Assistant" = "exec ${pkgs.rofi}/bin/rofi -show drun"; # Copilot key
+          "${modifier}+y" = "exec ${config.programs.ghostty.package}/bin/ghostty -e yazi";
 
           # Kill window
           "${modifier}+q" = "kill";
