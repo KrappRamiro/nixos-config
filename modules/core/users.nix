@@ -10,16 +10,23 @@
 
   # Passwordless sudo for krapp, scoped to the sudo-calling recipes in the
   # justfile, so tools like Claude Code can run them non-interactively.
-  security.sudo.extraRules = [
+  #
+  # sudo matches the command path as resolved from PATH, without following
+  # symlinks, so these must be the /run/current-system/sw/bin paths the
+  # justfile actually hits, not the /nix/store paths they point to.
+  security.sudo.extraRules = let
+    bin = "/run/current-system/sw/bin";
+  in [
     {
       users = ["krapp"];
       commands = [
-        {command = "${pkgs.nixos-rebuild-ng}/bin/nixos-rebuild"; options = ["NOPASSWD"];}
-        {command = "${pkgs.nixVersions.stable}/bin/nix-collect-garbage"; options = ["NOPASSWD"];}
-        {command = "${pkgs.fprintd}/bin/fprintd-enroll"; options = ["NOPASSWD"];}
-        {command = "${pkgs.tlp}/bin/tlp"; options = ["NOPASSWD"];}
+        # SETENV so `just deploy` can pass NIXPKGS_ALLOW_UNFREE through sudo.
+        {command = "${bin}/nixos-rebuild"; options = ["NOPASSWD" "SETENV"];}
+        {command = "${bin}/nix-collect-garbage"; options = ["NOPASSWD"];}
+        {command = "${bin}/fprintd-enroll"; options = ["NOPASSWD"];}
+        {command = "${bin}/tlp"; options = ["NOPASSWD"];}
         {
-          command = "${pkgs.coreutils}/bin/tee /sys/class/power_supply/BAT0/charge_behaviour";
+          command = "${bin}/tee /sys/class/power_supply/BAT0/charge_behaviour";
           options = ["NOPASSWD"];
         }
       ];

@@ -10,12 +10,12 @@ list:
 # Build and switch to the current machine's NixOS config (reads host from .machine-name)
 [group('nix')]
 deploy:
-    NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --sudo --impure
+    sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --impure
 
 # Same as deploy but with verbose output and stack traces, useful for debugging
 [group('nix')]
 debug:
-    NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --sudo --show-trace --verbose
+    sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --show-trace --verbose
 
 # Update all flake inputs to their latest commits
 [group('nix')]
