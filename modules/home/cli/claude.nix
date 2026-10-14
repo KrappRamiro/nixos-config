@@ -7,6 +7,7 @@
 }: {
   options = {
     claude.enable = lib.mkEnableOption "Enables claude";
+    claude.cloudflareMcp.enable = lib.mkEnableOption "Cloudflare MCP servers and the cloudflare plugin (which bundles its own MCP server)";
   };
 
   config = lib.mkIf config.claude.enable (
@@ -193,8 +194,9 @@
             # commands, and its own "cloudflare" MCP server (same endpoint
             # as our manually configured cloudflare-api server below — kept
             # as a harmless duplicate rather than disabled, since it ships
-            # inside the plugin's own mcp.json).
-            "cloudflare@cloudflare-marketplace-nix" = true;
+            # inside the plugin's own mcp.json). Gated with the other
+            # Cloudflare MCP servers.
+            "cloudflare@cloudflare-marketplace-nix" = config.claude.cloudflareMcp.enable;
             # claude-skills-nix: a curated subset of alirezarezvani/claude-skills
             # (engineering + personal-productivity skills). Business/executive,
             # marketing, and for-hire-research skills were deliberately dropped
@@ -293,6 +295,30 @@
             command = "${pkgs.nodejs}/bin/npx";
             args = [ "-y" "@playwright/mcp@latest" "--executable-path" "${pkgs.chromium}/bin/chromium" ];
           };
+          # Notion's official remote MCP server, configured directly here
+          # rather than relying on notion-workspace-plugin's bundled
+          # .mcp.json below. That plugin's marketplace.json declares its
+          # plugin `source` as an explicit GitHub-fetch object
+          # ({"source": "github", "repo": "makenotion/..."}) instead of a
+          # plain relative-path string like every other multi-plugin
+          # marketplace here (e.g. claude-skills-nix uses "./marketing-skill").
+          # Home Manager always registers marketplaces as a local
+          # "directory" source, discarding GitHub provenance (see the
+          # naming-rule comment on `marketplaces` above), so Claude Code
+          # can't resolve that GitHub-typed plugin source and its bundled
+          # MCP server never registers — confirmed via `claude mcp list`
+          # (notion-workspace-plugin doesn't even appear as an attempt,
+          # unlike e.g. pw-testrail which uses a relative source and shows
+          # up, just failing to connect for unrelated reasons). Streamable
+          # HTTP, prompts for OAuth login in-app on first use (see
+          # https://developers.notion.com/guides/mcp/get-started-with-mcp).
+          notion = {
+            type = "http";
+            url = "https://mcp.notion.com/mcp";
+          };
+        }
+        # Only on desktop/thinkpad (see claude.cloudflareMcp.enable).
+        // lib.optionalAttrs config.claude.cloudflareMcp.enable {
           # Cloudflare's official remote MCP servers. All use Streamable
           # HTTP and prompt for OAuth login in-app on first use (see
           # https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/).
@@ -368,27 +394,6 @@
             type = "http";
             url = "https://agents.cloudflare.com/mcp";
           };
-          # Notion's official remote MCP server, configured directly here
-          # rather than relying on notion-workspace-plugin's bundled
-          # .mcp.json below. That plugin's marketplace.json declares its
-          # plugin `source` as an explicit GitHub-fetch object
-          # ({"source": "github", "repo": "makenotion/..."}) instead of a
-          # plain relative-path string like every other multi-plugin
-          # marketplace here (e.g. claude-skills-nix uses "./marketing-skill").
-          # Home Manager always registers marketplaces as a local
-          # "directory" source, discarding GitHub provenance (see the
-          # naming-rule comment on `marketplaces` above), so Claude Code
-          # can't resolve that GitHub-typed plugin source and its bundled
-          # MCP server never registers — confirmed via `claude mcp list`
-          # (notion-workspace-plugin doesn't even appear as an attempt,
-          # unlike e.g. pw-testrail which uses a relative source and shows
-          # up, just failing to connect for unrelated reasons). Streamable
-          # HTTP, prompts for OAuth login in-app on first use (see
-          # https://developers.notion.com/guides/mcp/get-started-with-mcp).
-          notion = {
-            type = "http";
-            url = "https://mcp.notion.com/mcp";
-          };
         };
         # skills = {};
 
@@ -399,6 +404,12 @@
           runbook-writing-style = ./claude_code_rules/runbook-writing-style.md;
         };
       };
+
+      # Overwrite the generated plugin dir instead of moving it aside as
+      # claude-code-home-manager.backup (home-manager.backupFileExtension on
+      # the NixOS hosts). Claude Code loads every dir under skills/ as a
+      # plugin, so a stale .backup keeps serving old MCP servers.
+      home.file."${config.programs.claude-code.configDir}/skills/claude-code-home-manager".force = true;
 
       # ~/.claude.json holds dynamic state that Claude Code updates at runtime
       # (session data, telemetry, etc.), so it can't be a read-only nix store

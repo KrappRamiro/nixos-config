@@ -256,3 +256,7 @@ not for routine engineering tasks in this repo.
 All Cloudflare MCP servers require an interactive OAuth login on first
 use per server (they open a browser flow) — expect that prompt the first
 time any `cloudflare-*` tool is invoked in a session.
+
+The Cloudflare MCP servers and the `cloudflare` plugin are only enabled
+on desktop and thinkpad (`claude.cloudflareMcp.enable`), not on
+ubuntu-gocloud.

@@ -86,6 +86,7 @@
   docker.enable = true;
   mako.enable = true;
   claude.enable = true;
+  claude.cloudflareMcp.enable = true;
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;
