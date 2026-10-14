@@ -221,10 +221,10 @@
           # .tofu, .gitlab-ci.yml, Makefile, or a path under client/) is
           # in context. git-workflow.md has no front-matter, so it stays
           # always-on via the native mechanism (it's tiny, ~240 bytes).
-          "file://${./claude_code_rules/google-dev-style.md}"
+          "file://${./claude_code_skills/google-dev-style.md}"
           "file://${./claude_code_rules/aws-agent-rules.md}"
-          "file://${./claude_code_rules/skill-selection-guide.md}"
-          "file://${./claude_code_rules/runbook-writing-style.md}"
+          "file://${./claude_code_skills/skill-selection-guide.md}"
+          "file://${./claude_code_skills/runbook-writing-style.md}"
         ];
         # use_aws.autoAllowReadonly is still a valid CLI 3.0 knob (it's an
         # MCP/aws tool-specific setting, not a shell/fs rule), so it stays
