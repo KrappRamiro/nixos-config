@@ -395,13 +395,18 @@
             url = "https://agents.cloudflare.com/mcp";
           };
         };
-        # skills = {};
+        # Skills only keep their frontmatter description in context until
+        # invoked; rules are loaded in full every session. Put situational
+        # guidance here, not in rules.
+        skills = {
+          google-dev-style = ./claude_code_skills/google-dev-style.md;
+          runbook-writing-style = ./claude_code_skills/runbook-writing-style.md;
+          skill-selection-guide = ./claude_code_skills/skill-selection-guide.md;
+        };
 
         rules = {
-          google-dev-style = ./claude_code_rules/google-dev-style.md;
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
-          skill-selection-guide = ./claude_code_rules/skill-selection-guide.md;
-          runbook-writing-style = ./claude_code_rules/runbook-writing-style.md;
+          no-em-dashes = ./claude_code_rules/no-em-dashes.md;
         };
       };
 

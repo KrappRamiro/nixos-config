@@ -1,3 +1,8 @@
+---
+name: runbook-writing-style
+description: Use when writing a step-by-step technical runbook or migration guide that walks a reader through changing real config or code (CI pipeline migrations, Terraform/IaC changes, Makefile refactors, infra cutovers). Covers step structure, before/after code, Spanish voseo register, and dogfooding against a real target. Not for READMEs, API references, or decision records.
+---
+
 # Technical runbook / migration guide writing style
 
 Applies when writing a step-by-step technical runbook or migration guide:
@@ -5,9 +10,10 @@ a doc that walks a reader through actually changing real config or code
 (CI pipeline migrations, Terraform/IaC changes, Makefile refactors,
 infra cutovers, etc.). Not for READMEs, API references, or decision-record
 docs (a "decisions we made" doc can stay in a more neutral register; a
-runbook telling someone what to do next should not). google-dev-style.md
-still applies underneath (no emdashes, etc.) — this rule adds the
-structural and register conventions on top, specific to this doc type.
+runbook telling someone what to do next should not). Load the
+`google-dev-style` skill too: it still applies underneath (no emdashes,
+etc.). This skill adds the structural and register conventions on top,
+specific to this doc type.
 
 ## Language and register
 

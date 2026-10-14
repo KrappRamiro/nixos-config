@@ -1,3 +1,8 @@
+---
+name: google-dev-style
+description: Use before writing any prose meant for other people to read, such as docs, READMEs, code comments, commit messages, PR descriptions, runbooks, or user-facing write-ups. Applies the Google developer documentation style guide (no em dashes, word list, voice, formatting) and lists which style-guide page to fetch for each topic.
+---
+
 # Writing style
 
 Follow the Google developer documentation style guide for all prose: docs,

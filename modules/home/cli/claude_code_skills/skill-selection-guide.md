@@ -1,3 +1,8 @@
+---
+name: skill-selection-guide
+description: Use when unsure which installed plugin, skill, subagent, or MCP server fits a task, when several look applicable, or when the user asks which tool or plugin to use. Maps every enabled plugin and MCP server in this Nix-managed setup to the condition under which it applies.
+---
+
 # Plugin and skill selection guide
 
 This repo enables a large number of Claude Code plugins and MCP servers
