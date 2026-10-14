@@ -11,6 +11,12 @@ stay dormant until their domain comes up — do not invoke a plugin outside
 its use case just because it is installed. This guide maps every enabled
 plugin/skill to the condition under which it applies.
 
+Not every plugin below is enabled in every session. Domain plugins are
+grouped (`pluginGroups` in `claude.nix`) and only the groups listed in
+`claude.pluginGroups` are on globally; a project can enable more in its
+`.claude/settings.json`. If a plugin from this guide isn't available,
+say which group it belongs to instead of assuming it doesn't exist.
+
 ## Always active (no explicit invocation needed)
 
 - **security-guidance** — runs automatically as a PreToolUse hook on every

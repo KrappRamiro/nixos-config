@@ -4,10 +4,152 @@
   pkgs,
   inputs,
   ...
-}: {
+}: let
+  # Every enabled plugin puts its skill and subagent descriptions into the
+  # context of every session, so only general-purpose plugins stay always
+  # on. Domain plugins are grouped by use case and turned on per host via
+  # `claude.pluginGroups`. A group left out is written as `false`, so a
+  # project can still turn one of its plugins on in its own
+  # .claude/settings.json, for example:
+  #   { "enabledPlugins": { "frontend-design@claude-plugins-official-nix": true } }
+  #
+  # Plugin IDs follow "<directory-name>@<marketplace-name>". To find the
+  # directory name, look at the plugins/ folder of the marketplace repo.
+  alwaysOnPlugins = [
+    "superpowers@superpowers-nix"
+    "claude-mem@claude-mem-nix"
+    # security-guidance also exists in claude-skills-nix. The official
+    # one is the one actually running (confirmed by hook usage counters),
+    # so the duplicate stays out to avoid the hook firing twice per call.
+    "security-guidance@claude-plugins-official-nix"
+    "code-review@claude-plugins-official-nix"
+    "code-simplifier@claude-plugins-official-nix"
+    "rust-analyzer-lsp@claude-plugins-official-nix"
+    "karpathy-coder@claude-skills-nix"
+    "zero-hallucination-coder@claude-skills-nix"
+    "grill-me@claude-skills-nix"
+    "grill-with-docs@claude-skills-nix"
+    "handoff-engineering@claude-skills-nix"
+  ];
+
+  # claude-skills-nix is a curated subset of alirezarezvani/claude-skills
+  # (engineering + personal-productivity skills). Business/executive,
+  # marketing, and for-hire-research skills were deliberately dropped; see
+  # /doctor's 2026-09-04 cleanup.
+  pluginGroups = {
+    engineering = {
+      description = "broad full-stack, backend, security, cloud and DevOps skill packs";
+      plugins = [
+        "engineering-skills@claude-skills-nix"
+        "engineering-advanced-skills@claude-skills-nix"
+      ];
+    };
+    frontend = {
+      description = "UI design, accessibility audits, Apple HIG, Playwright tests, demo videos";
+      plugins = [
+        "frontend-design@claude-plugins-official-nix"
+        "a11y-audit@claude-skills-nix"
+        "apple-hig-expert@claude-skills-nix"
+        "pw@claude-skills-nix"
+        "demo-video@claude-skills-nix"
+      ];
+    };
+    infra = {
+      description = "Docker, Helm, Kubernetes operators, Terraform, feature flags";
+      plugins = [
+        "docker-development@claude-skills-nix"
+        "helm-chart-builder@claude-skills-nix"
+        "kubernetes-operator@claude-skills-nix"
+        "terraform-patterns@claude-skills-nix"
+        "feature-flags-architect@claude-skills-nix"
+      ];
+    };
+    o11y = {
+      description = "observability, SLOs, chaos experiments, performance profiling and benchmarks";
+      plugins = [
+        "slo-architect@claude-skills-nix"
+        "chaos-engineering@claude-skills-nix"
+        "codspeed@codspeed"
+      ];
+    };
+    data = {
+      description = "Snowflake, data quality audits, statistics, web scraping";
+      plugins = [
+        "snowflake-development@claude-skills-nix"
+        "data-quality-auditor@claude-skills-nix"
+        "statistical-analyst@claude-skills-nix"
+        "universal-scraping-architect@claude-skills-nix"
+      ];
+    };
+    modernization = {
+      description = "understanding and migrating legacy codebases, codebase tours, code-to-PRD";
+      plugins = [
+        "code-modernization@claude-plugins-official-nix"
+        "code-to-prd@claude-skills-nix"
+        "code-tour@claude-skills-nix"
+      ];
+    };
+    ai-tooling = {
+      description = "building agents, workflows, skills and prompts, LLM cost, tuning Claude Code itself";
+      plugins = [
+        "agent-harness@claude-skills-nix"
+        "agenthub@claude-skills-nix"
+        "autoresearch-agent@claude-skills-nix"
+        "workflow-builder@claude-skills-nix"
+        "prompt-governance@claude-skills-nix"
+        "llm-cost-optimizer@claude-skills-nix"
+        "self-improving-agent@claude-skills-nix"
+        "skillopt-sleep@claude-skills-nix"
+        "write-a-skill@claude-skills-nix"
+        "fable-goal@claude-skills-nix"
+        "claude-coach@claude-skills-nix"
+        "collab-proof@claude-skills-nix"
+      ];
+    };
+    research = {
+      description = "multi-source research, literature reviews, knowledge wikis, markdown to HTML";
+      plugins = [
+        "deep-research@claude-skills-nix"
+        "research-orchestrator@claude-skills-nix"
+        "research-summarizer@claude-skills-nix"
+        "llm-wiki@claude-skills-nix"
+        "markdown-html-skills@claude-skills-nix"
+      ];
+    };
+    productivity = {
+      description = "day planning, weekly review, meetings, email, Google Workspace, Notion, notes";
+      plugins = [
+        "deep-work@claude-skills-nix"
+        "weekly-review@claude-skills-nix"
+        "meetings@claude-skills-nix"
+        "capture-skill@claude-skills-nix"
+        "reflect-skill@claude-skills-nix"
+        "email-pair@claude-skills-nix"
+        "google-workspace-cli@claude-skills-nix"
+        "handoff-productivity@claude-skills-nix"
+        "behuman@claude-skills-nix"
+        "caveman@claude-skills-nix"
+        # Bundles Notion Skills + the same Notion MCP server we'd otherwise
+        # configure manually; see notion-workspace-plugin's marketplace.json
+        # and .mcp.json in the repo.
+        "notion-workspace-plugin@notion-marketplace-nix"
+      ];
+    };
+  };
+in {
   options = {
     claude.enable = lib.mkEnableOption "Enables claude";
     claude.cloudflareMcp.enable = lib.mkEnableOption "Cloudflare MCP servers and the cloudflare plugin (which bundles its own MCP server)";
+    claude.pluginGroups = lib.mkOption {
+      type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
+      default = ["engineering" "infra"];
+      example = ["engineering" "frontend" "o11y"];
+      description = ''
+        Groups of Claude Code plugins to enable globally, on top of the
+        always-on ones. Plugins in the other groups are disabled but stay
+        installed, so a project can enable them in its .claude/settings.json.
+      '';
+    };
   };
 
   config = lib.mkIf config.claude.enable (
@@ -28,6 +170,38 @@
       # volume-mounted into the container (REDMINE_REQUEST_INSTRUCTIONS must be
       # a path inside the container, not a host path or a raw string).
       redmineInstructionsFile = pkgs.writeText "redmine-instructions" redmineInstructions;
+
+      disabledGroups = lib.filterAttrs (
+        name: _: !(lib.elem name config.claude.pluginGroups)
+      ) pluginGroups;
+      disabledPluginGroupsRule = ''
+        # Disabled Claude Code plugin groups
+
+        The user installed the plugin groups below but keeps them off by
+        default to save context, and relies on you to remember they exist.
+
+        At the start of every new task, check the task against this list.
+        If it matches a group whose skills aren't available in this session,
+        the first thing you say must be a one-line notice, before any other
+        answer or plan, for example:
+
+        > The **frontend** plugin group is off in this project and would help
+        > here. Want me to enable it in `.claude/settings.json`? It takes
+        > effect next session.
+
+        Then continue with the task as usual. If the user says yes, add the
+        group's IDs below to `enabledPlugins` in the project's
+        `.claude/settings.json` (create the file if needed; set each ID to
+        `true`). Never enable a group without asking. If a group's skills
+        already appear in this session, the project has it on; don't mention
+        it.
+
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (
+            name: g: "- **${name}**: ${g.description}. IDs: ${lib.concatMapStringsSep ", " (p: "`${p}`") g.plugins}"
+          ) disabledGroups
+        )}
+      '';
       # Config files read at runtime from ~/.config/redmine/:
       #   url         — Redmine instance URL (e.g. https://redmine.example.com/)
       #   api-key     — Personal API key (My account → API access key in Redmine)
@@ -169,25 +343,15 @@
           # configured anywhere in this repo. Disabling them silences the
           # reconnect errors without disabling the rest of the pw plugin.
           disabledMcpjsonServers = [ "pw-browserstack" "pw-testrail" ];
-          enabledPlugins = {
-            # The pattern here is "<directory-name>@<marketplace-name>"
-            # To know the directory-name, go to the marketplace repo and see the plugins/ folder
-            # plugins/rust-analyzer-lsp  <--- this part
-            # plugins/frontend-design
-            # plugins/gopls-lsp
-            "rust-analyzer-lsp@claude-plugins-official-nix" = true;
-            "frontend-design@claude-plugins-official-nix" = true;
-            "code-review@claude-plugins-official-nix" = true;
-            "code-modernization@claude-plugins-official-nix" = true;
-            "code-simplifier@claude-plugins-official-nix" = true;
-            "security-guidance@claude-plugins-official-nix" = true;
-            "codspeed@codspeed" = true;
-            "superpowers@superpowers-nix" = true;
-            "claude-mem@claude-mem-nix" = true;
-            # Bundles Notion Skills + the same Notion MCP server we'd
-            # otherwise configure manually — see notion-workspace-plugin's
-            # marketplace.json / .mcp.json in the repo.
-            "notion-workspace-plugin@notion-marketplace-nix" = true;
+          # Plugin lists live at the top of this file; see alwaysOnPlugins
+          # and pluginGroups.
+          enabledPlugins =
+            lib.genAttrs alwaysOnPlugins (_: true)
+            // lib.concatMapAttrs (
+              group: g: lib.genAttrs g.plugins (_: lib.elem group config.claude.pluginGroups)
+            )
+            pluginGroups
+            // {
             # Bundles Cloudflare's platform-guidance skills (Wrangler,
             # Workers, Durable Objects, Agents SDK, etc.), the
             # /cloudflare:build-agent and /cloudflare:build-mcp slash
@@ -197,65 +361,6 @@
             # inside the plugin's own mcp.json). Gated with the other
             # Cloudflare MCP servers.
             "cloudflare@cloudflare-marketplace-nix" = config.claude.cloudflareMcp.enable;
-            # claude-skills-nix: a curated subset of alirezarezvani/claude-skills
-            # (engineering + personal-productivity skills). Business/executive,
-            # marketing, and for-hire-research skills were deliberately dropped
-            # here — see /doctor's 2026-09-04 cleanup.
-            "a11y-audit@claude-skills-nix" = true;
-            "agent-harness@claude-skills-nix" = true;
-            "agenthub@claude-skills-nix" = true;
-            "apple-hig-expert@claude-skills-nix" = true;
-            "autoresearch-agent@claude-skills-nix" = true;
-            "behuman@claude-skills-nix" = true;
-            "capture-skill@claude-skills-nix" = true;
-            "caveman@claude-skills-nix" = true;
-            "chaos-engineering@claude-skills-nix" = true;
-            "claude-coach@claude-skills-nix" = true;
-            "code-to-prd@claude-skills-nix" = true;
-            "code-tour@claude-skills-nix" = true;
-            "collab-proof@claude-skills-nix" = true;
-            "data-quality-auditor@claude-skills-nix" = true;
-            "deep-research@claude-skills-nix" = true;
-            "deep-work@claude-skills-nix" = true;
-            "demo-video@claude-skills-nix" = true;
-            "docker-development@claude-skills-nix" = true;
-            "email-pair@claude-skills-nix" = true;
-            "engineering-advanced-skills@claude-skills-nix" = true;
-            "engineering-skills@claude-skills-nix" = true;
-            "fable-goal@claude-skills-nix" = true;
-            "feature-flags-architect@claude-skills-nix" = true;
-            "google-workspace-cli@claude-skills-nix" = true;
-            "grill-me@claude-skills-nix" = true;
-            "grill-with-docs@claude-skills-nix" = true;
-            "handoff-engineering@claude-skills-nix" = true;
-            "handoff-productivity@claude-skills-nix" = true;
-            "helm-chart-builder@claude-skills-nix" = true;
-            "karpathy-coder@claude-skills-nix" = true;
-            "kubernetes-operator@claude-skills-nix" = true;
-            "llm-cost-optimizer@claude-skills-nix" = true;
-            "llm-wiki@claude-skills-nix" = true;
-            "markdown-html-skills@claude-skills-nix" = true;
-            "meetings@claude-skills-nix" = true;
-            "prompt-governance@claude-skills-nix" = true;
-            "pw@claude-skills-nix" = true;
-            "reflect-skill@claude-skills-nix" = true;
-            "research-orchestrator@claude-skills-nix" = true;
-            "research-summarizer@claude-skills-nix" = true;
-            # security-guidance is also enabled above via claude-plugins-official-nix
-            # (the official Anthropic marketplace) — that's the one actually running
-            # (confirmed by hook usage counters), so the claude-skills-nix duplicate
-            # is dropped to avoid the hook firing twice per tool call.
-            "self-improving-agent@claude-skills-nix" = true;
-            "skillopt-sleep@claude-skills-nix" = true;
-            "slo-architect@claude-skills-nix" = true;
-            "snowflake-development@claude-skills-nix" = true;
-            "statistical-analyst@claude-skills-nix" = true;
-            "terraform-patterns@claude-skills-nix" = true;
-            "universal-scraping-architect@claude-skills-nix" = true;
-            "weekly-review@claude-skills-nix" = true;
-            "workflow-builder@claude-skills-nix" = true;
-            "write-a-skill@claude-skills-nix" = true;
-            "zero-hallucination-coder@claude-skills-nix" = true;
           };
         };
 
@@ -407,6 +512,10 @@
         rules = {
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
           no-em-dashes = ./claude_code_rules/no-em-dashes.md;
+          # Disabled plugins leave no trace in context, so without this rule
+          # Claude can't know a disabled group would help with the task.
+          # Generated from pluginGroups so it never drifts from what's off.
+          disabled-plugin-groups = disabledPluginGroupsRule;
         };
       };
 

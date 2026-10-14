@@ -1,0 +1,16 @@
+{
+  "enabledPlugins": {
+    "agent-harness@claude-skills-nix": true,
+    "agenthub@claude-skills-nix": true,
+    "autoresearch-agent@claude-skills-nix": true,
+    "workflow-builder@claude-skills-nix": true,
+    "prompt-governance@claude-skills-nix": true,
+    "llm-cost-optimizer@claude-skills-nix": true,
+    "self-improving-agent@claude-skills-nix": true,
+    "skillopt-sleep@claude-skills-nix": true,
+    "write-a-skill@claude-skills-nix": true,
+    "fable-goal@claude-skills-nix": true,
+    "claude-coach@claude-skills-nix": true,
+    "collab-proof@claude-skills-nix": true
+  }
+}
