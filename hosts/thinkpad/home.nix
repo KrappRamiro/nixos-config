@@ -42,6 +42,7 @@
   eza.enable = true;
   yazi.enable = true;
   nemo.enable = true;
+  gtkTheme.enable = true;
   grip.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
