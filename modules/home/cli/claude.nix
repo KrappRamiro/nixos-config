@@ -4,7 +4,8 @@
   pkgs,
   inputs,
   ...
-}: let
+}:
+let
   # Every enabled plugin puts its skill and subagent descriptions into the
   # context of every session, so only general-purpose plugins stay always
   # on. Domain plugins are grouped by use case and turned on per host via
@@ -136,14 +137,22 @@
       ];
     };
   };
-in {
+in
+{
   options = {
     claude.enable = lib.mkEnableOption "Enables claude";
     claude.cloudflareMcp.enable = lib.mkEnableOption "Cloudflare MCP servers and the cloudflare plugin (which bundles its own MCP server)";
     claude.pluginGroups = lib.mkOption {
       type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
-      default = ["engineering" "infra"];
-      example = ["engineering" "frontend" "o11y"];
+      default = [
+        "engineering"
+        "infra"
+      ];
+      example = [
+        "engineering"
+        "frontend"
+        "o11y"
+      ];
       description = ''
         Groups of Claude Code plugins to enable globally, on top of the
         always-on ones. Plugins in the other groups are disabled but stay
@@ -198,7 +207,8 @@ in {
 
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (
-            name: g: "- **${name}**: ${g.description}. IDs: ${lib.concatMapStringsSep ", " (p: "`${p}`") g.plugins}"
+            name: g:
+            "- **${name}**: ${g.description}. IDs: ${lib.concatMapStringsSep ", " (p: "`${p}`") g.plugins}"
           ) disabledGroups
         )}
       '';
@@ -264,7 +274,10 @@ in {
       # to this file; writeShellApplication puts jq and git on its PATH.
       claudeStatusline = pkgs.writeShellApplication {
         name = "claude-code-statusline";
-        runtimeInputs = [ pkgs.jq pkgs.git ];
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.git
+        ];
         text = builtins.readFile ./claude_code_statusline.sh;
       };
 
@@ -342,26 +355,28 @@ in {
           # paid third-party accounts (BrowserStack, TestRail) that aren't
           # configured anywhere in this repo. Disabling them silences the
           # reconnect errors without disabling the rest of the pw plugin.
-          disabledMcpjsonServers = [ "pw-browserstack" "pw-testrail" ];
+          disabledMcpjsonServers = [
+            "pw-browserstack"
+            "pw-testrail"
+          ];
           # Plugin lists live at the top of this file; see alwaysOnPlugins
           # and pluginGroups.
           enabledPlugins =
             lib.genAttrs alwaysOnPlugins (_: true)
             // lib.concatMapAttrs (
               group: g: lib.genAttrs g.plugins (_: lib.elem group config.claude.pluginGroups)
-            )
-            pluginGroups
+            ) pluginGroups
             // {
-            # Bundles Cloudflare's platform-guidance skills (Wrangler,
-            # Workers, Durable Objects, Agents SDK, etc.), the
-            # /cloudflare:build-agent and /cloudflare:build-mcp slash
-            # commands, and its own "cloudflare" MCP server (same endpoint
-            # as our manually configured cloudflare-api server below — kept
-            # as a harmless duplicate rather than disabled, since it ships
-            # inside the plugin's own mcp.json). Gated with the other
-            # Cloudflare MCP servers.
-            "cloudflare@cloudflare-marketplace-nix" = config.claude.cloudflareMcp.enable;
-          };
+              # Bundles Cloudflare's platform-guidance skills (Wrangler,
+              # Workers, Durable Objects, Agents SDK, etc.), the
+              # /cloudflare:build-agent and /cloudflare:build-mcp slash
+              # commands, and its own "cloudflare" MCP server (same endpoint
+              # as our manually configured cloudflare-api server below — kept
+              # as a harmless duplicate rather than disabled, since it ships
+              # inside the plugin's own mcp.json). Gated with the other
+              # Cloudflare MCP servers.
+              "cloudflare@cloudflare-marketplace-nix" = config.claude.cloudflareMcp.enable;
+            };
         };
 
         mcpServers = {
@@ -385,7 +400,12 @@ in {
           chrome-devtools = {
             type = "stdio";
             command = "${pkgs.nodejs}/bin/npx";
-            args = [ "-y" "chrome-devtools-mcp@latest" "--executablePath" "${pkgs.chromium}/bin/chromium" ];
+            args = [
+              "-y"
+              "chrome-devtools-mcp@latest"
+              "--executablePath"
+              "${pkgs.chromium}/bin/chromium"
+            ];
           };
           # Upstash Context7: up-to-date library/API docs lookup.
           context7 = {
@@ -398,7 +418,12 @@ in {
           playwright = {
             type = "stdio";
             command = "${pkgs.nodejs}/bin/npx";
-            args = [ "-y" "@playwright/mcp@latest" "--executable-path" "${pkgs.chromium}/bin/chromium" ];
+            args = [
+              "-y"
+              "@playwright/mcp@latest"
+              "--executable-path"
+              "${pkgs.chromium}/bin/chromium"
+            ];
           };
           # Notion's official remote MCP server, configured directly here
           # rather than relying on notion-workspace-plugin's bundled
@@ -528,11 +553,11 @@ in {
       # ~/.claude.json holds dynamic state that Claude Code updates at runtime
       # (session data, telemetry, etc.), so it can't be a read-only nix store
       # symlink. We patch it via activation script instead.
-      home.activation.cleanClaudeMarketplaces = lib.hm.dag.entryBefore ["writeBoundary"] ''
+      home.activation.cleanClaudeMarketplaces = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
         rm -f "$HOME/.claude/plugins/known_marketplaces.json"
       '';
 
-      home.activation.claudeConfig = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      home.activation.claudeConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         CLAUDE_CONFIG="$HOME/.claude.json"
         if [ -f "$CLAUDE_CONFIG" ]; then
           ${pkgs.jq}/bin/jq '
@@ -549,7 +574,7 @@ in {
       # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
       # pin the keys we care about. Hides the recent-context banner at
       # session start; the model still receives the context.
-      home.activation.claudeMemSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      home.activation.claudeMemSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
         mkdir -p "$HOME/.claude-mem"
         if [ -f "$CLAUDE_MEM_SETTINGS" ]; then
