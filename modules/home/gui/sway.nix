@@ -78,23 +78,21 @@
         # wpaperd runs as a systemd user service.
 
         # ----------------------------------------------------------
-        # Floating window rules: GUI tools opened from waybar appear
-        # as small popovers on the bottom-left, just past the bar.
-        # Coords assume Samsung Odyssey CRG9 (5120x1440); adjust if
-        # you change monitors. x=50 leaves room for the ~36px waybar.
+        # Floating window rules: GUI tools opened from waybar float
+        # at a fixed size; sway centers them on the focused output.
         # ----------------------------------------------------------
         window.commands = [
           {
             criteria = {app_id = "com.saivert.pwvucontrol";};
-            command = "floating enable, resize set 530 500, move absolute position 50 920";
+            command = "floating enable, resize set 900 750";
           }
           {
             criteria = {app_id = "io.github.kaii_lb.Overskride";};
-            command = "floating enable, resize set 380 500, move absolute position 50 920";
+            command = "floating enable, resize set 750 800";
           }
           {
             criteria = {app_id = "nm-connection-editor";};
-            command = "floating enable, resize set 500 420, move absolute position 50 1000";
+            command = "floating enable, resize set 850 650";
           }
         ];
 
