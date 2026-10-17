@@ -545,6 +545,21 @@ in {
           echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
         fi
       '';
+
+      # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
+      # pin the keys we care about. Hides the recent-context banner at
+      # session start; the model still receives the context.
+      home.activation.claudeMemSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
+        CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
+        mkdir -p "$HOME/.claude-mem"
+        if [ -f "$CLAUDE_MEM_SETTINGS" ]; then
+          ${pkgs.jq}/bin/jq '.CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false"' \
+            "$CLAUDE_MEM_SETTINGS" > "$CLAUDE_MEM_SETTINGS.tmp" \
+            && mv "$CLAUDE_MEM_SETTINGS.tmp" "$CLAUDE_MEM_SETTINGS"
+        else
+          echo '{"CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT": "false"}' > "$CLAUDE_MEM_SETTINGS"
+        fi
+      '';
     }
   );
 }
