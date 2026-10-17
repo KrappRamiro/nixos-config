@@ -37,5 +37,6 @@
     ./gui/kiro-ide.nix
     ./gui/nemo.nix
     ./gui/gtk-theme.nix
+    ./gui/kanshi.nix
   ];
 }

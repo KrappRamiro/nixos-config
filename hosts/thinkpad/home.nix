@@ -54,6 +54,7 @@
   };
   veila.enable = true;
   veila.idleLock = false; # no automatic lock after inactivity on this machine
+  kanshi.enable = true;
   waybar.enable = true;
   waybar.battery.enable = true;
   firefox.enable = true;
