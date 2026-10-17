@@ -167,11 +167,11 @@
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1792257944,
-        "narHash": "sha256-J7B58y6OQ2qrDAgSP5jpNfNTgA4vvRVy1qugdHoR/0c=",
+        "lastModified": 1792258689,
+        "narHash": "sha256-/wSn4JRvtOW3oI5dmx5AkMvf57N8tsrsJ/XQJki0MLg=",
         "owner": "KrappRamiro",
         "repo": "krappvim",
-        "rev": "35f8b61524f999137f30e61f89540fff110b2e0d",
+        "rev": "d84c6053a431b8204d530ef6373cc46f5c999bb7",
         "type": "github"
       },
       "original": {
@@ -303,11 +303,11 @@
     "plugins-milli": {
       "flake": false,
       "locked": {
-        "lastModified": 1783314567,
-        "narHash": "sha256-8eDQL90GVT0eoGrpOuul3PuehRtiB66N1FdggOczjEE=",
+        "lastModified": 1790410311,
+        "narHash": "sha256-LCszPAAToz80Dudta7JmG53Hg71PYZDTDCTOqQdpLkw=",
         "owner": "Amansingh-afk",
         "repo": "milli.nvim",
-        "rev": "6e94122fcc783bcee7d30b05cedc53beddb01104",
+        "rev": "b69890078dfde44cf71d192bbb02027f81aff1b1",
         "type": "github"
       },
       "original": {
