@@ -2,11 +2,10 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
-    reduceDiskUsage.enable =
-      lib.mkEnableOption
-      "Enables the Nix Garbage Collection and Store optimizations";
+    reduceDiskUsage.enable = lib.mkEnableOption "Enables the Nix Garbage Collection and Store optimizations";
   };
 
   config = lib.mkIf config.reduceDiskUsage.enable {

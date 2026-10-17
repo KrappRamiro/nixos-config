@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
     steam.enable = lib.mkEnableOption "Enables Steam game client";
   };

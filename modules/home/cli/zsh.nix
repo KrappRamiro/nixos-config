@@ -3,18 +3,21 @@
   lib,
   config,
   ...
-}: {
-  options = {zsh.enable = lib.mkEnableOption "Enables the ZSH shell";};
+}:
+{
+  options = {
+    zsh.enable = lib.mkEnableOption "Enables the ZSH shell";
+  };
 
   config = lib.mkIf config.zsh.enable {
     programs.zsh = {
       enable = true;
       enableCompletion = true;
       history = {
-        size = 100000;    # entradas en memoria por sesión
-        save = 100000;    # entradas persistidas en ~/.zsh_history
+        size = 100000; # entradas en memoria por sesión
+        save = 100000; # entradas persistidas en ~/.zsh_history
         ignoreAllDups = false; # en caso de true, si el mismo comando ya está en el historial, borra el viejo en vez de duplicar
-        share = true;     # todas las sesiones de zsh comparten el mismo historial en tiempo real
+        share = true; # todas las sesiones de zsh comparten el mismo historial en tiempo real
       };
       plugins = [
         {

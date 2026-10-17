@@ -3,7 +3,8 @@
   pkgs,
   inputs,
   ...
-}: {
+}:
+{
   imports = [
     ./hardware-configuration.nix
     ../../modules/core
@@ -18,8 +19,14 @@
 
   # Enable Flakes and the new Nix command-line tool
   nix.settings = {
-    experimental-features = ["nix-command" "flakes"];
-    trusted-users = ["root" "krapp"];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    trusted-users = [
+      "root"
+      "krapp"
+    ];
     # Raise substitution parallelism above the defaults (16 jobs / 25
     # connections) to make better use of ample CPU/bandwidth when
     # downloading pre-built packages from the binary cache.
@@ -27,7 +34,11 @@
     http-connections = 128;
   };
 
-  environment.systemPackages = with pkgs; [wget git gcc];
+  environment.systemPackages = with pkgs; [
+    wget
+    git
+    gcc
+  ];
 
   # Force apps to use Wayland
   environment.sessionVariables = {
@@ -54,7 +65,7 @@
   security.polkit.enable = true;
 
   # Veila lock screen requires a PAM service for password authentication.
-  security.pam.services.veila = {};
+  security.pam.services.veila = { };
 
   # When the lid closes while external power/monitor is connected, tell logind
   # to send a Lock signal instead of suspending. Veila's bindswitch handles the
@@ -81,7 +92,7 @@
   core.envfs.enable = true;
 
   # ThinkPad special keys (volume, brightness, mic mute)
-  boot.kernelModules = ["thinkpad_acpi"];
+  boot.kernelModules = [ "thinkpad_acpi" ];
 
   # Hibernation: swap is a dedicated partition (not a btrfs swapfile), so no
   # resume_offset is needed, just point the kernel at it directly.

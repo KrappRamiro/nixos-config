@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
     gtkTheme.enable = lib.mkEnableOption "Enables a dark Gruvbox GTK theme, matching Ghostty";
   };

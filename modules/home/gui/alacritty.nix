@@ -3,10 +3,10 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
-    alacritty.enable =
-      lib.mkEnableOption "Enables alacritty, a terminal emulator";
+    alacritty.enable = lib.mkEnableOption "Enables alacritty, a terminal emulator";
   };
 
   config = lib.mkIf config.alacritty.enable {

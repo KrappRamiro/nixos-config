@@ -3,11 +3,10 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
-    nix-du.enable =
-      lib.mkEnableOption
-      "Enables nix-du, a tool to visualize nix store space usage as a graph";
+    nix-du.enable = lib.mkEnableOption "Enables nix-du, a tool to visualize nix store space usage as a graph";
   };
 
   config = lib.mkIf config.nix-du.enable {

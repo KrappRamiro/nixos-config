@@ -3,23 +3,26 @@
   config,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.waybar;
 
   # Toggle a GUI helper: if a process matching the given binary path is
   # already running, kill it; otherwise launch it. Lets each waybar pill
   # double as an open/close button for its popover window.
-  toggleApp = appPath: pkgs.writeShellApplication {
-    name = "toggle-${baseNameOf appPath}";
-    runtimeInputs = [pkgs.procps];
-    text = ''
-      if pgrep -f "${appPath}" > /dev/null; then
-        pkill -f "${appPath}" || true
-      else
-        exec "${appPath}"
-      fi
-    '';
-  };
+  toggleApp =
+    appPath:
+    pkgs.writeShellApplication {
+      name = "toggle-${baseNameOf appPath}";
+      runtimeInputs = [ pkgs.procps ];
+      text = ''
+        if pgrep -f "${appPath}" > /dev/null; then
+          pkill -f "${appPath}" || true
+        else
+          exec "${appPath}"
+        fi
+      '';
+    };
 
   pwvucontrolToggle = toggleApp "${pkgs.pwvucontrol}/bin/pwvucontrol";
   overskrideToggle = toggleApp "${pkgs.overskride}/bin/overskride";
@@ -27,7 +30,13 @@
   # Small rofi-based power menu — toggles itself on repeated waybar clicks.
   powerMenu = pkgs.writeShellApplication {
     name = "power-menu";
-    runtimeInputs = with pkgs; [rofi swaylock sway systemd procps];
+    runtimeInputs = with pkgs; [
+      rofi
+      swaylock
+      sway
+      systemd
+      procps
+    ];
     text = ''
       # Toggle: if our rofi power menu is up, dismiss it.
       if pgrep -f 'rofi -dmenu -i -p Power' > /dev/null; then
@@ -84,7 +93,8 @@
       esac
     '';
   };
-in {
+in
+{
   options.waybar = {
     enable = lib.mkEnableOption "Enables Waybar status bar";
     battery.enable = lib.mkEnableOption "Show battery profile module (laptops only)";
@@ -105,7 +115,8 @@ in {
       # Inspired by Pipshag/dotfiles_kitties, recolored to gruvbox dark.
       # ============================================================
       settings = [
-        ({
+        (
+          {
             layer = "top";
             position = "left";
             width = 36;
@@ -114,12 +125,17 @@ in {
             margin-bottom = 4;
             margin-left = 4;
 
-            modules-left = ["clock" "tray"];
-            modules-center = ["sway/workspaces"];
-            modules-right =
-              ["wireplumber" "bluetooth"]
-              ++ lib.optional cfg.battery.enable "custom/battery-profile"
-              ++ ["custom/power"];
+            modules-left = [
+              "clock"
+              "tray"
+            ];
+            modules-center = [ "sway/workspaces" ];
+            modules-right = [
+              "wireplumber"
+              "bluetooth"
+            ]
+            ++ lib.optional cfg.battery.enable "custom/battery-profile"
+            ++ [ "custom/power" ];
 
             "sway/workspaces" = {
               disable-scroll = true;
@@ -155,7 +171,11 @@ in {
             wireplumber = {
               format = "{icon}";
               format-muted = "";
-              format-icons = ["" "" ""];
+              format-icons = [
+                ""
+                ""
+                ""
+              ];
               tooltip-format = "{volume}%";
               on-click = "${pwvucontrolToggle}/bin/toggle-pwvucontrol";
               on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
@@ -297,7 +317,8 @@ in {
               return-type = "json";
               interval = 30;
             };
-          })
+          }
+        )
       ];
 
       # ============================================================

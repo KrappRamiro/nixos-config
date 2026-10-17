@@ -3,8 +3,11 @@
   lib,
   config,
   ...
-}: {
-  options = {rofi.enable = lib.mkEnableOption "Enables Rofi Launcher";};
+}:
+{
+  options = {
+    rofi.enable = lib.mkEnableOption "Enables Rofi Launcher";
+  };
 
   config = lib.mkIf config.rofi.enable {
     programs.rofi = {

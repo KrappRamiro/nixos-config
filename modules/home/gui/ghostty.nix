@@ -3,10 +3,10 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
-    ghostty.enable =
-      lib.mkEnableOption "Enables ghostty, a terminal emulator";
+    ghostty.enable = lib.mkEnableOption "Enables ghostty, a terminal emulator";
   };
 
   config = lib.mkIf config.ghostty.enable {

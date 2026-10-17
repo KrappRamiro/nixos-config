@@ -1,4 +1,10 @@
-{ lib, config, pkgs, ... }: {
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
+{
   options = {
     glab.enable = lib.mkEnableOption "Enables GitLab CLI (glab)";
     glab.host = lib.mkOption {

@@ -3,14 +3,20 @@
   config,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.waybar;
 
   # Small rofi-based power menu (replaces the full-screen wlogout overlay).
   # Positioned at the left edge of the screen, next to the waybar power button.
   powerMenu = pkgs.writeShellApplication {
     name = "power-menu";
-    runtimeInputs = with pkgs; [rofi swaylock sway systemd];
+    runtimeInputs = with pkgs; [
+      rofi
+      swaylock
+      sway
+      systemd
+    ];
     text = ''
       THEME='
       * {
@@ -60,7 +66,8 @@
       esac
     '';
   };
-in {
+in
+{
   options.waybar = {
     enable = lib.mkEnableOption "Enables Waybar status bar";
     battery.enable = lib.mkEnableOption "Show battery profile module (laptops only)";
@@ -83,7 +90,8 @@ in {
       # JSON CONFIG — vertical bar, gruvbox dark, pill-grouped modules
       # ============================================================
       settings = [
-        ({
+        (
+          {
             layer = "top";
             position = "left";
             width = 44;
@@ -92,12 +100,16 @@ in {
             margin-bottom = 6;
             margin-left = 4;
 
-            modules-left = ["sway/workspaces"];
-            modules-center = ["clock"];
-            modules-right =
-              ["group/system"]
-              ++ lib.optional cfg.battery.enable "custom/battery-profile"
-              ++ ["tray" "custom/power"];
+            modules-left = [ "sway/workspaces" ];
+            modules-center = [ "clock" ];
+            modules-right = [
+              "group/system"
+            ]
+            ++ lib.optional cfg.battery.enable "custom/battery-profile"
+            ++ [
+              "tray"
+              "custom/power"
+            ];
 
             "sway/workspaces" = {
               disable-scroll = true;
@@ -108,7 +120,11 @@ in {
             # ---------- Group: network + audio + bluetooth ----------
             "group/system" = {
               orientation = "vertical";
-              modules = ["network" "wireplumber" "bluetooth"];
+              modules = [
+                "network"
+                "wireplumber"
+                "bluetooth"
+              ];
             };
 
             network = {
@@ -128,7 +144,11 @@ in {
             wireplumber = {
               format = "{icon}";
               format-muted = "";
-              format-icons = ["" "" ""];
+              format-icons = [
+                ""
+                ""
+                ""
+              ];
               tooltip-format = "{volume}%";
               on-click = "${pkgs.pwvucontrol}/bin/pwvucontrol";
               on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
@@ -228,7 +248,8 @@ in {
               return-type = "json";
               interval = 30;
             };
-          })
+          }
+        )
       ];
 
       # ============================================================

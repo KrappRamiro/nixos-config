@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+{ pkgs, ... }: {
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
@@ -28,8 +28,8 @@
   # before bluetoothd, every boot.
   systemd.services.bluetooth-unblock = {
     description = "Unblock Bluetooth via rfkill before bluetoothd starts";
-    before = ["bluetooth.service"];
-    wantedBy = ["multi-user.target"];
+    before = [ "bluetooth.service" ];
+    wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${pkgs.util-linux}/bin/rfkill unblock bluetooth";

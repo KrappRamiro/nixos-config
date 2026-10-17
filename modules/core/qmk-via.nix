@@ -1,5 +1,5 @@
 # See https://nixos.wiki/wiki/Qmk
-{pkgs, ...}: {
+{ pkgs, ... }: {
   environment.systemPackages = with pkgs; [
     qmk
     via
@@ -10,5 +10,5 @@
     vial
   ];
   hardware.keyboard.qmk.enable = true;
-  services.udev.packages = [pkgs.via];
+  services.udev.packages = [ pkgs.via ];
 }

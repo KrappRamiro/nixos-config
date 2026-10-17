@@ -1,4 +1,4 @@
-{...}: {
+{ ... }: {
   # Services to start
   services = {
     libinput.enable = true; # Input Handling
@@ -8,10 +8,10 @@
       enable = true; # Enable SSH
       settings = {
         PermitRootLogin = "no"; # Prevent root from SSH login
-        PasswordAuthentication = true; #Users can SSH using kb and password
+        PasswordAuthentication = true; # Users can SSH using kb and password
         KbdInteractiveAuthentication = true;
       };
-      ports = [22];
+      ports = [ 22 ];
     };
     # blueman disabled — replaced by waybar bluetooth module + overskride GUI
     blueman.enable = false;

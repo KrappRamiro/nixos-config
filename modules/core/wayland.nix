@@ -3,7 +3,8 @@
   pkgs,
   inputs,
   ...
-}: {
+}:
+{
   programs.sway = {
     enable = true;
     wrapperFeatures.gtk = true; # Fixes GTK 3 app issues (file choosers, etc.)
@@ -31,7 +32,7 @@
   };
 
   # Required for swaylock to authenticate via PAM
-  security.pam.services.swaylock = {};
+  security.pam.services.swaylock = { };
 
   # Screensharing via xdg-desktop-portal-wlr
   xdg.portal = {

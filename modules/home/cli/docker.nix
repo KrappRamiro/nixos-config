@@ -2,7 +2,8 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
     docker.enable = lib.mkEnableOption "Enables docker";
   };

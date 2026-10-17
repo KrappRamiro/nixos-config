@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
     yazi.enable = lib.mkEnableOption "Enables yazi, a terminal file manager";
   };
@@ -26,7 +27,13 @@
       ];
 
       plugins = {
-        inherit (pkgs.yaziPlugins) chmod mount ouch smart-enter smart-paste;
+        inherit (pkgs.yaziPlugins)
+          chmod
+          mount
+          ouch
+          smart-enter
+          smart-paste
+          ;
         full-border = {
           package = pkgs.yaziPlugins.full-border;
           setup = true;
@@ -88,7 +95,10 @@
           desc = "Compress selected files";
         }
         {
-          on = ["c" "m"];
+          on = [
+            "c"
+            "m"
+          ];
           run = "plugin chmod";
           desc = "Chmod selected files";
         }
@@ -98,7 +108,10 @@
           desc = "Mount / unmount / eject drives";
         }
         {
-          on = ["g" "r"];
+          on = [
+            "g"
+            "r"
+          ];
           run = ''shell -- ya emit cd "$(git rev-parse --show-toplevel)"'';
           desc = "Go to the root of the current git repo";
         }

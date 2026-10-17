@@ -3,7 +3,8 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
     calibre-kindle.enable = lib.mkEnableOption "Enables Calibre e-book manager with Kindle/USB and CBR/CBZ support";
   };

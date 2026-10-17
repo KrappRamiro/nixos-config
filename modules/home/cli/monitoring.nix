@@ -1,8 +1,13 @@
-{ pkgs, lib, config, ... }: {
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
+{
 
   options = {
-    monitoring.enable =
-      lib.mkEnableOption "Enables system monitoring tools like btop";
+    monitoring.enable = lib.mkEnableOption "Enables system monitoring tools like btop";
   };
 
   config = lib.mkIf config.monitoring.enable {

@@ -3,8 +3,11 @@
   lib,
   config,
   ...
-}: {
-  options = {systools.enable = lib.mkEnableOption "Enables system tools";};
+}:
+{
+  options = {
+    systools.enable = lib.mkEnableOption "Enables system tools";
+  };
 
   config = lib.mkIf config.systools.enable {
     # There are no HomeManager modules for the following packages, so we are installing them this way:

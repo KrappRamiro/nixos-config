@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options.screenshotin = {
     enable = lib.mkEnableOption "Enables screenshotin, a custom screenshot tool";
     debug = lib.mkEnableOption "Log execution details to /tmp/screenshotin-debug.log";
@@ -17,13 +18,18 @@
       pkgs.wl-clipboard
       pkgs.wayfreeze
       (pkgs.writeShellScriptBin "screenshotin" ''
-        ${if config.screenshotin.debug then ''
-          _LOG=/tmp/screenshotin-debug.log
-          _debug() { printf '[%s] [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$_LOG"; }
-          _debug "screenshotin" "Starting"
-        '' else ''
-          _debug() { :; }
-        ''}
+        ${
+          if config.screenshotin.debug then
+            ''
+              _LOG=/tmp/screenshotin-debug.log
+              _debug() { printf '[%s] [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$_LOG"; }
+              _debug "screenshotin" "Starting"
+            ''
+          else
+            ''
+              _debug() { :; }
+            ''
+        }
 
         INFILE=$(mktemp --suffix=.png)
         OUTFILE=$(mktemp --suffix=.png)

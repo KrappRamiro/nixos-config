@@ -1,4 +1,4 @@
-{...}: {
+{ ... }: {
   imports = [
     ./cli/aws-cli.nix
     ./cli/claude.nix

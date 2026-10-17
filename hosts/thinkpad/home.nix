@@ -1,11 +1,11 @@
-{...}: {
+{ ... }: {
   home.username = "krapp";
   home.homeDirectory = "/home/krapp";
   home.stateVersion = "25.05";
 
-  home.packages = [];
+  home.packages = [ ];
 
-  home.file = {};
+  home.file = { };
 
   home.sessionVariables = {
     EDITOR = "kvim";
@@ -58,7 +58,10 @@
   waybar.enable = true;
   waybar.battery.enable = true;
   firefox.enable = true;
-  programs.firefox.languagePacks = [ "es-AR" "en-US" ];
+  programs.firefox.languagePacks = [
+    "es-AR"
+    "en-US"
+  ];
   programs.firefox.profiles.personal = {
     id = 0;
     isDefault = true;

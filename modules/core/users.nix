@@ -1,10 +1,16 @@
-{pkgs, ...}: {
+{ pkgs, ... }: {
   # Define a user account. Don't forget to set a password with ‘passwd’.
   # User-specific packages are managed via Home Manager (see ../home/).
   users.users.krapp = {
     isNormalUser = true;
     description = "Ramiro Krapp";
-    extraGroups = ["networkmanager" "wheel" "video" "dialout" "input"];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "video"
+      "dialout"
+      "input"
+    ];
     shell = pkgs.zsh;
   };
 
@@ -14,22 +20,39 @@
   # sudo matches the command path as resolved from PATH, without following
   # symlinks, so these must be the /run/current-system/sw/bin paths the
   # justfile actually hits, not the /nix/store paths they point to.
-  security.sudo.extraRules = let
-    bin = "/run/current-system/sw/bin";
-  in [
-    {
-      users = ["krapp"];
-      commands = [
-        # SETENV so `just deploy` can pass NIXPKGS_ALLOW_UNFREE through sudo.
-        {command = "${bin}/nixos-rebuild"; options = ["NOPASSWD" "SETENV"];}
-        {command = "${bin}/nix-collect-garbage"; options = ["NOPASSWD"];}
-        {command = "${bin}/fprintd-enroll"; options = ["NOPASSWD"];}
-        {command = "${bin}/tlp"; options = ["NOPASSWD"];}
-        {
-          command = "${bin}/tee /sys/class/power_supply/BAT0/charge_behaviour";
-          options = ["NOPASSWD"];
-        }
-      ];
-    }
-  ];
+  security.sudo.extraRules =
+    let
+      bin = "/run/current-system/sw/bin";
+    in
+    [
+      {
+        users = [ "krapp" ];
+        commands = [
+          # SETENV so `just deploy` can pass NIXPKGS_ALLOW_UNFREE through sudo.
+          {
+            command = "${bin}/nixos-rebuild";
+            options = [
+              "NOPASSWD"
+              "SETENV"
+            ];
+          }
+          {
+            command = "${bin}/nix-collect-garbage";
+            options = [ "NOPASSWD" ];
+          }
+          {
+            command = "${bin}/fprintd-enroll";
+            options = [ "NOPASSWD" ];
+          }
+          {
+            command = "${bin}/tlp";
+            options = [ "NOPASSWD" ];
+          }
+          {
+            command = "${bin}/tee /sys/class/power_supply/BAT0/charge_behaviour";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+    ];
 }

@@ -2,7 +2,8 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options.kanshi = {
     enable = lib.mkEnableOption "Enables kanshi, which turns the laptop panel off while an external monitor is connected";
 

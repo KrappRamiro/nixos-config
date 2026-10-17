@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
     nemo.enable = lib.mkEnableOption "Enables Nemo as the default GUI file manager";
   };
@@ -22,34 +23,35 @@
 
     # Mounting and trash rely on services.gvfs, enabled system-wide in
     # modules/core/services.nix.
-    xdg.mimeApps.defaultApplications =
-      {
-        "inode/directory" = ["nemo.desktop"];
-        "application/x-gnome-saved-search" = ["nemo.desktop"];
-      }
-      // lib.genAttrs [
-        "application/zip"
-        "application/vnd.rar"
-        "application/x-7z-compressed"
-        "application/x-tar"
-        "application/x-compressed-tar"
-        "application/x-bzip2-compressed-tar"
-        "application/x-xz-compressed-tar"
-        "application/x-zstd-compressed-tar"
-        "application/gzip"
-      ] (_: ["org.gnome.FileRoller.desktop"]);
+    xdg.mimeApps.defaultApplications = {
+      "inode/directory" = [ "nemo.desktop" ];
+      "application/x-gnome-saved-search" = [ "nemo.desktop" ];
+    }
+    // lib.genAttrs [
+      "application/zip"
+      "application/vnd.rar"
+      "application/x-7z-compressed"
+      "application/x-tar"
+      "application/x-compressed-tar"
+      "application/x-bzip2-compressed-tar"
+      "application/x-xz-compressed-tar"
+      "application/x-zstd-compressed-tar"
+      "application/gzip"
+    ] (_: [ "org.gnome.FileRoller.desktop" ]);
 
     # Sidebar bookmarks
-    gtk.gtk3.bookmarks = let
-      home = config.home.homeDirectory;
-    in [
-      "file://${home}/Downloads"
-      "file://${home}/Documents"
-      "file://${home}/Pictures"
-      "file://${home}/Videos"
-      "file://${home}/Music"
-      "file://${home}/nixos-config nixos-config"
-    ];
+    gtk.gtk3.bookmarks =
+      let
+        home = config.home.homeDirectory;
+      in
+      [
+        "file://${home}/Downloads"
+        "file://${home}/Documents"
+        "file://${home}/Pictures"
+        "file://${home}/Videos"
+        "file://${home}/Music"
+        "file://${home}/nixos-config nixos-config"
+      ];
 
     dconf.settings = {
       # "Open in Terminal". Nemo runs this with the folder as its working

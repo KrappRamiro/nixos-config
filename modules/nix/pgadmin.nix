@@ -3,11 +3,10 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
-    pgadmin.enable =
-      lib.mkEnableOption
-      "Enables pgadmin";
+    pgadmin.enable = lib.mkEnableOption "Enables pgadmin";
   };
 
   config = lib.mkIf config.pgadmin.enable {
@@ -18,7 +17,10 @@
         desktopName = "pgAdmin 4";
         exec = "pgadmin4";
         icon = "pgadmin4";
-        categories = ["Development" "Database"];
+        categories = [
+          "Development"
+          "Database"
+        ];
       })
     ];
   };

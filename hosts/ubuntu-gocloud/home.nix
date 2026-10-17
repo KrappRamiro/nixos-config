@@ -1,4 +1,9 @@
-{ pkgs, inputs, config, ... }:
+{
+  pkgs,
+  inputs,
+  config,
+  ...
+}:
 {
   home.username = "krapp";
   home.homeDirectory = "/home/krapp";
@@ -61,14 +66,17 @@
   chromium.enable = true;
   firefox.enable = true;
   programs.firefox.package = config.lib.nixGL.wrap pkgs.firefox;
-  programs.firefox.languagePacks = [ "es-AR" "en-US" ];
+  programs.firefox.languagePacks = [
+    "es-AR"
+    "en-US"
+  ];
   programs.firefox.profiles.gocloud = {
     id = 0;
     isDefault = true;
     extensions.packages = [
-        pkgs.nur.repos.rycee.firefox-addons.passbolt
-        pkgs.nur.repos.rycee.firefox-addons.granted
-      ];
+      pkgs.nur.repos.rycee.firefox-addons.passbolt
+      pkgs.nur.repos.rycee.firefox-addons.granted
+    ];
     settings = {
       "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
     };
@@ -119,16 +127,18 @@
   # be set up on the read-only Nix store). --password-store stops Electron
   # from asking for an encryption choice, since sway isn't a desktop it knows.
   kiro.enable = true;
-  programs.kiro.package = config.lib.nixGL.wrap (pkgs.symlinkJoin {
-    name = "kiro";
-    paths = [ pkgs.kiro ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      rm $out/bin/kiro
-      makeWrapper ${pkgs.kiro}/bin/kiro $out/bin/kiro \
-        --add-flags "--no-sandbox --password-store=gnome-libsecret"
-    '';
-  });
+  programs.kiro.package = config.lib.nixGL.wrap (
+    pkgs.symlinkJoin {
+      name = "kiro";
+      paths = [ pkgs.kiro ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        rm $out/bin/kiro
+        makeWrapper ${pkgs.kiro}/bin/kiro $out/bin/kiro \
+          --add-flags "--no-sandbox --password-store=gnome-libsecret"
+      '';
+    }
+  );
 
   fonts.enable = true;
   sway.enable = true;

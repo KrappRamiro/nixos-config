@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options.fonts.enable = lib.mkEnableOption "user fonts";
 
   config = lib.mkIf config.fonts.enable {
@@ -37,8 +38,8 @@
       hinting = "slight";
       subpixelRendering = "rgb";
       defaultFonts = {
-        monospace = ["FiraCode Nerd Font"];
-        emoji = ["Noto Color Emoji"];
+        monospace = [ "FiraCode Nerd Font" ];
+        emoji = [ "Noto Color Emoji" ];
       };
     };
   };

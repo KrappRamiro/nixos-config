@@ -1,4 +1,10 @@
-{ lib, config, pkgs, ... }: {
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
+{
   options.core.nix-ld.enable = lib.mkEnableOption "nix-ld for running dynamically-linked binaries";
 
   config = lib.mkIf config.core.nix-ld.enable {

@@ -3,7 +3,8 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
     mako.enable = lib.mkEnableOption "Enables Mako, notifications service";
   };
@@ -13,6 +14,6 @@
       enable = true;
     };
     # Install libnotify to send test commands
-    home.packages = [pkgs.libnotify];
+    home.packages = [ pkgs.libnotify ];
   };
 }

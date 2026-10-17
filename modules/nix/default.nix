@@ -1,4 +1,4 @@
-{...}: {
+{ ... }: {
   imports = [
     ./pgadmin.nix
     ./typst.nix

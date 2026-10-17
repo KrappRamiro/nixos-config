@@ -4,7 +4,8 @@
   inputs,
   pkgs,
   ...
-}: {
+}:
+{
   options.veila = {
     enable = lib.mkEnableOption "Veila lock screen (Wayland)";
 
@@ -34,7 +35,10 @@
       };
 
       unit = lib.mkOption {
-        type = lib.types.enum [ "celsius" "fahrenheit" ];
+        type = lib.types.enum [
+          "celsius"
+          "fahrenheit"
+        ];
         default = "celsius";
         description = "Temperature unit for the weather widget.";
       };
@@ -70,7 +74,13 @@
     };
 
     handleLidSwitchExternalPower = lib.mkOption {
-      type = lib.types.enum [ "suspend" "hibernate" "poweroff" "lock" "ignore" ];
+      type = lib.types.enum [
+        "suspend"
+        "hibernate"
+        "poweroff"
+        "lock"
+        "ignore"
+      ];
       default = "lock";
       description = ''
         What logind should do when the lid is closed while external power

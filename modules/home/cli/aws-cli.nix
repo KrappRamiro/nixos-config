@@ -3,7 +3,8 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
     awscli.enable = lib.mkEnableOption "Enables the AWS CLI";
   };

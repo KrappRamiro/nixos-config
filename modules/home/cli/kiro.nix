@@ -4,7 +4,8 @@
   pkgs,
   inputs,
   ...
-}: {
+}:
+{
   options.kiro-cli.enable = lib.mkEnableOption "Kiro CLI";
 
   config = lib.mkIf config.kiro-cli.enable (
@@ -44,39 +45,95 @@
         # Manage those with `aws agent-toolkit add-skill/remove-skill`.
         #
         # --- IaC / infra / platform (from the mirror) ---
-        "terraform-patterns" "kubernetes-operator" "helm-chart-builder"
-        "docker-development" "ci-cd-pipeline-builder" "monorepo-navigator"
-        "git-worktree-manager" "env-secrets-manager" "secrets-vault-manager"
-        "dependency-auditor" "observability-designer" "slo-architect"
-        "incident-commander" "incident-response" "runbook-generator"
-        "chaos-engineering" "feature-flags-architect" "migration-architect"
+        "terraform-patterns"
+        "kubernetes-operator"
+        "helm-chart-builder"
+        "docker-development"
+        "ci-cd-pipeline-builder"
+        "monorepo-navigator"
+        "git-worktree-manager"
+        "env-secrets-manager"
+        "secrets-vault-manager"
+        "dependency-auditor"
+        "observability-designer"
+        "slo-architect"
+        "incident-commander"
+        "incident-response"
+        "runbook-generator"
+        "chaos-engineering"
+        "feature-flags-architect"
+        "migration-architect"
         "aws-solution-architect"
         # --- engineering core ---
-        "senior-devops" "senior-backend" "senior-architect" "code-reviewer"
-        "pr-review-expert" "adversarial-reviewer"
-        "named-persona-adversarial-review" "karpathy-coder" "karpathy-check"
-        "zero-hallucination-coder" "minimalist" "strict-api" "tdd" "tdd-guide"
-        "coverage" "database-designer" "database-schema-designer"
-        "sql-database-assistant" "snowflake-development" "performance-profiler"
-        "tech-debt-tracker" "tech-stack-evaluator"
+        "senior-devops"
+        "senior-backend"
+        "senior-architect"
+        "code-reviewer"
+        "pr-review-expert"
+        "adversarial-reviewer"
+        "named-persona-adversarial-review"
+        "karpathy-coder"
+        "karpathy-check"
+        "zero-hallucination-coder"
+        "minimalist"
+        "strict-api"
+        "tdd"
+        "tdd-guide"
+        "coverage"
+        "database-designer"
+        "database-schema-designer"
+        "sql-database-assistant"
+        "snowflake-development"
+        "performance-profiler"
+        "tech-debt-tracker"
+        "tech-stack-evaluator"
         # --- meta: authoring/auditing skills & MCP ---
-        "mcp-server-builder" "write-a-skill" "skill-tester"
-        "skill-security-auditor" "plugin-audit"
+        "mcp-server-builder"
+        "write-a-skill"
+        "skill-tester"
+        "skill-security-auditor"
+        "plugin-audit"
         # --- security ---
-        "cloud-security" "security-pen-testing" "senior-secops"
-        "senior-security" "threat-detection" "red-team"
+        "cloud-security"
+        "security-pen-testing"
+        "senior-secops"
+        "senior-security"
+        "threat-detection"
+        "red-team"
         # --- research / docs / workflow ---
-        "deep-research" "research-summarizer" "changelog-generator"
-        "codebase-onboarding" "spec-driven-workflow" "spec-to-repo"
-        "handoff" "reflect" "grill-me" "grill-with-docs" "self-eval"
+        "deep-research"
+        "research-summarizer"
+        "changelog-generator"
+        "codebase-onboarding"
+        "spec-driven-workflow"
+        "spec-to-repo"
+        "handoff"
+        "reflect"
+        "grill-me"
+        "grill-with-docs"
+        "self-eval"
         # --- frontend / design / UX ---
-        "senior-frontend" "senior-fullstack" "senior-qa" "devops-engineer"
-        "design-system" "ui-design-system" "ux-researcher-designer"
-        "a11y-audit" "apple-hig-expert" "epic-design" "landing-page-generator"
-        "markdown-html-orchestrator" "md-document" "md-review" "md-slides"
-        "demo-video" "full-page-screenshot" "interview-system-designer"
+        "senior-frontend"
+        "senior-fullstack"
+        "senior-qa"
+        "devops-engineer"
+        "design-system"
+        "ui-design-system"
+        "ux-researcher-designer"
+        "a11y-audit"
+        "apple-hig-expert"
+        "epic-design"
+        "landing-page-generator"
+        "markdown-html-orchestrator"
+        "md-document"
+        "md-review"
+        "md-slides"
+        "demo-video"
+        "full-page-screenshot"
+        "interview-system-designer"
         # --- other cloud providers (occasional cross-cloud work) ---
-        "azure-cloud-architect" "gcp-cloud-architect"
+        "azure-cloud-architect"
+        "gcp-cloud-architect"
       ];
 
       availableSkillDirs = builtins.attrNames (
@@ -138,7 +195,10 @@
         };
         context7 = {
           command = "${pkgs.nodejs}/bin/npx";
-          args = [ "-y" "@upstash/context7-mcp" ];
+          args = [
+            "-y"
+            "@upstash/context7-mcp"
+          ];
           transport = "stdio";
         };
         # Notion's official remote MCP server (parity with claude.nix's
@@ -162,12 +222,22 @@
       browserMcpServers = {
         chrome-devtools = {
           command = "${pkgs.nodejs}/bin/npx";
-          args = [ "-y" "chrome-devtools-mcp@latest" "--executablePath" "${pkgs.chromium}/bin/chromium" ];
+          args = [
+            "-y"
+            "chrome-devtools-mcp@latest"
+            "--executablePath"
+            "${pkgs.chromium}/bin/chromium"
+          ];
           transport = "stdio";
         };
         playwright = {
           command = "${pkgs.nodejs}/bin/npx";
-          args = [ "-y" "@playwright/mcp@latest" "--executable-path" "${pkgs.chromium}/bin/chromium" ];
+          args = [
+            "-y"
+            "@playwright/mcp@latest"
+            "--executable-path"
+            "${pkgs.chromium}/bin/chromium"
+          ];
           transport = "stdio";
         };
       };
@@ -254,7 +324,10 @@
         # .kiro/agents/**, .kiro/hooks/** and .kiroignore always ask.
         permissions.rules = [
           # Reads: allow everywhere except secret material.
-          { capability = "fs_read"; effect = "allow"; }
+          {
+            capability = "fs_read";
+            effect = "allow";
+          }
 
           # Writes: only the roots this machine actually works in
           # (migrated 1:1 from the old toolsSettings.write.allowedPaths).
@@ -277,26 +350,69 @@
           {
             capability = "shell";
             match = [
-              "git *" "glab *" "gh *"
-              "terraform *" "tofu *"
-              "just *" "nix *" "nixos-rebuild *" "home-manager *"
-              "npm *" "npx *" "uv *" "uvx *"
+              "git *"
+              "glab *"
+              "gh *"
+              "terraform *"
+              "tofu *"
+              "just *"
+              "nix *"
+              "nixos-rebuild *"
+              "home-manager *"
+              "npm *"
+              "npx *"
+              "uv *"
+              "uvx *"
               # Python dev: type-checking, linting/formatting, tests,
               # non-mutating package inspection. All read/analyze only —
               # they don't touch infra or install into the environment
               # (bare `pip install` is intentionally NOT here; it mutates
               # the env, so it still prompts. uv/uvx above cover the
               # project-scoped installs this machine actually uses).
-              "python *" "python3 *" "pytest *" "ruff *"
-              "mypy *" "pyright *" "black *" "isort *"
-              "flake8 *" "pylint *" "tox *" "coverage *"
-              "pip list*" "pip show*" "pip freeze*" "pip check*"
-              "poetry run *" "poetry check*" "poetry show*"
+              "python *"
+              "python3 *"
+              "pytest *"
+              "ruff *"
+              "mypy *"
+              "pyright *"
+              "black *"
+              "isort *"
+              "flake8 *"
+              "pylint *"
+              "tox *"
+              "coverage *"
+              "pip list*"
+              "pip show*"
+              "pip freeze*"
+              "pip check*"
+              "poetry run *"
+              "poetry check*"
+              "poetry show*"
               # File inspection / navigation — read-only.
-              "ls *" "cat *" "grep *" "rg *" "fd *" "eza *"
-              "head *" "tail *" "wc *" "diff *" "tree *"
-              "echo *" "which *" "type *" "file *" "stat *" "du *" "df *"
-              "jq *" "yq *" "sort *" "uniq *" "cut *" "awk *"
+              "ls *"
+              "cat *"
+              "grep *"
+              "rg *"
+              "fd *"
+              "eza *"
+              "head *"
+              "tail *"
+              "wc *"
+              "diff *"
+              "tree *"
+              "echo *"
+              "which *"
+              "type *"
+              "file *"
+              "stat *"
+              "du *"
+              "df *"
+              "jq *"
+              "yq *"
+              "sort *"
+              "uniq *"
+              "cut *"
+              "awk *"
               # NOTE: `find`, `sed`, `docker`, `kubectl` and `aws` are NOT
               # broadly allowed here — each has destructive subcommands
               # (`find -delete`, `sed -i`, `docker system prune`,
@@ -306,20 +422,37 @@
               # rather than running silently. Their safe read-only forms
               # (`kubectl get`, `aws s3 ls`, `docker ps`, `find -name`)
               # are enumerated as allows instead.
-              "kubectl get*" "kubectl describe*" "kubectl logs*"
-              "kubectl config*" "kubectl top*" "kubectl explain*"
-              "docker ps*" "docker images*" "docker logs*"
-              "docker inspect*" "docker version*" "docker compose ls*"
-              "aws s3 ls*" "aws sts get-caller-identity*"
-              "find * -name *" "find * -type *" "find * -iname *"
+              "kubectl get*"
+              "kubectl describe*"
+              "kubectl logs*"
+              "kubectl config*"
+              "kubectl top*"
+              "kubectl explain*"
+              "docker ps*"
+              "docker images*"
+              "docker logs*"
+              "docker inspect*"
+              "docker version*"
+              "docker compose ls*"
+              "aws s3 ls*"
+              "aws sts get-caller-identity*"
+              "find * -name *"
+              "find * -type *"
+              "find * -iname *"
             ];
             effect = "allow";
           }
 
           # Web access: allow generally (replaces the old regex-based
           # web_fetch.trusted allowlist, which was the pre-3.0 model).
-          { capability = "web_fetch"; effect = "allow"; }
-          { capability = "web_search"; effect = "allow"; }
+          {
+            capability = "web_fetch";
+            effect = "allow";
+          }
+          {
+            capability = "web_search";
+            effect = "allow";
+          }
 
           # --- Denies (win over every allow above) ---
 
@@ -333,10 +466,16 @@
           {
             capability = "shell";
             match = [
-              "rm -r*" "rm -f*" "rm --recursive*" "rm --force*"
-              "sudo *" "doas *"
-              "git push --force*" "git push -f*"
-              "git reset --hard*" "git clean -f*"
+              "rm -r*"
+              "rm -f*"
+              "rm --recursive*"
+              "rm --force*"
+              "sudo *"
+              "doas *"
+              "git push --force*"
+              "git push -f*"
+              "git reset --hard*"
+              "git clean -f*"
             ];
             effect = "deny";
           }
@@ -360,24 +499,47 @@
             capability = "shell";
             match = [
               # terraform / tofu state changes
-              "terraform apply*" "terraform destroy*" "terraform import*"
-              "terraform state rm*" "terraform state mv*" "terraform taint*"
-              "tofu apply*" "tofu destroy*" "tofu import*"
-              "tofu state rm*" "tofu state mv*" "tofu taint*"
+              "terraform apply*"
+              "terraform destroy*"
+              "terraform import*"
+              "terraform state rm*"
+              "terraform state mv*"
+              "terraform taint*"
+              "tofu apply*"
+              "tofu destroy*"
+              "tofu import*"
+              "tofu state rm*"
+              "tofu state mv*"
+              "tofu taint*"
               # env-mutating installs
-              "pip install*" "pip3 install*"
+              "pip install*"
+              "pip3 install*"
               # destructive git verbs (base `git *` is allowed above)
-              "git push*" "git reset*" "git rebase*" "git checkout -f*"
-              "git branch -D*" "git branch -d*" "git stash clear*"
-              "git stash drop*" "git worktree remove*" "git tag -d*"
-              "git rm*" "git filter-branch*" "git update-ref -d*"
+              "git push*"
+              "git reset*"
+              "git rebase*"
+              "git checkout -f*"
+              "git branch -D*"
+              "git branch -d*"
+              "git stash clear*"
+              "git stash drop*"
+              "git worktree remove*"
+              "git tag -d*"
+              "git rm*"
+              "git filter-branch*"
+              "git update-ref -d*"
               # in-place / deleting file edits (else they bypass fs_write)
-              "sed -i*" "find * -delete*" "find * -exec*" "find * -execdir*"
+              "sed -i*"
+              "find * -delete*"
+              "find * -exec*"
+              "find * -execdir*"
               # catch-all rm (recursive/force forms are hard-denied above)
               "rm *"
               # destructive container / cluster / cloud verbs. These broad
               # entries gate every non-read-only subcommand of these tools.
-              "docker *" "kubectl *" "aws *"
+              "docker *"
+              "kubectl *"
+              "aws *"
             ];
             effect = "ask";
           }
@@ -387,10 +549,13 @@
           {
             capability = "fs_write";
             match = [
-              "**/.env" "**/.env.*"
+              "**/.env"
+              "**/.env.*"
               "**/secrets/**"
-              "**/*.tfstate" "**/*.tfstate.*"
-              "**/*.pem" "**/*.key"
+              "**/*.tfstate"
+              "**/*.tfstate.*"
+              "**/*.pem"
+              "**/*.key"
             ];
             effect = "deny";
           }
@@ -401,10 +566,13 @@
           {
             capability = "fs_read";
             match = [
-              "**/.env" "**/.env.*"
+              "**/.env"
+              "**/.env.*"
               "**/secrets/**"
-              "**/*.pem" "**/*.key"
-              "**/*.tfstate" "**/*.tfstate.*"
+              "**/*.pem"
+              "**/*.key"
+              "**/*.tfstate"
+              "**/*.tfstate.*"
             ];
             effect = "deny";
           }
@@ -431,21 +599,21 @@
         # it counts every enabled tool toward its limit (warns above 50). Keep
         # only the core servers here; browserAgent declares the browser
         # servers itself.
-        ".kiro/settings/mcp.json".source =
-          jsonFormat.generate "kiro-mcp.json" { mcpServers = coreMcpServers; };
+        ".kiro/settings/mcp.json".source = jsonFormat.generate "kiro-mcp.json" {
+          mcpServers = coreMcpServers;
+        };
 
         ".kiro/agents/nix-default.json".source =
           jsonFormat.generate "kiro-nix-default-agent.json" defaultAgent;
 
-        ".kiro/agents/browser.json".source =
-          jsonFormat.generate "kiro-browser-agent.json" browserAgent;
+        ".kiro/agents/browser.json".source = jsonFormat.generate "kiro-browser-agent.json" browserAgent;
       };
 
       # ~/.kiro/settings.json holds mutable app state (theme, keybindings,
       # etc.) that kiro-cli itself writes at runtime, so — like
       # ~/.claude.json in claude.nix — it can't be a read-only nix store
       # symlink. Patch just the defaultAgent key via activation instead.
-      home.activation.kiroConfig = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      home.activation.kiroConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         KIRO_SETTINGS="$HOME/.kiro/settings.json"
         if [ -f "$KIRO_SETTINGS" ]; then
           ${pkgs.jq}/bin/jq '."chat.defaultAgent" = "nix-default"' \

@@ -1,8 +1,13 @@
-{ pkgs, lib, config, ... }: {
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
+{
 
   options = {
-    networking.enable = lib.mkEnableOption
-      "Enables networking tools, like ping, dig and nslookup";
+    networking.enable = lib.mkEnableOption "Enables networking tools, like ping, dig and nslookup";
   };
 
   config = lib.mkIf config.networking.enable {

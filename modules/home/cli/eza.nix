@@ -2,8 +2,11 @@
   lib,
   config,
   ...
-}: {
-  options = {eza.enable = lib.mkEnableOption "Enables eza, a modern replacement for ls";};
+}:
+{
+  options = {
+    eza.enable = lib.mkEnableOption "Enables eza, a modern replacement for ls";
+  };
 
   config = lib.mkIf config.eza.enable {
     programs.eza = {

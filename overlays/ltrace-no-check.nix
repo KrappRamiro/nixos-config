@@ -11,5 +11,7 @@
 # Remove this overlay once ltrace builds with doCheck left at its
 # default on whatever nixpkgs pin is current.
 final: prev: {
-  ltrace = prev.ltrace.overrideAttrs (old: { doCheck = false; });
+  ltrace = prev.ltrace.overrideAttrs (old: {
+    doCheck = false;
+  });
 }

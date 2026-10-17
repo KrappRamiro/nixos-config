@@ -3,11 +3,10 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options = {
-    useful.enable =
-      lib.mkEnableOption
-      "Enables useful programs. Yes, i can't be more lazy, they are cool AF programs that i think i want in my system";
+    useful.enable = lib.mkEnableOption "Enables useful programs. Yes, i can't be more lazy, they are cool AF programs that i think i want in my system";
   };
 
   config = lib.mkIf config.useful.enable {

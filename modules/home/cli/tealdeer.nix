@@ -3,11 +3,10 @@
   lib,
   config,
   ...
-}: {
+}:
+{
   options = {
-    tealdeer.enable =
-      lib.mkEnableOption
-      "Enables tealdeer, a Too Long Didnt Read implementation";
+    tealdeer.enable = lib.mkEnableOption "Enables tealdeer, a Too Long Didnt Read implementation";
   };
 
   config = lib.mkIf config.tealdeer.enable {

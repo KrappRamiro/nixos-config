@@ -1,4 +1,10 @@
-{ lib, config, pkgs, ... }: {
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
+{
   options = {
     grip.enable = lib.mkEnableOption "grip — preview Markdown files like GitHub locally";
   };

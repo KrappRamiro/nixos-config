@@ -177,7 +177,7 @@
       # `home-manager switch` busca outputs.homeConfigurations
 
       # Esto es cuando uso home-manager standalone (como en un Ubuntu)
-      homeConfigurations = { 
+      homeConfigurations = {
         # este `krapp` tiene que coincidir con el #krapp que uso en home-manager switch
         krapp = mkHome ./hosts/ubuntu-gocloud/home.nix;
       };

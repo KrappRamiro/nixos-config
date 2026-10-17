@@ -3,11 +3,14 @@
   config,
   pkgs,
   ...
-}: {
+}:
+{
   options.sway = {
     enable = lib.mkEnableOption "Enables Sway";
 
-    swaylock.enable = lib.mkEnableOption "Enables swaylock screen locker" // {default = true;};
+    swaylock.enable = lib.mkEnableOption "Enables swaylock screen locker" // {
+      default = true;
+    };
 
     swayidle = {
       enable = lib.mkEnableOption "Enables swayidle idle management";
@@ -62,15 +65,17 @@
         terminal = "${config.programs.ghostty.package}/bin/ghostty";
 
         # Disable the built-in swaybar — we use waybar
-        bars = [];
+        bars = [ ];
 
         # Absolute store paths are required here: on non-NixOS (Ubuntu), GDM
         # does not source ~/.bashrc so sway's PATH lacks ~/.nix-profile/bin.
         # Bare command names like "mako" or "waybar" would silently fail.
         startup =
-          lib.optional config.mako.enable {command = "${pkgs.mako}/bin/mako";}
-          ++ lib.optional config.waybar.enable {command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";}
-          ++ [{command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator";}];
+          lib.optional config.mako.enable { command = "${pkgs.mako}/bin/mako"; }
+          ++ lib.optional config.waybar.enable {
+            command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";
+          }
+          ++ [ { command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"; } ];
         # nm-applet lives in the waybar tray and is the actual Wi-Fi picker
         # (lists nearby networks, connects, prompts for passwords) — the
         # waybar network module is just a status readout, and
@@ -83,15 +88,21 @@
         # ----------------------------------------------------------
         window.commands = [
           {
-            criteria = {app_id = "com.saivert.pwvucontrol";};
+            criteria = {
+              app_id = "com.saivert.pwvucontrol";
+            };
             command = "floating enable, resize set 900 750";
           }
           {
-            criteria = {app_id = "io.github.kaii_lb.Overskride";};
+            criteria = {
+              app_id = "io.github.kaii_lb.Overskride";
+            };
             command = "floating enable, resize set 750 800";
           }
           {
-            criteria = {app_id = "nm-connection-editor";};
+            criteria = {
+              app_id = "nm-connection-editor";
+            };
             command = "floating enable, resize set 850 650";
           }
         ];
@@ -117,9 +128,9 @@
         floating = {
           inherit modifier;
           criteria = [
-            {class = "steam";}
-            {class = "Steam";}
-            {title = "Steam";}
+            { class = "steam"; }
+            { class = "Steam"; }
+            { title = "Steam"; }
           ];
         };
 
@@ -186,7 +197,8 @@
           # at /sys/class/leds/platform::micmute/brightness. Requires:
           #   1. thinkpad_acpi kernel module loaded (hosts/thinkpad/configuration.nix)
           #   2. udev rule chgrp+chmod on the LED sysfs for the video group (hosts/thinkpad/configuration.nix)
-          "XF86AudioMicMute" = "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > /sys/class/leds/platform::micmute/brightness || echo 0 > /sys/class/leds/platform::micmute/brightness";
+          "XF86AudioMicMute" =
+            "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > /sys/class/leds/platform::micmute/brightness || echo 0 > /sys/class/leds/platform::micmute/brightness";
 
           # Screen brightness
           "XF86MonBrightnessUp" = "exec brightnessctl s 5%+";
