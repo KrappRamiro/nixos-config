@@ -58,6 +58,7 @@
   awscli.enable = true;
   claude.enable = true;
   kiro-cli.enable = true;
+  yazi.enable = true;
 
   # GUI
   slack.enable = true;
