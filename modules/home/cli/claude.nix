@@ -300,6 +300,47 @@ in
           https://aws-mcp.us-east-1.api.aws/mcp \
           --metadata INSTALL_SOURCE=aws-cli
       '';
+
+      # Two logged-in accounts side by side. claude-personal is plain
+      # `claude` (~/.claude + ~/.claude.json). claude-work points
+      # CLAUDE_CONFIG_DIR at ~/.claude-work, whose entries are symlinks
+      # back into ~/.claude, so settings, plugins, skills, rules, memory
+      # and history are shared. Only per-account state stays separate:
+      # the OAuth login, .claude.json, the auth-refreshing daemon, its
+      # jobs and sessions, and caches tied to the plan.
+      claudePersonal = pkgs.writeShellScriptBin "claude-personal" ''
+        unset CLAUDE_CONFIG_DIR
+        exec claude "$@"
+      '';
+      claudeWork = pkgs.writeShellScriptBin "claude-work" ''
+        set -eu
+        shopt -s dotglob nullglob
+        src="$HOME/.claude"
+        dst="$HOME/.claude-work"
+        mkdir -p "$dst"
+        # Runs on every launch so entries Claude Code adds to ~/.claude later
+        # get shared too.
+        for entry in "$src"/*; do
+          name="''${entry##*/}"
+          case "$name" in
+            .credentials.json | .claude.json | .claude.json.* | backups | \
+              daemon | daemon.log | sessions | jobs | telemetry | cache | \
+              mcp-needs-auth-cache.json | .last-cleanup)
+              continue
+              ;;
+          esac
+          target="$dst/$name"
+          if [ -L "$target" ]; then
+            continue
+          elif [ -e "$target" ]; then
+            echo "claude-work: $target is a real file, not shared with ~/.claude" >&2
+          else
+            ln -s "$entry" "$target"
+          fi
+        done
+        export CLAUDE_CONFIG_DIR="$dst"
+        exec claude "$@"
+      '';
     in
     {
       programs.claude-code = {
@@ -557,18 +598,27 @@ in
         rm -f "$HOME/.claude/plugins/known_marketplaces.json"
       '';
 
+      home.packages = [
+        claudePersonal
+        claudeWork
+      ];
+
+      # Patches both accounts' state files: ~/.claude.json (claude-personal)
+      # and ~/.claude-work/.claude.json (claude-work).
       home.activation.claudeConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        CLAUDE_CONFIG="$HOME/.claude.json"
-        if [ -f "$CLAUDE_CONFIG" ]; then
-          ${pkgs.jq}/bin/jq '
-            .installMethod = "nix"
-            | .autoUpdates = false
-            | del(.mcpServers["aws-mcp"])
-          ' "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" \
-            && mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
-        else
-          echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
-        fi
+        mkdir -p "$HOME/.claude-work"
+        for CLAUDE_CONFIG in "$HOME/.claude.json" "$HOME/.claude-work/.claude.json"; do
+          if [ -f "$CLAUDE_CONFIG" ]; then
+            ${pkgs.jq}/bin/jq '
+              .installMethod = "nix"
+              | .autoUpdates = false
+              | del(.mcpServers["aws-mcp"])
+            ' "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" \
+              && mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
+          else
+            echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
+          fi
+        done
       '';
 
       # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
