@@ -4,9 +4,26 @@
   config,
   ...
 }:
+let
+  starshipSettings = {
+    add_newline = false;
+    aws.disabled = true;
+    gcloud.disabled = true;
+    line_break.disabled = true;
+  };
+  # Misma config pero con el input en la línea de abajo, para terminales angostas
+  starshipMultiline = (pkgs.formats.toml { }).generate "starship-multiline.toml" (
+    starshipSettings // { line_break.disabled = false; }
+  );
+in
 {
   options = {
     zsh.enable = lib.mkEnableOption "Enables the ZSH shell";
+    zsh.multilinePromptBelow = lib.mkOption {
+      type = lib.types.int;
+      default = 160;
+      description = "Terminal width (columns) below which the prompt input moves to its own line";
+    };
   };
 
   config = lib.mkIf config.zsh.enable {
@@ -36,18 +53,25 @@
         bindkey "$terminfo[kcud1]" history-substring-search-down
         bindkey '^[[A' history-substring-search-up
         bindkey '^[[B' history-substring-search-down
+
+        # Starship relee $STARSHIP_CONFIG en cada prompt: si la terminal es
+        # angosta, usar la variante con line_break para escribir en la línea de abajo
+        _starship_pick_layout() {
+          if (( COLUMNS < ${toString config.zsh.multilinePromptBelow} )); then
+            export STARSHIP_CONFIG=${starshipMultiline}
+          else
+            unset STARSHIP_CONFIG
+          fi
+        }
+        autoload -Uz add-zsh-hook
+        add-zsh-hook precmd _starship_pick_layout
       '';
     };
 
     # Starship - a customizable prompt for any shell
     programs.starship = {
       enable = true;
-      settings = {
-        add_newline = false;
-        aws.disabled = true;
-        gcloud.disabled = true;
-        line_break.disabled = true;
-      };
+      settings = starshipSettings;
     };
   };
 }
