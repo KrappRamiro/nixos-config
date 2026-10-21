@@ -487,6 +487,14 @@ in
             type = "http";
             url = "https://mcp.notion.com/mcp";
           };
+          # Espressif's hosted docs server: one tool, search_espressif_sources,
+          # over datasheets, TRMs and the latest ESP-IDF Programming Guide.
+          # Streamable HTTP, one-time GitHub login via /mcp on first use.
+          # Rate limited to 40 requests/hour and 200/day.
+          espressif-docs = {
+            type = "http";
+            url = "https://mcp.espressif.com/docs";
+          };
         }
         # Only on desktop/thinkpad (see claude.cloudflareMcp.enable).
         // lib.optionalAttrs config.claude.cloudflareMcp.enable {

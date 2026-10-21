@@ -245,6 +245,11 @@ not for routine engineering tasks in this repo.
 - **aws-mcp** — AWS account operations via the AWS MCP proxy.
 - **context7** — need current, version-accurate library/framework API
   docs instead of relying on training data.
+- **espressif-docs**: Espressif datasheets, Technical Reference Manuals
+  and the latest ESP-IDF Programming Guide. Doesn't cover the esp-rs
+  crates or esp-mqtt (use context7 for those). Always answers for the
+  newest ESP-IDF release, so check the project's pinned version. GitHub
+  login via /mcp on first use; limited to 40 requests/hour, 200/day.
 - **cloudflare-api** — general Cloudflare account/zone/Workers/DNS
   management; the default choice for "do something in Cloudflare."
 - **cloudflare-docs** — searching Cloudflare's own documentation only.
