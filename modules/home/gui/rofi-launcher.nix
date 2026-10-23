@@ -14,7 +14,7 @@
       enable = true;
       package = pkgs.rofi;
 
-      extraConfig = {
+      settings = {
         modi = "drun,filebrowser";
         show-icons = true;
         hover-select = true;
