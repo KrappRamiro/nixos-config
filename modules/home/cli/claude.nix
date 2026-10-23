@@ -629,6 +629,12 @@ in
         done
       '';
 
+      # claude-mem's hooks run a bare `claude-mem`, a launcher its SessionStart
+      # hook compiles with bun into ~/.local/bin. The hook refuses any other
+      # `claude-mem` earlier on PATH, so the directory has to be on PATH
+      # rather than us packaging our own wrapper.
+      home.sessionPath = [ "$HOME/.local/bin" ];
+
       # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
       # pin the keys we care about. Hides the recent-context banner at
       # session start; the model still receives the context.
