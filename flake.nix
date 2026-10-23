@@ -179,6 +179,14 @@
       # `home-manager switch` busca outputs.homeConfigurations
 
       # Esto es cuando uso home-manager standalone (como en un Ubuntu)
+      # Built on its own by `just claude-mem-hash` to refresh its hash.
+      packages.${system}.claude-mem-node-modules =
+        import ./pkgs/claude-mem-node-modules.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit (nixpkgs) lib;
+          inherit (inputs) claude-mem;
+        };
+
       homeConfigurations = {
         # este `krapp` tiene que coincidir con el #krapp que uso en home-manager switch
         krapp = mkHome ./hosts/ubuntu-gocloud/home.nix;

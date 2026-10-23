@@ -9,22 +9,37 @@ list:
 
 # Build and switch to the current machine's NixOS config (reads host from .machine-name)
 [group('nix')]
-deploy:
+deploy: claude-mem-hash
     sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --impure
 
 # Same as deploy but with verbose output and stack traces, useful for debugging
 [group('nix')]
-debug:
+debug: claude-mem-hash
     sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --show-trace --verbose
 
 # Update all flake inputs to their latest commits
 [group('nix')]
 update:
     NIXPKGS_ALLOW_UNFREE=1 nix flake update
+    @just claude-mem-hash
+
+# Refresh the claude-mem npm dependencies hash after its bun.lock changes (runs automatically)
+[group('nix')]
+claude-mem-hash:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hash_file=pkgs/claude-mem-node-modules.hash
+    if out=$(nix build --no-link .#claude-mem-node-modules 2>&1); then
+        exit 0
+    fi
+    got=$(grep -oP 'got:\s+\K\S+' <<<"$out") || { echo "$out" >&2; exit 1; }
+    echo "$got" > "$hash_file"
+    nix build --no-link .#claude-mem-node-modules
+    echo "claude-mem: updated $hash_file to $got (commit it with the flake.lock change)"
 
 # Apply Home Manager config standalone (Ubuntu or any non-NixOS machine)
 [group('nix')]
-home-switch:
+home-switch: claude-mem-hash
     NIXPKGS_ALLOW_UNFREE=1 home-manager switch --flake .#krapp --impure
 
 # ---
