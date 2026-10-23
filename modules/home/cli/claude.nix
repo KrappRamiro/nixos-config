@@ -341,6 +341,53 @@ in
         export CLAUDE_CONFIG_DIR="$dst"
         exec claude "$@"
       '';
+
+      # claude-mem's hooks expect its npm dependencies (zod, tree-sitter
+      # grammars) in node_modules next to the plugin, and refuse to start
+      # without them. The flake input is a read-only store path, so they
+      # are fetched here with `bun install` from the plugin's own bun.lock.
+      # This is a fixed-output derivation: after a flake update that changes
+      # bun.lock, the build fails with a hash mismatch; paste the "got:"
+      # hash into outputHash. The lockfile hash is part of the name so a
+      # stale outputHash can't silently reuse old dependencies.
+      claudeMemPluginSrc = "${inputs.claude-mem}/plugin";
+      claudeMemNodeModules = pkgs.stdenvNoCC.mkDerivation {
+        name = "claude-mem-node-modules-${
+          builtins.substring 0 12 (builtins.hashFile "sha256" "${claudeMemPluginSrc}/bun.lock")
+        }";
+        src = claudeMemPluginSrc;
+        nativeBuildInputs = [
+          pkgs.bun
+          pkgs.nodejs
+        ];
+        SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        buildPhase = ''
+          export HOME=$TMPDIR
+          bun install --frozen-lockfile --no-progress
+        '';
+        installPhase = "cp -r node_modules $out";
+        dontFixup = true;
+        outputHashMode = "recursive";
+        outputHashAlgo = "sha256";
+        outputHash = "sha256-RWJM7gHbeMVWNw95etG2gIbIN4dxfBsUn6bE6tGYogw=";
+      };
+      # The claude-mem marketplace with node_modules added to the plugin.
+      # The downloaded tree-sitter CLI is a generic Linux binary, so it gets
+      # patched to run without nix-ld (needed on ubuntu-gocloud too).
+      claudeMemMarketplace =
+        pkgs.runCommand "claude-mem-marketplace"
+          {
+            nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+            buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+          }
+          ''
+            cp -r ${inputs.claude-mem} $out
+            chmod -R u+w $out
+            cp -r ${claudeMemNodeModules} $out/plugin/node_modules
+            chmod -R u+w $out/plugin/node_modules
+            autoPatchelf $out/plugin/node_modules/tree-sitter-cli
+          '';
     in
     {
       programs.claude-code = {
@@ -369,7 +416,7 @@ in
           # name, so no naming workaround needed here.
           codspeed = inputs.codspeed-claude-plugin;
           superpowers-nix = inputs.superpowers;
-          claude-mem-nix = inputs.claude-mem;
+          claude-mem-nix = claudeMemMarketplace;
           claude-skills-nix = inputs.claude-skills;
           # Notion's own marketplace: single plugin, repo root is the
           # plugin (github source, not a plugins/<name> subfolder).
