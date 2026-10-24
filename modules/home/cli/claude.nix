@@ -366,7 +366,19 @@ in
     {
       programs.claude-code = {
         enable = true;
-        package = pkgs.claude-code;
+        # Also put ~/.local/bin on claude's own PATH (see home.sessionPath
+        # below): hm-session-vars.sh is only sourced once per login, so a
+        # session started before that change never picks it up.
+        package = pkgs.symlinkJoin {
+          name = "claude-code";
+          paths = [ pkgs.claude-code ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram $out/bin/claude \
+              --run 'export PATH="$HOME/.local/bin:$PATH"'
+          '';
+          inherit (pkgs.claude-code) meta version;
+        };
 
         marketplaces = {
           # DO NOT name this key "claude-plugins-official" (or any other name
