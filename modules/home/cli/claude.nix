@@ -31,6 +31,8 @@ let
     "grill-me@claude-skills-nix"
     "grill-with-docs@claude-skills-nix"
     "handoff-engineering@claude-skills-nix"
+    # Always on: the caveman-by-default rule below invokes it every session.
+    "caveman@claude-skills-nix"
   ];
 
   # claude-skills-nix is a curated subset of alirezarezvani/claude-skills
@@ -129,7 +131,6 @@ let
         "google-workspace-cli@claude-skills-nix"
         "handoff-productivity@claude-skills-nix"
         "behuman@claude-skills-nix"
-        "caveman@claude-skills-nix"
         # Bundles Notion Skills + the same Notion MCP server we'd otherwise
         # configure manually; see notion-workspace-plugin's marketplace.json
         # and .mcp.json in the repo.
@@ -619,6 +620,7 @@ in
         rules = {
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
           no-em-dashes = ./claude_code_rules/no-em-dashes.md;
+          caveman-by-default = ./claude_code_rules/caveman-by-default.md;
           # Disabled plugins leave no trace in context, so without this rule
           # Claude can't know a disabled group would help with the task.
           # Generated from pluginGroups so it never drifts from what's off.
