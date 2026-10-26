@@ -38,5 +38,6 @@
     ./gui/nemo.nix
     ./gui/gtk-theme.nix
     ./gui/kanshi.nix
+    ./gui/battery-alarm.nix
   ];
 }

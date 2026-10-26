@@ -57,6 +57,10 @@
   kanshi.enable = true;
   waybar.enable = true;
   waybar.battery.enable = true;
+  batteryAlarm = {
+    enable = true;
+    pciDevice = "0000:74:00.6"; # Ryzen HD Audio (ALC257 speakers)
+  };
   firefox.enable = true;
   programs.firefox.languagePacks = [
     "es-AR"

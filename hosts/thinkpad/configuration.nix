@@ -90,7 +90,6 @@
 
   core.nix-ld.enable = true;
   core.envfs.enable = true;
-  core.battery-beep.enable = true;
 
   # ThinkPad special keys (volume, brightness, mic mute)
   boot.kernelModules = [ "thinkpad_acpi" ];

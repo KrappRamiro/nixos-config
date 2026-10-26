@@ -1,7 +1,6 @@
 { ... }: {
   imports = [
     ./audio.nix
-    ./battery-beep.nix
     ./bluetooth.nix
     ./boot.nix
     ./coolercontrol.nix
