@@ -42,7 +42,6 @@
   gh.enable = true;
   glab.enable = true;
   git.enable = true;
-  git.email = "contact@krapp.dev";
   k8s.enable = true;
   monitoring.enable = true;
   networking.enable = true;

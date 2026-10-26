@@ -288,7 +288,7 @@
           # (~40k chars combined) get re-sent on every message. They now
           # carry `inclusion: fileMatch` and are picked up by kiro-cli's
           # native steering mechanism only when a matching file (.tf,
-          # .tofu, .gitlab-ci.yml, Makefile, or a path under client/) is
+          # .tofu, .gitlab-ci.yml, Makefile, or a path in a client repo) is
           # in context. git-workflow.md has no front-matter, so it stays
           # always-on via the native mechanism (it's tiny, ~240 bytes).
           "file://${./claude_code_skills/google-dev-style.md}"
@@ -330,12 +330,14 @@
           }
 
           # Writes: only the roots this machine actually works in
-          # (migrated 1:1 from the old toolsSettings.write.allowedPaths).
+          # (migrated from the old toolsSettings.write.allowedPaths). Client
+          # repos live under ~/dev; their directory names must not appear in
+          # this repo, so the whole ~/dev tree is allowed.
           {
             capability = "fs_write";
             match = [
               "~/nixos-config/**"
-              "~/dev/client/**"
+              "~/dev/**"
               "~/.kiro/**"
               "~/.config/**"
             ];
