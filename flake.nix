@@ -64,8 +64,12 @@
 
     # nixGL: wraps nix-installed binaries with the system's OpenGL/Vulkan
     # libraries. Required for GUI apps (e.g. ghostty) on non-NixOS systems.
+    # Temporarily pinned to the fork commit from
+    # https://github.com/nix-community/nixGL/pull/227 (pcregrep -> pcre2grep),
+    # because nixpkgs removed `pcre` and upstream nixGL no longer evaluates.
+    # Switch back to "github:nix-community/nixGL" once that PR is merged.
     nixgl = {
-      url = "github:nix-community/nixGL";
+      url = "github:happy-dude/nixGL/320297bd99179701d63e3670e64e636d6165afe2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
