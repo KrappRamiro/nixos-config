@@ -1,0 +1,134 @@
+"""Checks on the skills and the reviewer agent, the instructions every book follows."""
+import importlib.machinery
+import importlib.util
+import re
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parent.parent
+SKILLS = ("book-voice", "book-exercises", "book-page", "book-interactives")
+FRONT_MATTER_FILES = [PLUGIN / "skills" / s / "SKILL.md" for s in SKILLS] + [
+    PLUGIN / "agents" / "book-reviewer.md"
+]
+PASSAGES = PLUGIN / "skills" / "book-voice" / "references" / "passages.md"
+ALL_FILES = FRONT_MATTER_FILES + [PASSAGES]
+EM_DASH = "\u2014"
+
+
+def load_lint():
+    path = str(PLUGIN / "bin" / "book-lint")
+    loader = importlib.machinery.SourceFileLoader("book_lint", path)
+    spec = importlib.util.spec_from_loader("book_lint", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod.lint
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def flat(text):
+    """Collapse line wrapping and blockquote markers so quotes match across lines."""
+    return " ".join(re.sub(r"^> ?", "", text, flags=re.M).split())
+
+
+def front_matter(path):
+    lines = read(path).splitlines()
+    assert lines[0] == "---", f"{path}: no front matter"
+    end = lines.index("---", 1)
+    return dict(line.split(": ", 1) for line in lines[1:end] if ": " in line)
+
+
+def html_blocks(path):
+    return re.findall(r"```html\n(.*?)```", read(path), re.S)
+
+
+class ContentTests(unittest.TestCase):
+    def test_every_file_has_name_and_description(self):
+        for path in FRONT_MATTER_FILES:
+            meta = front_matter(path)
+            self.assertTrue(meta.get("name"), path)
+            self.assertTrue(meta.get("description"), path)
+
+    def test_names_match_the_interfaces(self):
+        for skill in SKILLS:
+            path = PLUGIN / "skills" / skill / "SKILL.md"
+            self.assertEqual(front_matter(path)["name"], skill)
+        self.assertEqual(front_matter(FRONT_MATTER_FILES[-1])["name"], "book-reviewer")
+
+    def test_skill_descriptions_say_when_to_use(self):
+        for path in FRONT_MATTER_FILES[:-1]:
+            self.assertIn("Use when", front_matter(path)["description"], path)
+
+    def test_no_em_dashes(self):
+        for path in ALL_FILES:
+            self.assertNotIn(EM_DASH, read(path), path)
+
+    def test_no_private_identifiers(self):
+        for path in ALL_FILES:
+            text = read(path).lower()
+            self.assertNotIn("scratchpad", text, path)
+
+    def test_passages_hold_the_chosen_chapter_8_passage(self):
+        self.assertIn(
+            "so much so that we call this activity component-based thinking. "
+            "Component-based thinking is seeing the structure of a system",
+            flat(read(PASSAGES)),
+        )
+
+    def test_passages_hold_the_approved_calibration_sample(self):
+        self.assertIn(
+            "A calibration is a way of seeing a raw reading as a position "
+            "between two known points",
+            flat(read(PASSAGES)),
+        )
+
+    def test_voice_says_counts_are_never_a_target(self):
+        self.assertIn("never a target", flat(read(FRONT_MATTER_FILES[0])))
+
+    def test_voice_leads_with_how_sentences_join(self):
+        text = read(FRONT_MATTER_FILES[0])
+        body = text.split("---", 2)[2]
+        first_heading = re.search(r"^## (.+)$", body, re.M).group(1)
+        self.assertIn("join", first_heading.lower())
+
+    def test_no_numeric_size_targets(self):
+        pattern = re.compile(r"\b\d+\s*(?:-|to)?\s*\d*\s*(?:words|sentences|paragraphs)\b", re.I)
+        for path in FRONT_MATTER_FILES:
+            self.assertIsNone(pattern.search(read(path)), path)
+
+    def test_reviewer_tools_and_finding_shape(self):
+        path = FRONT_MATTER_FILES[-1]
+        self.assertEqual(front_matter(path)["tools"], "Read, Grep, Bash")
+        text = read(path)
+        for field in ("category", "quote", "why", "fix"):
+            self.assertIn(f'"{field}"', text)
+        self.assertIn("Hechos", text)
+
+    def test_page_states_the_publish_rules(self):
+        text = flat(read(PLUGIN / "skills" / "book-page" / "SKILL.md"))
+        self.assertIn("Hechos", text)
+        self.assertIn('{"comments": {"composer_only": true}, "sample": {}, "db": {}, "user": {}}', text)
+        self.assertIn("read", text)
+        self.assertIn("url", text)
+
+    def test_exercise_example_passes_lint(self):
+        lint = load_lint()
+        blocks = html_blocks(PLUGIN / "skills" / "book-exercises" / "SKILL.md")
+        self.assertTrue(blocks)
+        for block in blocks:
+            self.assertEqual(lint(block), [])
+
+    def test_interactive_examples_cover_each_component_and_pass_lint(self):
+        lint = load_lint()
+        blocks = html_blocks(PLUGIN / "skills" / "book-interactives" / "SKILL.md")
+        joined = "\n".join(blocks)
+        for call in ("Book.slider(", "Book.stepper(", "Book.tabs("):
+            self.assertIn(call, joined)
+        for block in blocks:
+            self.assertEqual(lint(block), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

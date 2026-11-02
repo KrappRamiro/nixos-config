@@ -1,0 +1,166 @@
+---
+name: book-interactives
+description: Use when adding a slider, step-through, tabs, simulator, or diagram to an interactive book chapter, or when deciding whether a passage needs one. Covers when each component earns its place and gives a working example of each against the Book API.
+---
+
+# Book interactives
+
+An interactive piece is a simulation that reproduces the real logic. It earns its place when moving something teaches what a paragraph can only assert. If a reader would learn the same thing from a sentence, write the sentence. Figures still get a numbered caption and a mention in the prose, as `book-voice` describes.
+
+| Component | Earns its place when |
+| --- | --- |
+| `Book.slider` | A value varies and the reader should watch the code or result respond, especially near a threshold. |
+| `Book.stepper` | Order matters: execution, state changing across lines, a sequence of events. |
+| `Book.tabs` | Two versions of the same thing deserve comparison, such as before and after code. |
+| Simulator (inline script) | The reader should feed in their own input, or the logic has branches a slider can't show. |
+| Inline SVG | The idea is a structure: parts and connections. |
+
+## Rules for every component
+
+- All chapters share one page, so give each element a unique `id`, such as `fig-4-1` for Figure 4-1, and wrap each inline script in a block (`{ ... }`) so that its `const` names can't collide with another chapter's.
+- Put the `<script>` after the element it uses. `Book` loads before the chapters, so chapter scripts can call it directly.
+- The real logic in a simulation must match the code in the chapter. Copy the computation from the verified code and keep the same names.
+- Write every label in the book's language. The buttons `Previous` and `Next` are fixed in English by the component.
+- Code in `rows` is highlighted with `lang`, which defaults to `rust`. The page loads Prism grammars for `rust`, `markup`, `css`, `clike`, and `javascript`. Any other language renders as plain escaped text, and the shell needs that Prism component added first.
+- A piece that needs a capability gets it through `await Book.use(name)`, which resolves to `null` when the capability is missing. The chapter must still read correctly in that case.
+
+A row in `rows` is `[code, liveValue, hot]`. `code` is a line of source, `liveValue` is the text shown on the right (`undefined` for none), and a true `hot` marks the row with the orange highlight.
+
+## Book.slider
+
+`Book.slider(el, opts)` takes `min`, `max`, `value`, and `rows(value)`, which returns the rows for the current value. Optional: `label`, `format(value)` for the readout, `lang`, and `zones`, a list of `{from, to, label, className}` in slider units that draws a bar with a marker. `className` is `wet` or `dry`, the two zone styles in the shell.
+
+```html
+<figure>
+  <div id="fig-4-1"></div>
+  <figcaption>Figure 4-1. Where a raw reading lands between the two limits</figcaption>
+</figure>
+<script>
+{
+  const dry = 2300, wet = 800;
+  const percent = raw => Math.round((dry - raw) * 100 / (dry - wet));
+  Book.slider(document.getElementById('fig-4-1'), {
+    min: 800, max: 2300, value: 1500,
+    label: 'raw',
+    format: raw => raw + ' / ' + percent(raw) + '%',
+    zones: [
+      { from: 800, to: 1400, label: 'wet', className: 'wet' },
+      { from: 1400, to: 2300, label: 'dry', className: 'dry' }
+    ],
+    rows: raw => [
+      ['let raw = read_adc();', String(raw)],
+      ['let span = DRY - WET;', String(dry - wet)],
+      ['let pct = (DRY - raw) * 100 / span;', percent(raw) + '%', true]
+    ]
+  });
+}
+</script>
+```
+
+## Book.stepper
+
+`Book.stepper(el, {steps})` shows one step at a time with Previous and Next buttons. Each step is `{rows, note}`, and `note` explains what just happened. `lang` is optional.
+
+```html
+<figure>
+  <div id="fig-4-2"></div>
+  <figcaption>Figure 4-2. A move, one line at a time</figcaption>
+</figure>
+<script>
+{
+  const a = 'let a = String::from("hi");';
+  const b = 'let b = a;';
+  const c = 'println!("{b}");';
+  Book.stepper(document.getElementById('fig-4-2'), {
+    steps: [
+      { rows: [[a, 'a owns "hi"', true], [b], [c]],
+        note: 'a owns the string on the heap.' },
+      { rows: [[a, 'moved'], [b, 'b owns "hi"', true], [c]],
+        note: 'The value moves to b, and a can no longer be used.' },
+      { rows: [[a, 'moved'], [b, 'b owns "hi"'], [c, 'prints hi', true]],
+        note: 'b is the owner, so printing through b compiles.' }
+    ]
+  });
+}
+</script>
+```
+
+## Book.tabs
+
+`Book.tabs(el)` turns the children of `el` that carry `data-tab="Name"` into tabs, showing the first. The code inside highlights like any other code block and needs a `language-*` class, because `book-lint` checks it.
+
+```html
+<figure>
+  <div id="fig-4-3">
+    <div data-tab="Before">
+      <pre><code class="language-rust">fn percent(raw: u16, dry: u16, wet: u16) -&gt; u8 { /* ... */ }</code></pre>
+    </div>
+    <div data-tab="After">
+      <pre><code class="language-rust">impl Calibration {
+    fn percent(&amp;self, raw: u16) -&gt; u8 { /* ... */ }
+}</code></pre>
+    </div>
+  </div>
+  <figcaption>Figure 4-3. The same computation, before and after the limits got a type</figcaption>
+</figure>
+<script>
+Book.tabs(document.getElementById('fig-4-3'));
+</script>
+```
+
+## Simulators
+
+A simulator is an inline script in the chapter, built from the shell's classes: `.controls` for the row of inputs, `input[type=number]`, `.live` for code rows, and `.status` with `ok` or `bad` for a verdict. `Book.highlight(code, lang)` returns highlighted HTML when a script writes its own code.
+
+```html
+<figure>
+  <div class="controls">
+    <label for="sim-4-4">dry limit</label>
+    <input id="sim-4-4" type="number" value="780">
+  </div>
+  <div class="status" id="sim-4-4-out"></div>
+  <figcaption>Figure 4-4. The check that rejects an impossible calibration</figcaption>
+</figure>
+<script>
+{
+  const wet = 800;
+  const input = document.getElementById('sim-4-4');
+  const out = document.getElementById('sim-4-4-out');
+  function run() {
+    const dry = Number(input.value);
+    const valid = dry > wet;
+    out.className = 'status ' + (valid ? 'ok' : 'bad');
+    out.textContent = valid
+      ? 'Ok: dry ' + dry + ' is above wet ' + wet
+      : 'Error: dry ' + dry + ' must be above wet ' + wet;
+  }
+  input.addEventListener('input', run);
+  run();
+}
+</script>
+```
+
+## Diagrams
+
+The page does not load Mermaid, so draw diagrams as inline SVG inside a `<figure>`. Use the theme tokens for color so that the diagram works in light and dark, and the shell styles `text` inside it.
+
+```html
+<figure>
+  <svg viewBox="0 0 420 90" role="img" aria-label="A sensor feeds the ADC, which feeds the firmware">
+    <g fill="none" stroke="var(--line)" stroke-width="2">
+      <rect x="10" y="20" width="110" height="50"/>
+      <rect x="155" y="20" width="110" height="50"/>
+      <rect x="300" y="20" width="110" height="50"/>
+      <path d="M120 45h35M265 45h35" stroke="var(--orange)"/>
+    </g>
+    <text x="65" y="50" text-anchor="middle">sensor</text>
+    <text x="210" y="50" text-anchor="middle">ADC</text>
+    <text x="355" y="50" text-anchor="middle">firmware</text>
+  </svg>
+  <figcaption>Figure 4-5. The path of one reading</figcaption>
+</figure>
+```
+
+## Check it in a browser
+
+The tests cover the components, and a chapter's inline script is covered by nothing else. Open `book/dist/book.html` in a browser, or read the live artifact, and move every control once before calling a chapter done.
