@@ -112,7 +112,7 @@ class _Scan(HTMLParser):
 def lint(html: str) -> list:
     findings = []
     stripped = STRIP_RE.sub("", html)
-    for m in re.finditer("—", stripped):
+    for m in re.finditer("\u2014", stripped):
         findings.append(Finding("em-dash", _snippet(stripped, m.start(), m.end())))
 
     scan = _Scan()

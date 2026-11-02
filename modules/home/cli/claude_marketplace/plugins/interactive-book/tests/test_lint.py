@@ -41,7 +41,7 @@ class LintTests(unittest.TestCase):
         self.assertIn(rule, [f.rule for f in lint(html)])
 
     def test_em_dash_blocks(self):
-        self.assertRule("<p>a — b</p>", "em-dash")
+        self.assertRule("<p>a \u2014 b</p>", "em-dash")
 
     def test_banned_contrast_english(self):
         self.assertRule("<p>It's not a bug, it's a feature.</p>", "banned-phrase")
@@ -103,7 +103,7 @@ class BuiltPageTests(unittest.TestCase):
             r = subprocess.run([str(LINT), str(page)], capture_output=True, text=True)
             self.assertEqual((r.returncode, r.stdout), (0, ""), r.stdout)
             bad = Path(tmp) / "bad.html"
-            bad.write_text("<p>a — b</p>")
+            bad.write_text("<p>a \u2014 b</p>")
             r = subprocess.run([str(LINT), str(bad)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
             self.assertTrue(r.stdout.startswith("em-dash: "))
