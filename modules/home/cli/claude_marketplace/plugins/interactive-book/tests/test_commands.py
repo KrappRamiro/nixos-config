@@ -94,8 +94,9 @@ class BookChapter(unittest.TestCase):
     def test_worktree_never_reader_tree(self):
         self.assertIn("git worktree", self.t)
         self.assertRegex(self.t, r"(?i)never.{0,40}reader's (working )?tree")
-        self.assertIn("git diff HEAD --binary | git -C", self.t)
-        self.assertIn("git ls-files --others --exclude-standard", self.t)
+        self.assertIn("git diff --quiet HEAD || git diff HEAD --binary | git -C", self.t)
+        self.assertIn('git -C "$(git rev-parse --show-toplevel)" ls-files --others --exclude-standard -z | tar -C "$(git rev-parse --show-toplevel)" --null -T - -c | tar -x -C "$WT"', self.t)
+        self.assertNotIn("xargs", self.t)
         self.assertNotIn("git diff | git -C", self.t)
         self.assertRegex(self.t, r'WT="\$\(mktemp -d\)/book-verify"')
         self.assertRegex(self.t, r"(?i)one call")

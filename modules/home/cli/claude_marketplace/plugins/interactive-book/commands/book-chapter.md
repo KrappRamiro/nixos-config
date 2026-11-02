@@ -27,11 +27,11 @@ Verify solutions in a throwaway `git worktree`, never in the reader's tree:
 ```bash
 WT="$(mktemp -d)/book-verify"
 git worktree add --detach "$WT"
-git diff HEAD --binary | git -C "$WT" apply
-git ls-files --others --exclude-standard -z | xargs -0 -r tar -c | tar -x -C "$WT"
+git diff --quiet HEAD || git diff HEAD --binary | git -C "$WT" apply
+git -C "$(git rev-parse --show-toplevel)" ls-files --others --exclude-standard -z | tar -C "$(git rev-parse --show-toplevel)" --null -T - -c | tar -x -C "$WT"
 ```
 
-Shell state does not persist between Bash calls, so run all four commands in one call, and record the printed `$WT` path (echo it) to use in later calls. The `git diff HEAD --binary` line copies the reader's staged and unstaged changes, binary files included, and the `ls-files` line copies their untracked files that are not ignored, so the check runs against what they actually wrote. Compile and run the samples and exercise solutions in `$WT`, and when you are done run `git worktree remove --force "$WT"`. For a `concept` book there is no code to run, and verification means primary sources.
+Shell state does not persist between Bash calls, so run all four commands in one call, and record the printed `$WT` path (echo it) to use in later calls. The `git diff --quiet HEAD ||` guard skips the apply on a clean tree, where `git apply` would fail on empty input, and the `git diff HEAD --binary` line copies the reader's staged and unstaged changes, binary files included, and the `ls-files` line, which works from any subdirectory, copies their untracked files that are not ignored, so the check runs against what they actually wrote. Compile and run the samples and exercise solutions in `$WT`, and when you are done run `git worktree remove --force "$WT"`. For a `concept` book there is no code to run, and verification means primary sources.
 
 Publishing is blocked by a sample whose status is `failed` (unless it is intended and shown as wrong in the chapter) and by any claim that has no source: remove that claim from the chapter. A sample that compiles but can't run in this session publishes with the visible `proof` note from `book-page`.
 
