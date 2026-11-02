@@ -33,6 +33,7 @@ let
     "handoff-engineering@claude-skills-nix"
     # Always on: the caveman-by-default rule below invokes it every session.
     "caveman@claude-skills-nix"
+    "interactive-book@krapp-plugins-nix"
   ];
 
   # claude-skills-nix is a curated subset of alirezarezvani/claude-skills
@@ -411,6 +412,9 @@ in
           # Cloudflare's own marketplace: single plugin named "cloudflare",
           # repo root is the plugin (source "./" in its marketplace.json).
           cloudflare-marketplace-nix = inputs.claude-code-cloudflare-plugin;
+          # Local marketplace kept in this repo (not a flake input). Not a
+          # reserved Anthropic name.
+          krapp-plugins-nix = ./claude_marketplace;
         };
 
         settings = {

@@ -91,6 +91,11 @@ say which group it belongs to instead of assuming it doesn't exist.
   data-engineering guidance when no narrower plugin fits, including
   Stripe integration, cloud architecture (Azure/GCP), and pen testing.
 
+## Writing books
+
+- **interactive-book** — the user wants to write a book, or a
+  `book/BOOK.md` exists in the project.
+
 ## Product and project management
 
 - **product-skills** — product strategy, PRDs, roadmaps, discovery,

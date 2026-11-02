@@ -1,0 +1,13 @@
+{
+  "name": "krapp-plugins",
+  "owner": {
+    "name": "Ramiro Krapp"
+  },
+  "plugins": [
+    {
+      "name": "interactive-book",
+      "source": "./plugins/interactive-book",
+      "description": "Write a technical book chapter by chapter, with verified code and solved exercises, published as a single-file interactive HTML page."
+    }
+  ]
+}
