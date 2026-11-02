@@ -125,6 +125,21 @@ class ContentTests(unittest.TestCase):
     def test_interactives_offer_native_mermaid(self):
         self.assertIn('<pre class="mermaid">', read(PLUGIN / "skills" / "book-interactives" / "SKILL.md"))
 
+    def test_page_defines_the_verification_record(self):
+        text = read(PLUGIN / "skills" / "book-page" / "SKILL.md")
+        self.assertIn("verification/NN.md", text)
+        self.assertRegex(text, r"verification/\s+# ")
+        for status in ("ran", "compiled", "failed"):
+            self.assertIn(f"`{status}`", text)
+
+    def test_reviewer_checks_the_chapter_against_the_record(self):
+        text = flat(read(FRONT_MATTER_FILES[-1]))
+        self.assertIn("verification/NN.md", text.split("## What to check")[0])
+        check = text.split("`unverified-claim`:")[1].split("Never report")[0]
+        self.assertIn("absent from the record", check)
+        self.assertIn("failed", check)
+        self.assertIn("blocking", check.lower())
+
     def test_exercise_example_passes_lint(self):
         lint = load_lint()
         blocks = html_blocks(PLUGIN / "skills" / "book-exercises" / "SKILL.md")

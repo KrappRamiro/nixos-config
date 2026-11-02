@@ -14,6 +14,9 @@ book/
   BOOK.md                 # the entry point for future sessions
   chapters/01-slug.html   # one file per chapter
   chapters/02-slug.html
+  verification/           # one record per chapter, verification/NN.md
+    01.md
+    02.md
   dist/book.html          # generated, published, never edited by hand
 ```
 
@@ -145,4 +148,31 @@ Nothing publishes on trust.
 ```
 
 - In a `concept` book, verification means primary sources.
-- `book-reviewer` reviews each chapter without the writing context. Fix what it reports, and lint again.
+- `book-reviewer` reviews each chapter without the writing context, comparing it against the chapter's verification record. Fix what it reports, and lint again.
+
+### The verification record
+
+Each chapter has a record at `book/verification/NN.md`, where `NN` matches the chapter file's number. Write it while verifying, because the reviewer can't compile anything and has no other way to know what was checked. It stays with the book and never goes into the page.
+
+```markdown
+# Chapter 2
+
+## Code samples
+
+- `Calibration::new` listing: ran. `cargo test calibration` passed in the worktree.
+- Exercise 2-1 solution: compiled. Note shown to the reader: "compiled, not tested on the board".
+- Exercise 2-2 first attempt: failed, as intended. The chapter shows this error.
+
+## Claims
+
+- "ADC1 has channels 0 to 4 on this board": ESP32-C3 datasheet, section 3.
+- "`AdcDriver` takes an attenuation per channel": `cargo doc` of the locked `esp-idf-hal`.
+```
+
+List every code sample and every factual claim, including API behavior, versions, dates, and history. Each sample has one status:
+
+- `ran`: it compiled and ran, and the entry says how.
+- `compiled`: it compiled and could not run in the session, and the entry quotes the note shown to the reader.
+- `failed`: it did not compile or run. This blocks publishing, and the only exception is a sample the chapter presents as wrong, such as a naive attempt, whose entry says "as intended" and which appears in the chapter with its failure explained.
+
+Each claim has its source, specific enough to check. A claim with no source can't be recorded, so it comes out of the chapter. Update the record whenever a chapter changes, and always give `book-reviewer` its path.
