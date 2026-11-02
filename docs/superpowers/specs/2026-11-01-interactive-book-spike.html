@@ -1,0 +1,421 @@
+<title>Humedad en Rust</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab manual. Fixed index on the left, measured text column, figures as bench cards. */
+:root {
+  --paper: #eef1f4; --grid: #17212b0d; --ink: #17212b; --muted: #44596c; --blue: #0b4f8a; --orange: #c9460a;
+  --panel: #ffffff; --line: #0b4f8a; --zone: #9fb4c7; --code-bg: #10263a; --code-fg: #dbe7f2; --code-hot: #e2540f;
+  --tok-kw: #7fc4ff; --tok-fn: #ffd27a; --tok-str: #a8e6a1; --tok-num: #ffab76; --tok-com: #8aa2b8; --tok-type: #8be4d6;
+  --ok: #17693c; --bad: #b3261e;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f1a24; --grid: #dbe7f20a; --ink: #dbe4ec; --muted: #9db1c3; --blue: #7fc4ff; --orange: #ff9a5c;
+  --panel: #17283a; --line: #7fc4ff; --zone: #3c5469; --code-bg: #0a1621; --ok: #6fd69b; --bad: #ff8f86; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0f1a24; --grid: #dbe7f20a; --ink: #dbe4ec; --muted: #9db1c3; --blue: #7fc4ff; --orange: #ff9a5c;
+  --panel: #17283a; --line: #7fc4ff; --zone: #3c5469; --code-bg: #0a1621; --ok: #6fd69b; --bad: #ff8f86; color-scheme: dark }
+* { box-sizing: border-box }
+body { background-color: var(--paper); color: var(--ink); font: 400 17px/1.65 var(--body);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 56px; justify-content: center; padding-block: 44px 80px }
+nav.toc { position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; font-size: 14px }
+.book-name { font: 700 24px/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; color: var(--blue); margin-bottom: 18px }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px }
+nav.toc a { color: var(--blue); font-weight: 600; text-decoration: none }
+nav.toc a:hover { text-decoration: underline }
+nav.toc .todo { color: var(--muted) }
+.spike { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--zone); color: var(--muted); font: 400 12px/1.45 var(--mono) }
+main { min-width: 0 }
+h1 { font: 700 46px/1.05 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--blue); margin: 0 0 22px; text-wrap: balance }
+h2 { font: 700 29px/1.15 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--blue); margin: 42px 0 12px; text-wrap: balance }
+h3 { font: 600 17px/1.3 var(--body); margin: 26px 0 6px }
+p { margin: 0 0 1em; position: relative }
+blockquote { margin: 0 0 26px; padding-left: 16px; border-left: 3px solid var(--orange) }
+blockquote p { margin: 0; font-style: italic }
+blockquote footer { color: var(--muted); font-size: 14px }
+code { font-family: var(--mono); font-size: .9em; color: var(--blue) }
+.figref { color: var(--blue); font-weight: 600 }
+figure { margin: 26px 0; padding: 16px; background: var(--panel); border: 1.5px solid var(--line) }
+figcaption { font: 400 13px/1.4 var(--mono); color: var(--muted); margin-top: 12px }
+figure svg { display: block; width: 100%; height: auto }
+figure svg text { fill: var(--ink); font: 500 13px var(--mono) }
+pre { margin: 18px 0; padding: 14px 16px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg); font: 400 14px/1.6 var(--mono) }
+figure pre { margin: 12px 0 0 }
+pre code { color: inherit; font-size: inherit }
+.token.keyword, .token.boolean { color: var(--tok-kw) } .token.function, .token.macro, .token.attribute { color: var(--tok-fn) }
+.token.string, .token.char { color: var(--tok-str) } .token.number { color: var(--tok-num) } .token.comment { color: var(--tok-com); font-style: italic }
+.token.class-name, .token.builtin { color: var(--tok-type) } .token.operator, .token.punctuation { color: var(--code-fg) }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center }
+.controls label { font: 500 13px/1 var(--mono); color: var(--muted) }
+.controls input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--orange) }
+.controls input[type=number] { width: 104px; padding: 6px 8px; font: 500 15px var(--mono); color: var(--ink); background: var(--paper); border: 1.5px solid var(--line) }
+output { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; color: var(--orange) }
+.bar { position: relative; height: 30px; margin: 16px 0 4px; background: var(--paper); border: 1.5px solid var(--line) }
+.bar i { position: absolute; top: 0; bottom: 0; display: block; font: 500 11px/28px var(--mono); padding-inline: 6px; color: #fff; white-space: nowrap; overflow: hidden }
+.bar .wet { left: 0; background: var(--blue); color: var(--paper) } .bar .dry { right: 0; background: var(--zone); color: var(--ink); text-align: right }
+.bar b { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--orange) }
+.live div { display: flex; justify-content: space-between; gap: 28px; min-width: max-content; padding-inline: 6px }
+.live div span:last-child { color: var(--tok-com) } .live .hot { background: var(--code-hot) } .live .hot span:last-child { color: #fff }
+.status { margin-top: 12px; padding: 10px 14px; font: 400 14px/1.5 var(--mono); border: 1.5px solid currentColor; overflow-x: auto; white-space: pre }
+.status.ok { color: var(--ok) } .status.bad { color: var(--bad) }
+.proof { display: inline-block; margin: 0 0 18px; padding: 3px 9px; font: 500 12px/1.4 var(--mono); color: var(--orange); border: 1px solid var(--orange) }
+dl { margin: 0 0 1em } dt { font-weight: 600; margin-top: 14px } dd { margin: 2px 0 0 22px }
+.exercise { margin: 30px 0; padding: 18px 20px; background: var(--panel); border: 1.5px solid var(--line); border-top-width: 6px }
+.exercise h2 { margin-top: 0 }
+details { margin-top: 14px } summary { cursor: pointer; font-weight: 600; color: var(--orange) }
+.ask { margin-top: 40px; padding-top: 16px; border-top: 1.5px solid var(--line) }
+.ask textarea { width: 100%; min-height: 72px; padding: 9px; font: 400 15px/1.5 var(--body); color: var(--ink); background: var(--panel); border: 1.5px solid var(--line) }
+button { font: 600 14px var(--body); padding: 8px 14px; background: var(--blue); color: var(--paper); border: 0; cursor: pointer }
+.ask-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px }
+.ask-head button { background: transparent; color: var(--blue); border: 1.5px solid var(--line); padding: 5px 10px }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px }
+.tabs:empty { display: none }
+.tabs button { flex: 0 0 auto; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--panel); color: var(--ink); border: 1.5px solid var(--zone); font-weight: 400 }
+.tabs button[aria-selected="true"] { border-color: var(--orange); box-shadow: inset 0 -3px 0 var(--orange); font-weight: 600 }
+.thread { display: grid; gap: 12px; margin-bottom: 12px }
+.msg-user { justify-self: end; max-width: 85%; padding: 8px 12px; background: var(--panel); border: 1.5px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere }
+button:disabled { opacity: .55; cursor: default }
+.ask-out { min-width: 0 }
+.ask-out > :first-child { margin-top: 0 } .ask-out h1, .ask-out h2, .ask-out h3, .ask-out h4 { font: 600 17px/1.3 var(--body); color: var(--ink); text-transform: none; letter-spacing: 0; margin: 22px 0 6px }
+.ask-out ul, .ask-out ol { margin: 0 0 1em; padding-left: 22px } .ask-out li { margin-bottom: 4px } .ask-out a { color: var(--blue) }
+.ask-out table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0 0 1em } .ask-out th, .ask-out td { padding: 5px 10px; border: 1px solid var(--zone); text-align: left }
+.c-btn { position: absolute; left: -32px; top: 2px; width: 24px; height: 24px; padding: 0; background: transparent; color: var(--orange); font: 500 15px/24px var(--mono); opacity: 0 }
+p:hover > .c-btn, .c-btn:focus-visible { opacity: 1 }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 22px 56px } nav.toc { position: static } h1 { font-size: 36px } .c-btn { display: none } }
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="book-name">Humedad en Rust</div>
+  <ol>
+    <li class="todo">1. Reading an Analog Signal</li>
+    <li class="todo">2. Modules and Workspaces</li>
+    <li class="todo">3. Async Without Fear</li>
+    <li><a href="#cap-4">4. Calibration</a></li>
+    <li class="todo">5. Sensors and Gauges</li>
+  </ol>
+  <div class="spike">Throwaway test. The contents are provisional, and only this chapter exists.</div>
+</nav>
+
+<main id="cap-4">
+<h1>Chapter 4. Calibration</h1>
+<blockquote>
+  <p>Parse, don't validate.</p>
+  <footer>Alexis King</footer>
+</blockquote>
+
+<p>In Chapter 1, we read a raw value from the soil moisture sensor and sent it to the display. In this chapter, we dive much deeper into what that value means, focusing on the step that turns a voltage into something a person can read.</p>
+
+<p>Turning a voltage into a percentage depends on knowing what dry and wet look like to one particular sensor, so much so that we give this pair of measurements its own name: a <em>calibration</em>. A calibration is a way of seeing a raw reading as a position between two known points, the driest and the wettest the sensor can report. It's only against those two points (never on its own) that a reading means anything at all. No matter how carefully the rest of the firmware is written, if those two limits are wrong, every number on the display is wrong.</p>
+
+<p>In this chapter, we define what a calibration is, how to convert a reading with it, and how to represent it in Rust so that an impossible calibration can never reach the board. We also discuss when each kind of calibration error appears and why that moment decides how to handle it.</p>
+
+<h2>Defining Calibration</h2>
+
+<p>Think about a glass thermometer before anyone has marked it. Notice the liquid inside rises and falls faithfully with the temperature, yet nobody can read it, because the glass carries no scale. The scale comes from fixed points (traditionally the temperatures at which water freezes and boils), each marked on the glass, with the distance between them divided evenly. These marks are what turn a rising column of liquid into a temperature.</p>
+
+<p>The same is true for a capacitive sensor, which delivers a faithful voltage that carries no scale of its own. Each unit responds a little differently, so no single formula works for all of them, and the two fixed points must be measured on the sensor itself. We learned this the usual way. The dry limit in our code (2365 mV) looked fine...until the sensor was completely dry and the firmware reported 4% moisture. That limit sat above what the sensor actually delivered, and once we corrected it to 2309 mV, the two constants we had barely thought about turned out to be the most important data in the program.</p>
+
+<h2>Min-Max Rescaling</h2>
+
+<p>Once the two points exist, converting a reading becomes a matter of <em>min-max rescaling</em>, which is the practice of describing a value by how far it has traveled across a range. Our range runs backward, since a lower voltage means wetter soil, so we measure the distance from the dry end, as illustrated in <span class="figref">Figure 4-1</span>.</p>
+
+<figure>
+  <div class="controls">
+    <label for="mv">Reading (mV)</label>
+    <input id="mv" type="range" min="0" max="3100" value="1544">
+    <output id="mv-out"></output>
+  </div>
+  <div class="bar" aria-hidden="true"><i class="wet" id="z-wet">wet</i><i class="dry" id="z-dry">dry</i><b id="mark"></b></div>
+  <pre class="live" id="live"></pre>
+  <figcaption>Figure 4-1. A reading placed between the limits of 780 and 2309 mV. Drag it outside the middle zone and watch clamped.</figcaption>
+</figure>
+
+<p>The call to <code>clamp</code> handles a problem the formula itself ignores. A reading of 280 mV falls below the wet limit, and without <code>clamp</code> the percentage would climb past 100. That case is less exotic than it sounds, because a badly measured limit (like the one behind our 4%) leaves perfectly real readings outside the range. The order of the arithmetic matters for a similar reason: we multiply by 100 before dividing (the other way around, integer division would produce 0 almost every time).</p>
+
+<h2>Validating Versus Parsing</h2>
+
+<p>The first version of our firmware performed this conversion in a free function, which received the reading and both limits as three plain integers (<code>u16</code>). That function worked, but it worked on trust, since nothing stopped a caller from passing the limits in the wrong order. Rust doesn't forgive that mistake: <code>clamp</code> panics when its minimum exceeds its maximum, and it panics while the program runs, on the board.</p>
+
+<pre><code class="language-text">thread 'main' panicked:
+min > max. min = 2309, max = 780</code></pre>
+
+<p>The common response is to <em>validate</em>: check the limits on the way into the function and return an error if they look wrong. Calling a function validated suggests the problem is solved, when in fact it's solved in exactly one place, leaving every other function that receives those numbers to solve it again and nothing to catch the one that forgets. In 2019, Alexis King described a better habit in an essay titled "Parse, Don't Validate," arguing that a check should leave evidence behind. Evidence, in a language like Rust, means a type, one whose values can only exist if the check passed.</p>
+
+<pre><code class="language-rust">pub struct Calibration {
+    dry_mv: u16,
+    wet_mv: u16,
+}
+
+impl Calibration {
+    pub const fn new(dry_mv: u16, wet_mv: u16) -> Result&lt;Calibration, CalibrationError&gt; {
+        if !(dry_mv > wet_mv) {
+            return Err(CalibrationError::DryNotAboveWet { dry_mv, wet_mv });
+        }
+        Ok(Calibration { dry_mv, wet_mv })
+    }
+}</code></pre>
+
+<p>The fields of <code>Calibration</code> are private, which leaves <code>new</code> as the only way for another module to build one. In other words, every <code>Calibration</code> in the program carries the same guarantee, that its dry limit sits above its wet limit, and the rest of the code can lean on that guarantee without checking it again. The method <code>percent</code>, for example, divides by the difference between the limits without ever asking whether that difference is zero.</p>
+
+<h2>Evaluation at Compile Time</h2>
+
+<p>A checked constructor improves the design, yet it still reports the mistake at runtime, when the firmware is already on the board. Catch mistakes like this one while your hands are on the keyboard. Once the firmware is flashed, the feedback loop includes a USB cable, a serial monitor, and a sensor in the soil. Our limits are known while we write the code, so we prefer that an impossible calibration never compile at all. Marking <code>new</code> as a <code>const fn</code> makes this possible, because the compiler itself can then run the function while building the program, as you can try in <span class="figref">Figure 4-2</span>.</p>
+
+<figure>
+  <div class="controls">
+    <label for="dry">Dry (mV)</label><input id="dry" type="number" value="2309">
+    <label for="wet">Wet (mV)</label><input id="wet" type="number" value="780">
+  </div>
+  <pre id="const-src"></pre>
+  <div class="status ok" id="build" role="status"></div>
+  <figcaption>Figure 4-2. A simulated cargo build. The error text is what rustc produced for this code.</figcaption>
+</figure>
+
+<p>A constant needs a <code>Calibration</code>, while <code>new</code> returns a <code>Result</code>, so the value must be unwrapped on the spot. The natural tool would be <code>.expect()</code>, but the compiler refuses it (<code>cannot call non-const method</code>), leaving <code>match</code> as the way through. Inside a constant, a <code>panic!</code> stops being a runtime event and becomes a compile error, which gives the two paths shown in <span class="figref">Figure 4-3</span>.</p>
+
+<figure>
+  <pre class="mermaid">flowchart LR
+    A[Calibration::new] --> B{dry > wet?}
+    B -- yes --> C[Ok: the constant exists]
+    B -- no --> D[panic! in the constant]
+    C --> E[cargo build finishes]
+    D --> F[error E0080: no binary]</pre>
+  <figcaption>Figure 4-3. What happens during compilation, depending on the calibration's values</figcaption>
+</figure>
+
+<span class="proof">Compiled with rustc 1.100 nightly in an isolated file. Not tested on the board.</span>
+
+<p>This technique is younger than it looks. Rust 1.31 introduced <code>const fn</code> in December 2018, in a form that allowed only a minimal subset of operations, and for three more years developers couldn't call <code>panic!</code> in a constant at all. Rust 1.57 lifted that restriction in December 2021, leaving behind a limit that still shows in our code: the message must be a static string or a single interpolated <code>&amp;str</code>. That limit is why our <code>panic!</code> states the rule without showing the values of <code>dry_mv</code> and <code>wet_mv</code>.</p>
+
+<h2>Calibration Errors</h2>
+
+<p>A calibration can go wrong in several ways: by a reading the limits never anticipated, by numbers typed in the wrong order, and by two limits that happen to match. These errors appear at different moments, and the moment decides the remedy:</p>
+
+<dl>
+  <dt>Reading out of range</dt>
+  <dd>This error appears at runtime and depends on what the sensor delivers, so the firmware must tolerate it. The method <code>percent</code> absorbs it with <code>clamp</code>, returning 0 or 100 depending on the side.</dd>
+  <dt>Inverted limits</dt>
+  <dd>This error belongs to whoever typed the numbers, which makes it worth catching as early as possible. The constant fails to compile, and the mistake never reaches the board.</dd>
+  <dt>Equal limits</dt>
+  <dd>This case looks harmless, but it would leave <code>percent</code> dividing by zero. Because <code>new</code> requires the dry limit to be strictly greater, one condition covers both cases.</dd>
+</dl>
+
+<section class="exercise">
+  <h2>Worked Exercise 4-1. Connecting the Sensor</h2>
+  <p><code>MoistureSensor</code> still stores <code>dry_reading</code> and <code>wet_reading</code> as loose integers, and it still calls a function that no longer exists. We want it to receive a <code>Calibration</code> and use it.</p>
+
+  <h3>How to Think About It</h3>
+  <p>A good starting point for any refactoring is to ask what a structure knows that it shouldn't know anymore. <code>MoistureSensor</code> knows both limits, and it checks with <code>anyhow::ensure!</code> that one exceeds the other, yet both of those responsibilities now belong to <code>Calibration</code>. The two fields therefore collapse into one, and the <code>ensure!</code> disappears, because it guards something the type already guarantees.</p>
+
+  <h3>A First Attempt That Fails</h3>
+  <p>The most direct change to <code>read</code> replaces the call and leaves everything else alone:</p>
+  <pre><code class="language-rust">let percent_moisture = self.calibration.percent(computed_reading);
+Ok(percent_moisture) // doesn't compile</code></pre>
+  <p>This code doesn't compile, because <code>percent</code> returns a <code>u8</code> while <code>read</code> promises a <code>u16</code>, and Rust never converts integers implicitly, even when the conversion is safe.</p>
+
+  <details>
+    <summary>Show the solution</summary>
+    <pre><code class="language-rust">use project_core::moisture::Calibration;
+
+pub struct MoistureSensor&lt;'d, C: AdcChannel&gt; {
+    calibration: Calibration,
+    adc_channel_driver: AdcChannelDriver&lt;'d, C, &amp;'d AdcDriver&lt;'d, C::AdcUnit&gt;&gt;,
+}
+
+// Inside the impl, the signature of new:
+pub fn new(
+    calibration: Calibration,
+    pin: impl ADCPin&lt;AdcChannel = C&gt; + 'd,
+    adc: &amp;'d AdcDriver&lt;'d, C::AdcUnit&gt;,
+) -&gt; anyhow::Result&lt;Self&gt; {
+    // ... adc_config and adc_channel_driver stay the same ...
+    Ok(Self { calibration, adc_channel_driver })
+}
+
+// Inside read, at the end:
+let percent_moisture = self.calibration.percent(computed_reading);
+Ok(u16::from(percent_moisture))</code></pre>
+    <p>The changes follow the order of the file. The <code>use</code> line brings in the new type and replaces the old function, and the struct now holds a single <code>calibration</code> field that groups both limits. <code>new</code> receives that calibration as its first parameter, and the shorthand <code>Self { calibration, ... }</code> saves us from writing <code>calibration: calibration</code>. At the end of <code>read</code>, <code>u16::from</code> converts the value, a choice that documents itself, since every <code>u8</code> fits in a <code>u16</code> and the conversion cannot fail.</p>
+
+    <h3>How to Verify It</h3>
+    <p>Run <code>cargo build</code>, then change the constant to <code>new(780, 2309)</code> and build again, which should produce error E0080 with your message. Restore the values and flash the board to confirm the percentage matches what it showed before.</p>
+
+    <h3>What Could Improve</h3>
+    <p>That conversion to <code>u16</code> exists only because <code>read</code> mixes two jobs, reading the ADC and computing a percentage. A better version would separate them, which is exactly what we do in the next chapter.</p>
+    <span class="proof">Not yet compiled against esp-idf-svc.</span>
+  </details>
+</section>
+
+<section class="ask" id="ask" hidden>
+  <div class="ask-head"><strong>Ask the book</strong><button id="new-thread" type="button">New question</button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Your questions"></div>
+  <div class="thread" id="thread" aria-live="polite"></div>
+  <label for="q" id="q-label" hidden>Your message</label>
+  <textarea id="q" placeholder="Why are the fields of Calibration private?"></textarea>
+  <button id="ask-btn" type="button">Ask</button>
+</section>
+</main>
+</div>
+
+<script>window.Prism = { manual: true };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+(function () {
+  const DRY = 2309, WET = 780, MAX = 3100;
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const hl = s => (window.Prism && Prism.languages.rust) ? Prism.highlight(s, Prism.languages.rust, 'rust') : esc(s);
+
+  document.querySelectorAll('code[class*="language-rust"]').forEach(el => { el.innerHTML = hl(el.textContent); });
+
+  function renderAnswer(el, text) {
+    if (!window.marked || !window.DOMPurify) { el.textContent = text; return; }
+    el.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    el.querySelectorAll('pre code.language-rust').forEach(c => { c.innerHTML = hl(c.textContent); });
+  }
+
+  // Figure 4-1
+  const pos = v => v / MAX * 100;
+  $('z-wet').style.width = pos(WET) + '%';
+  $('z-dry').style.width = (100 - pos(DRY)) + '%';
+  function renderPercent() {
+    const mv = Number($('mv').value);
+    const clamped = Math.min(Math.max(mv, WET), DRY);
+    const fromDry = DRY - clamped, span = DRY - WET;
+    const percent = Math.floor(fromDry * 100 / span);
+    $('mv-out').textContent = mv + ' mV → ' + percent + '%';
+    $('mark').style.left = pos(mv) + '%';
+    const rows = [
+      ['let clamped = mv.clamp(self.wet_mv, self.dry_mv);', 'clamped = ' + clamped, clamped !== mv],
+      ['let from_dry = u32::from(self.dry_mv - clamped);', 'from_dry = ' + fromDry],
+      ['let span = u32::from(self.dry_mv - self.wet_mv);', 'span = ' + span],
+      ['let percent = from_dry * 100 / span;', 'percent = ' + percent],
+    ];
+    $('live').innerHTML = rows.map(r => '<div' + (r[2] ? ' class="hot"' : '') + '><span>' + hl(r[0]) + '</span><span>' + r[1] + '</span></div>').join('');
+  }
+  $('mv').addEventListener('input', renderPercent);
+  renderPercent();
+
+  // Figure 4-2
+  function renderConst() {
+    const d = Number($('dry').value), w = Number($('wet').value);
+    $('const-src').innerHTML = '<code>' + hl(
+      'const MOISTURE_SENSOR_01_CALIBRATION: Calibration = match Calibration::new(' + d + ', ' + w + ') {\n' +
+      '    Ok(calibration) => calibration,\n' +
+      '    Err(_) => panic!("Moisture sensor 01: dry reading must be above wet reading"),\n};') + '</code>';
+    const ok = d > w;
+    $('build').className = 'status ' + (ok ? 'ok' : 'bad');
+    $('build').textContent = ok
+      ? 'Finished: the constant exists and the binary can be flashed.'
+      : 'error[E0080]: evaluation panicked: Moisture sensor 01: dry reading must be above wet reading';
+  }
+  $('dry').addEventListener('input', renderConst);
+  $('wet').addEventListener('input', renderConst);
+  renderConst();
+
+  // Capabilities: the page works without them.
+  async function lightUp() {
+    if (!window.claude || !window.claude.use) return;
+    const comments = await claude.use('comments');
+    if (comments) {
+      document.querySelectorAll('main > p').forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'c-btn'; b.textContent = '+';
+        b.setAttribute('aria-label', 'Comment on this paragraph');
+        b.addEventListener('click', () => comments.openComposer({ element: p }).catch(() => {}));
+        p.prepend(b);
+      });
+    }
+    const sample = await claude.use('sample');
+    if (!sample) return;
+    $('ask').hidden = false;
+    const db = await claude.use('db');
+    const threads = [];
+    let active = null;
+    const current = () => threads.find(t => t.id === active) || null;
+
+    function renderTabs() {
+      $('tabs').replaceChildren(...threads.map(t => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(t.id === active));
+        b.textContent = t.title; b.title = t.title;
+        b.addEventListener('click', () => { active = t.id; render(); });
+        return b;
+      }));
+    }
+    function renderThread() {
+      const t = current();
+      const rows = t ? t.messages.map(m => [m.role, m.content]) : [];
+      if (t && t.pending !== null) rows.push(['assistant', t.pending || 'Thinking...']);
+      $('thread').replaceChildren(...rows.map(([role, content]) => {
+        const el = document.createElement('div');
+        if (role === 'user') { el.className = 'msg-user'; el.textContent = content; }
+        else { el.className = 'ask-out'; renderAnswer(el, content); }
+        return el;
+      }));
+      $('q').placeholder = t ? 'Ask a follow-up' : 'Why are the fields of Calibration private?';
+      $('ask-btn').textContent = t ? 'Send' : 'Ask';
+      $('ask-btn').disabled = !!(t && t.pending !== null);
+    }
+    function render() { renderTabs(); renderThread(); }
+    async function save(t) {
+      if (!db) return;
+      try {
+        await db.collection('doubts').doc(t.id).set({ title: t.title, createdAt: t.createdAt, messages: t.messages });
+      } catch (e) { /* The thread stays usable on this page. */ }
+    }
+    async function send() {
+      const q = $('q').value.trim();
+      if (!q) return;
+      let t = current();
+      if (!t) {
+        t = { id: crypto.randomUUID(), title: q.slice(0, 60), createdAt: Date.now(), messages: [], pending: null };
+        threads.push(t); active = t.id;
+      }
+      if (t.pending !== null) return;
+      t.messages.push({ role: 'user', content: q });
+      t.pending = '';
+      $('q').value = '';
+      render();
+      save(t);
+      const chapter = document.querySelector('main').innerText.slice(0, 12000);
+      const format = 'Write in Markdown. Put every identifier, type, function, method, macro, variable, field, value with units in code, and error code in inline backticks, for example `dry_mv`, `Calibration::new`, `u16`, `anyhow::ensure!`, `E0080`. Put every code sample in a fenced block tagged rust, never as plain paragraphs. Use **bold** for the key idea of a paragraph and for short lead-in labels such as **A concrete example:**, and *italics* when defining a term. Use a list only for items that are truly parallel.';
+      const intro = 'You are the author of this technical book. Answer the reader directly, in the language they write in, with one concrete example, using the chapter as context.\n\nCHAPTER:\n' + chapter + '\n\nQUESTION:\n';
+      const last = t.messages.length - 1;
+      const input = t.messages.map((m, i) => ({ role: m.role, content: (i === 0 ? intro : '') + m.content + (i === last ? '\n\nFORMAT:\n' + format : '') }));
+      try {
+        const res = await sample(input, { cache: false, onText: ({ text }) => { t.pending = text; if (t.id === active) renderThread(); } });
+        t.messages.push({ role: 'assistant', content: res.text });
+      } catch (e) {
+        t.messages.push({ role: 'assistant', content: e && e.text ? e.text : 'The book could not answer right now. Try again in a moment.' });
+      }
+      t.pending = null;
+      if (t.id === active) renderThread();
+      save(t);
+    }
+    $('ask-btn').addEventListener('click', send);
+    $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
+    $('new-thread').addEventListener('click', () => { active = null; render(); $('q').focus(); });
+    render();
+    if (db) {
+      try {
+        const snap = await db.collection('doubts').orderBy('createdAt').get();
+        snap.docs.forEach(d => { const v = d.data(); if (v) threads.push({ id: d.id, title: v.title, createdAt: v.createdAt, messages: v.messages || [], pending: null }); });
+        render();
+      } catch (e) { /* Past questions stay hidden; new ones still work. */ }
+    }
+  }
+  lightUp();
+})();
+</script>

@@ -1,0 +1,157 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<style>
+.look{margin:14px 0 40px;border:1px solid #8886;overflow:hidden}
+.look p{margin:0 0 1em}
+.look code{font-size:.88em}
+.page{padding:36px 40px}
+.sim-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sim input[type=range]{flex:1;min-width:180px}
+.sim output{font-variant-numeric:tabular-nums;font-weight:600;min-width:150px}
+.bar{position:relative;height:30px;margin:8px 0 18px}
+.bar .zone{position:absolute;top:0;bottom:0}
+.bar .mark{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px}
+.src{overflow-x:auto;padding:12px 14px;line-height:1.6;white-space:pre}
+.src div{display:flex;justify-content:space-between;gap:28px;min-width:max-content;padding:0 6px}
+.src .val{opacity:.75}
+.src .hot{font-weight:500}
+figcaption{font-size:.82em;text-align:center;margin-top:8px}
+.num{display:inline-block;width:1.35em;height:1.35em;line-height:1.35em;text-align:center;border-radius:50%;font:600 .72em/1.35em sans-serif}
+
+/* A: libro de O'Reilly */
+.a{background:#fff;color:#1b1b1f;font:400 18px/1.62 'Source Serif 4',Georgia,serif}
+.a h4{font:400 31px/1.2 'Source Serif 4',serif;color:#3c3b52;margin:0 0 18px}
+.a code{font-family:'Fira Code',monospace}
+.a .fig{color:#b0003a;text-decoration:underline}
+.a .bar{border:2.5px solid #000;border-radius:6px;background:#ffef6e;overflow:hidden}
+.a .bar .wet{background:#2ec5ee;left:0}
+.a .bar .dry{background:#c9a26b;right:0}
+.a .bar .mark{background:#000}
+.a .src{background:#f4f4f6;font:400 14.5px/1.6 'Fira Code',monospace;border-left:0}
+.a .src .hot{background:#ffef6e}
+.a .num{background:#000;color:#fff}
+.a figcaption{color:#555}
+
+/* B: manual de laboratorio */
+.b{background:#eef1f4;color:#17212b;font:400 16px/1.6 'IBM Plex Sans',sans-serif;background-image:linear-gradient(#17212b0d 1px,transparent 1px),linear-gradient(90deg,#17212b0d 1px,transparent 1px);background-size:22px 22px}
+.b h4{font:700 30px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0 0 16px;color:#0b4f8a}
+.b code{font-family:'IBM Plex Mono',monospace;color:#0b4f8a}
+.b .fig{color:#0b4f8a;font-weight:600}
+.b .bar{background:#fff;border:1.5px solid #0b4f8a}
+.b .bar .wet{background:#0b4f8a;left:0}
+.b .bar .dry{background:#9fb4c7;right:0}
+.b .bar .mark{background:#e2540f}
+.b .src{background:#10263a;color:#dbe7f2;font:400 14px/1.6 'IBM Plex Mono',monospace}
+.b .src .hot{background:#e2540f;color:#fff}
+.b .num{background:#e2540f;color:#fff}
+.b figcaption{font-family:'IBM Plex Mono',monospace;color:#44596c}
+
+/* C: margen con notas */
+.c{background:#fbfaf7;color:#22211e;font:400 19px/1.6 'Newsreader',Georgia,serif}
+.c .grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:34px}
+.c h4{font:400 34px/1.15 'Newsreader',serif;font-style:italic;margin:0 0 20px}
+.c aside{font-size:.76em;line-height:1.45;color:#5d584e;border-top:1px solid #bfb9ab;padding-top:8px}
+.c code{font-family:'Fira Code',monospace;font-size:.8em}
+.c .fig{font-style:italic}
+.c .bar{background:#e7dfb3}
+.c .bar .wet{background:#37786c;left:0}
+.c .bar .dry{background:#b08d62;right:0}
+.c .bar .mark{background:#22211e}
+.c .src{background:transparent;border-block:1px solid #bfb9ab;font:400 14px/1.6 'Fira Code',monospace}
+.c .src .hot{background:#e7dfb3}
+.c .num{background:#37786c;color:#fff}
+.c figcaption{font-style:italic;color:#5d584e;text-align:left}
+
+@media (max-width:760px){.page{padding:22px 16px}.c .grid{grid-template-columns:1fr}}
+</style>
+
+<h2>¿Cómo se ve el libro?</h2>
+<p class="subtitle">Tres aspectos para el mismo fragmento. Mové el slider en cada uno y elegí el que prefieras.</p>
+
+<div class="options">
+<div class="option" data-choice="a" onclick="toggleSelect(this)"><div class="letter">A</div><div class="content"><h3>Libro técnico clásico</h3><p>Cercano a tus capturas: serif, figuras con borde grueso y colores planos.</p></div></div>
+</div>
+<div class="look a"><div class="page">
+<h4>Capítulo 4. Calibración</h4>
+<p>Cada unidad del sensor responde distinto, de modo que ninguna fórmula sirve para todas. Una vez que tenemos los dos valores medidos, <code>percent</code> ubica cada lectura entre ellos, como se muestra en la <span class="fig">Figura 4-1</span>. Probá llevar la lectura fuera de los límites y mirá qué línea entra en juego.</p>
+<figure style="margin:0"><div class="sim"></div><figcaption>Figura 4-1. Una lectura ubicada entre los límites seco y mojado</figcaption></figure>
+</div></div>
+
+<div class="options">
+<div class="option" data-choice="b" onclick="toggleSelect(this)"><div class="letter">B</div><div class="content"><h3>Manual de laboratorio</h3><p>Sans técnica, papel cuadriculado, código oscuro: parece documentación de hardware.</p></div></div>
+</div>
+<div class="look b"><div class="page">
+<h4>Capítulo 4. Calibración</h4>
+<p>Cada unidad del sensor responde distinto, de modo que ninguna fórmula sirve para todas. Una vez que tenemos los dos valores medidos, <code>percent</code> ubica cada lectura entre ellos, como se muestra en la <span class="fig">Figura 4-1</span>. Probá llevar la lectura fuera de los límites y mirá qué línea entra en juego.</p>
+<figure style="margin:0"><div class="sim"></div><figcaption>Figura 4-1. Una lectura ubicada entre los límites seco y mojado</figcaption></figure>
+</div></div>
+
+<div class="options">
+<div class="option" data-choice="c" onclick="toggleSelect(this)"><div class="letter">C</div><div class="content"><h3>Libro con notas al margen</h3><p>Serif grande, y una columna lateral para referencias y aclaraciones.</p></div></div>
+</div>
+<div class="look c"><div class="page"><div class="grid">
+<div>
+<h4>Capítulo 4. Calibración</h4>
+<p>Cada unidad del sensor responde distinto, de modo que ninguna fórmula sirve para todas. Una vez que tenemos los dos valores medidos, <code>percent</code> ubica cada lectura entre ellos, como se muestra en la <span class="fig">Figura 4-1</span>. Probá llevar la lectura fuera de los límites y mirá qué línea entra en juego.</p>
+</div>
+<aside><span class="num">1</span> Esta operación se conoce como <em>min-max rescaling</em>. El rango queda invertido porque una tensión menor indica suelo más mojado.</aside>
+</div>
+<figure style="margin:0"><div class="sim"></div><figcaption>Figura 4-1. Una lectura ubicada entre los límites seco y mojado</figcaption></figure>
+</div></div>
+
+<script>
+(function () {
+  const DRY = 2309, WET = 780, MAX = 3100;
+  const pos = v => (v / MAX) * 100;
+  document.querySelectorAll('.sim').forEach((sim, i) => {
+    sim.innerHTML = `
+      <div class="sim-head">
+        <label for="mv${i}">Lectura</label>
+        <input id="mv${i}" type="range" min="0" max="${MAX}" value="1544">
+        <output></output>
+      </div>
+      <div class="bar">
+        <div class="zone wet" style="width:${pos(WET)}%"></div>
+        <div class="zone dry" style="width:${100 - pos(DRY)}%"></div>
+        <div class="mark"></div>
+      </div>
+      <div class="src"></div>`;
+    const input = sim.querySelector('input');
+    const out = sim.querySelector('output');
+    const mark = sim.querySelector('.mark');
+    const src = sim.querySelector('.src');
+    const render = () => {
+      const mv = Number(input.value);
+      const clamped = Math.min(Math.max(mv, WET), DRY);
+      const fromDry = DRY - clamped;
+      const span = DRY - WET;
+      const percent = Math.floor(fromDry * 100 / span);
+      const moved = clamped !== mv;
+      out.textContent = `${mv} mV → ${percent}%`;
+      mark.style.left = pos(mv) + '%';
+      const lines = [
+        ['pub fn percent(&self, mv: u16) -> u8 {', '', false],
+        ['    let clamped = mv.clamp(self.wet_mv, self.dry_mv);', `clamped = ${clamped}`, moved],
+        ['    let from_dry = u32::from(self.dry_mv - clamped);', `from_dry = ${fromDry}`, false],
+        ['    let span = u32::from(self.dry_mv - self.wet_mv);', `span = ${span}`, false],
+        ['    let percent = from_dry * 100 / span;', `percent = ${percent}`, false],
+        ['    // ...', '', false],
+        ['}', '', false],
+      ];
+      src.innerHTML = '';
+      lines.forEach(([code, value, hot]) => {
+        const row = document.createElement('div');
+        if (hot) row.className = 'hot';
+        const c = document.createElement('span');
+        c.textContent = code;
+        const v = document.createElement('span');
+        v.className = 'val';
+        v.textContent = value;
+        row.append(c, v);
+        src.append(row);
+      });
+    };
+    input.addEventListener('input', render);
+    render();
+  });
+})();
+</script>
