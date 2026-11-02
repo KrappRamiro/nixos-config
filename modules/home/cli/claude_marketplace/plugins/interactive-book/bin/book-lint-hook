@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""PreToolUse hook for the Artifact tool.
+
+Reads the event JSON on stdin. When tool_input.file_path has the path segments
+book/dist, lints that file and exits 2 with the findings on stderr to block
+publishing. Anything else (other files, bad input, unreadable file) exits 0.
+"""
+import importlib.machinery
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+LINT = Path(__file__).resolve().parent / "book-lint"
+
+
+def load_lint():
+    loader = importlib.machinery.SourceFileLoader("book_lint", str(LINT))
+    spec = importlib.util.spec_from_loader("book_lint", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod.lint
+
+
+def in_book_dist(path):
+    parts = Path(path).parts
+    return any(a == "book" and b == "dist" for a, b in zip(parts, parts[1:]))
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+        if event.get("tool_name") != "Artifact":
+            return 0
+        file_path = event["tool_input"]["file_path"]
+        if not isinstance(file_path, str) or not in_book_dist(file_path):
+            return 0
+        html = Path(file_path).read_text(encoding="utf-8")
+    except (ValueError, KeyError, TypeError, AttributeError, OSError):
+        return 0
+    findings = load_lint()(html)
+    if not findings:
+        return 0
+    print(f"Book failed lint, publishing blocked ({file_path}):", file=sys.stderr)
+    for f in findings:
+        print(f"{f.rule}: {f.context}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

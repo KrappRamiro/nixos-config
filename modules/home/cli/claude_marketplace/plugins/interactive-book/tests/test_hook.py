@@ -1,0 +1,60 @@
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parent.parent
+HOOK = PLUGIN / "bin" / "book-lint-hook"
+
+
+def run_raw(text):
+    return subprocess.run(["python3", str(HOOK)], input=text, capture_output=True, text=True)
+
+
+def run(tool_name="Artifact", **tool_input):
+    return run_raw(json.dumps({"tool_name": tool_name, "tool_input": tool_input}))
+
+
+class HookTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def page(self, rel, html):
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(html, encoding="utf-8")
+        return str(p)
+
+    def test_blocks_dirty_book(self):
+        p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
+        r = run(file_path=p)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("em-dash", r.stderr)
+
+    def test_allows_clean_book(self):
+        p = self.page("book/dist/index.html", "<p>fine</p>")
+        self.assertEqual(run(file_path=p).returncode, 0)
+
+    def test_ignores_other_artifacts(self):
+        self.assertEqual(run(file_path="/tmp/page.html").returncode, 0)
+
+    def test_ignores_lookalike_dir(self):
+        p = self.page("mybook/dist/index.html", "<p>bad \u2014 dash</p>")
+        self.assertEqual(run(file_path=p).returncode, 0)
+
+    def test_ignores_call_without_file_path(self):
+        self.assertEqual(run(action="list").returncode, 0)
+
+    def test_ignores_other_tools(self):
+        p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
+        self.assertEqual(run(tool_name="Write", file_path=p).returncode, 0)
+
+    def test_ignores_malformed_stdin(self):
+        self.assertEqual(run_raw("not json").returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
