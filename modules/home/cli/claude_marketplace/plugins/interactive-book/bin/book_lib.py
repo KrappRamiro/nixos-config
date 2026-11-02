@@ -33,8 +33,11 @@ def read_book_meta(path):
 
 
 def chapter_files(book_dir):
+    chapters_dir = Path(book_dir) / "chapters"
+    if not chapters_dir.is_dir():
+        return []
     found = []
-    for p in Path(book_dir).iterdir():
+    for p in chapters_dir.iterdir():
         m = CHAPTER_RE.match(p.name)
         if m and p.is_file():
             found.append((int(m.group(1)), p.name, p))

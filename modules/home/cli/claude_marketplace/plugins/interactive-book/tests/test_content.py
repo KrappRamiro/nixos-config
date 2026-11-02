@@ -113,6 +113,18 @@ class ContentTests(unittest.TestCase):
         self.assertIn("read", text)
         self.assertIn("url", text)
 
+    def test_page_puts_chapters_in_their_directory(self):
+        self.assertIn("chapters/", read(PLUGIN / "skills" / "book-page" / "SKILL.md"))
+
+    def test_interactives_name_every_highlighted_language(self):
+        text = read(PLUGIN / "skills" / "book-interactives" / "SKILL.md")
+        for lang in ("bash", "c", "cpp", "go", "json", "nix", "python", "toml",
+                     "typescript", "yaml", "sql"):
+            self.assertIn(f"`{lang}`", text)
+
+    def test_interactives_offer_native_mermaid(self):
+        self.assertIn('<pre class="mermaid">', read(PLUGIN / "skills" / "book-interactives" / "SKILL.md"))
+
     def test_exercise_example_passes_lint(self):
         lint = load_lint()
         blocks = html_blocks(PLUGIN / "skills" / "book-exercises" / "SKILL.md")

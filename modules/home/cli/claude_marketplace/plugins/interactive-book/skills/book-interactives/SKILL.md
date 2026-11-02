@@ -13,7 +13,8 @@ An interactive piece is a simulation that reproduces the real logic. It earns it
 | `Book.stepper` | Order matters: execution, state changing across lines, a sequence of events. |
 | `Book.tabs` | Two versions of the same thing deserve comparison, such as before and after code. |
 | Simulator (inline script) | The reader should feed in their own input, or the logic has branches a slider can't show. |
-| Inline SVG | The idea is a structure: parts and connections. |
+| Mermaid | The idea is a flow or a structure of boxes and arrows. This is the default for diagrams. |
+| Inline SVG | The figure needs a custom drawing that Mermaid can't express. |
 
 ## Rules for every component
 
@@ -21,7 +22,7 @@ An interactive piece is a simulation that reproduces the real logic. It earns it
 - Put the `<script>` after the element it uses. `Book` loads before the chapters, so chapter scripts can call it directly.
 - The real logic in a simulation must match the code in the chapter. Copy the computation from the verified code and keep the same names.
 - Write every label in the book's language. The buttons `Previous` and `Next` are fixed in English by the component.
-- Code in `rows` is highlighted with `lang`, which defaults to `rust`. The page loads Prism grammars for `rust`, `markup`, `css`, `clike`, and `javascript`. Any other language renders as plain escaped text, and the shell needs that Prism component added first.
+- Code in `rows` is highlighted with `lang`, which defaults to `rust`. The page loads Prism grammars for `rust`, `bash`, `c`, `cpp`, `go`, `json`, `nix`, `python`, `toml`, `typescript`, `yaml`, `sql`, `markup`, `css`, `clike`, and `javascript`. Any other language falls back to plain escaped text, so a book in another language needs its Prism component added to the shell at the same pinned version.
 - A piece that needs a capability gets it through `await Book.use(name)`, which resolves to `null` when the capability is missing. The chapter must still read correctly in that case.
 
 A row in `rows` is `[code, liveValue, hot]`. `code` is a line of source, `liveValue` is the text shown on the right (`undefined` for none), and a true `hot` marks the row with the orange highlight.
@@ -142,7 +143,19 @@ A simulator is an inline script in the chapter, built from the shell's classes: 
 
 ## Diagrams
 
-The page does not load Mermaid, so draw diagrams as inline SVG inside a `<figure>`. Use the theme tokens for color so that the diagram works in light and dark, and the shell styles `text` inside it.
+Use native Mermaid for flowcharts and similar diagrams. Artifacts render `<pre class="mermaid">` with no library, so never add a Mermaid script. `book-lint` does not require a language class here, because the block holds no `<code>`.
+
+```html
+<figure>
+  <pre class="mermaid">
+flowchart LR
+  sensor --> ADC --> firmware
+  </pre>
+  <figcaption>Figure 4-5. The path of one reading</figcaption>
+</figure>
+```
+
+Keep inline SVG for custom figures. Use the theme tokens for color so that the drawing works in light and dark, and the shell styles `text` inside it.
 
 ```html
 <figure>
@@ -157,7 +170,7 @@ The page does not load Mermaid, so draw diagrams as inline SVG inside a `<figure
     <text x="210" y="50" text-anchor="middle">ADC</text>
     <text x="355" y="50" text-anchor="middle">firmware</text>
   </svg>
-  <figcaption>Figure 4-5. The path of one reading</figcaption>
+  <figcaption>Figure 4-6. The path of one reading, drawn by hand</figcaption>
 </figure>
 ```
 

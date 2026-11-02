@@ -19,6 +19,14 @@ SCRIPTS = (
 )
 
 
+PRISM_LANGUAGES = ("rust", "bash", "c", "cpp", "go", "json", "nix", "python",
+                   "toml", "typescript", "yaml", "sql")
+
+
+def prism_component(lang):
+    return CDN + f"prism/1.29.0/components/prism-{lang}.min.js"
+
+
 class ShellTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -31,6 +39,20 @@ class ShellTests(unittest.TestCase):
     def test_pinned_scripts_present(self):
         for url in SCRIPTS:
             self.assertIn(url, self.shell)
+
+    def test_prism_components_present(self):
+        for lang in PRISM_LANGUAGES:
+            self.assertIn(prism_component(lang), self.shell)
+
+    def test_prism_components_load_after_their_dependencies(self):
+        order = (SCRIPTS[0], prism_component("c"), prism_component("cpp"))
+        positions = [self.shell.index(s) for s in order]
+        self.assertEqual(positions, sorted(positions))
+        self.assertLess(self.shell.index(SCRIPTS[0]), self.shell.index(prism_component("typescript")))
+        self.assertLess(self.shell.index(prism_component("sql")), self.shell.index("{{COMPONENTS}}"))
+
+    def test_shell_loads_no_mermaid_script(self):
+        self.assertNotRegex(self.shell, r'<script[^>]*mermaid')
 
     def test_viewport_fit_sides_present(self):
         self.assertIn("viewport-fit-sides", self.shell)

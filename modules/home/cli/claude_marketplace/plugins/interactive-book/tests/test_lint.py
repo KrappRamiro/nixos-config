@@ -93,7 +93,8 @@ class BuiltPageTests(unittest.TestCase):
             book.mkdir()
             (book / "BOOK.md").write_text(
                 "---\ntitle: Sample\nlanguage: en\ntype: guide\nurl: https://example.com/b\n---\n\nBody\n")
-            (book / "01-intro.html").write_text(
+            (book / "chapters").mkdir()
+            (book / "chapters" / "01-intro.html").write_text(
                 '<h1>Intro</h1><h2>Why</h2><p>Plain text.</p>'
                 '<pre><code class="language-rust">fn main() {}</code></pre>')
             r = subprocess.run([sys.executable, str(BUILD), str(book)],

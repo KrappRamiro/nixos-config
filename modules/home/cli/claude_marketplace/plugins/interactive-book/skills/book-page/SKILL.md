@@ -11,13 +11,13 @@ A book is one published HTML page assembled from chapter files. Every session co
 
 ```text
 book/
-  BOOK.md          # the entry point for future sessions
-  01-slug.html     # one file per chapter, beside BOOK.md
-  02-slug.html
-  dist/book.html   # generated, published, never edited by hand
+  BOOK.md                 # the entry point for future sessions
+  chapters/01-slug.html   # one file per chapter
+  chapters/02-slug.html
+  dist/book.html          # generated, published, never edited by hand
 ```
 
-`book-build` reads chapters from the same directory as `BOOK.md`, taking files named `NN-slug.html` in numeric order. A `code` book keeps `book/` in its project. A `concept` book keeps `book/` in a dedicated directory.
+`book-build` reads chapters from `chapters/`, taking files named `NN-slug.html` in numeric order, and ignores chapter files anywhere else. A `code` book keeps `book/` in its project. A `concept` book keeps `book/` in a dedicated directory.
 
 ## BOOK.md
 
@@ -91,7 +91,7 @@ Use the look that the shell provides. All books share it, in light and dark, so 
 From the directory that holds `book/`:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-lint" book/02-calibration.html
+python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-lint" book/chapters/02-calibration.html
 python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-build" book
 python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-lint" book/dist/book.html
 ```

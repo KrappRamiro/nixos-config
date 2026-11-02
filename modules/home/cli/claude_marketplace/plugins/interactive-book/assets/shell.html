@@ -45,6 +45,7 @@ figure svg text { fill: var(--ink); font: 500 13px var(--mono) }
 pre { margin: 18px 0; padding: 14px 16px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg); font: 400 14px/1.6 var(--mono) }
 figure pre { margin: 12px 0 0 }
 pre code { color: inherit; font-size: inherit }
+pre.mermaid { padding: 0; background: transparent; color: var(--ink) }
 .token.keyword, .token.boolean { color: var(--tok-kw) } .token.function, .token.macro, .token.attribute { color: var(--tok-fn) }
 .token.string, .token.char { color: var(--tok-str) } .token.number { color: var(--tok-num) } .token.comment { color: var(--tok-com); font-style: italic }
 .token.class-name, .token.builtin { color: var(--tok-type) } .token.operator, .token.punctuation { color: var(--code-fg) }
@@ -98,7 +99,19 @@ p:hover > .c-btn, .c-btn:focus-visible { opacity: 1 }
 <script>document.documentElement.lang = '{{LANG}}';</script>
 <script>window.Prism = { manual: true };</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<!-- cpp needs c. c, go, and typescript build on clike and javascript in prism.min.js. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-nix.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-toml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 {{COMPONENTS}}

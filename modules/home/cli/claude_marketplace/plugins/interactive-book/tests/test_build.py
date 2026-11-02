@@ -20,8 +20,10 @@ def make_book(root, md=BOOK_MD, chapters=()):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     (root / "BOOK.md").write_text(md)
+    if chapters:
+        (root / "chapters").mkdir()
     for name, h1 in chapters:
-        (root / name).write_text(f"<h1>{h1}</h1><p>text</p>")
+        (root / "chapters" / name).write_text(f"<h1>{h1}</h1><p>text</p>")
     return root
 
 
@@ -42,6 +44,11 @@ class BuildTests(unittest.TestCase):
             [p.name for p in chapter_files(book)],
             ["02-a.html", "09-b.html", "10-c.html"],
         )
+
+    def test_chapters_outside_chapters_dir_are_ignored(self):
+        book = make_book(self.tmp / "b", chapters=[("01-a.html", "A")])
+        (book / "02-stray.html").write_text("<h1>Stray</h1>")
+        self.assertEqual([p.name for p in chapter_files(book)], ["01-a.html"])
 
     def test_chapter_gets_anchor_and_toc_entry(self):
         book = make_book(self.tmp / "b", chapters=[("04-x.html", "Fourth")])
