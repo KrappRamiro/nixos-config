@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab manual. Fixed index on the left, measured text column, figures as bench cards. */
+:root {
+  --paper: #eef1f4; --grid: #17212b0d; --ink: #17212b; --muted: #44596c; --blue: #0b4f8a; --orange: #c9460a;
+  --panel: #ffffff; --line: #0b4f8a; --zone: #9fb4c7; --code-bg: #10263a; --code-fg: #dbe7f2; --code-hot: #e2540f;
+  --tok-kw: #7fc4ff; --tok-fn: #ffd27a; --tok-str: #a8e6a1; --tok-num: #ffab76; --tok-com: #8aa2b8; --tok-type: #8be4d6;
+  --ok: #17693c; --bad: #b3261e;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f1a24; --grid: #dbe7f20a; --ink: #dbe4ec; --muted: #9db1c3; --blue: #7fc4ff; --orange: #ff9a5c;
+  --panel: #17283a; --line: #7fc4ff; --zone: #3c5469; --code-bg: #0a1621; --ok: #6fd69b; --bad: #ff8f86; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0f1a24; --grid: #dbe7f20a; --ink: #dbe4ec; --muted: #9db1c3; --blue: #7fc4ff; --orange: #ff9a5c;
+  --panel: #17283a; --line: #7fc4ff; --zone: #3c5469; --code-bg: #0a1621; --ok: #6fd69b; --bad: #ff8f86; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0 }
+body { background-color: var(--paper); color: var(--ink); font: 400 17px/1.65 var(--body);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 56px; justify-content: center; padding-block: 44px 80px }
+nav.toc { position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; font-size: 14px }
+.book-name { font: 700 24px/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; color: var(--blue); margin-bottom: 18px }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px }
+nav.toc a { color: var(--blue); font-weight: 600; text-decoration: none }
+nav.toc a:hover { text-decoration: underline }
+main { min-width: 0 }
+h1 { font: 700 46px/1.05 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--blue); margin: 0 0 22px; text-wrap: balance }
+h2 { font: 700 29px/1.15 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--blue); margin: 42px 0 12px; text-wrap: balance }
+h3 { font: 600 17px/1.3 var(--body); margin: 26px 0 6px }
+p { margin: 0 0 1em; position: relative }
+blockquote { margin: 0 0 26px; padding-left: 16px; border-left: 3px solid var(--orange) }
+blockquote p { margin: 0; font-style: italic }
+blockquote footer { color: var(--muted); font-size: 14px }
+code { font-family: var(--mono); font-size: .9em; color: var(--blue) }
+.figref { color: var(--blue); font-weight: 600 }
+figure { margin: 26px 0; padding: 16px; background: var(--panel); border: 1.5px solid var(--line) }
+figcaption { font: 400 13px/1.4 var(--mono); color: var(--muted); margin-top: 12px }
+figure svg { display: block; width: 100%; height: auto }
+figure svg text { fill: var(--ink); font: 500 13px var(--mono) }
+pre { margin: 18px 0; padding: 14px 16px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg); font: 400 14px/1.6 var(--mono) }
+figure pre { margin: 12px 0 0 }
+pre code { color: inherit; font-size: inherit }
+.token.keyword, .token.boolean { color: var(--tok-kw) } .token.function, .token.macro, .token.attribute { color: var(--tok-fn) }
+.token.string, .token.char { color: var(--tok-str) } .token.number { color: var(--tok-num) } .token.comment { color: var(--tok-com); font-style: italic }
+.token.class-name, .token.builtin { color: var(--tok-type) } .token.operator, .token.punctuation { color: var(--code-fg) }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center }
+.controls label { font: 500 13px/1 var(--mono); color: var(--muted) }
+.controls input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--orange) }
+.controls input[type=number] { width: 104px; padding: 6px 8px; font: 500 15px var(--mono); color: var(--ink); background: var(--paper); border: 1.5px solid var(--line) }
+output { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; color: var(--orange) }
+.bar { position: relative; height: 30px; margin: 16px 0 4px; background: var(--paper); border: 1.5px solid var(--line) }
+.bar i { position: absolute; top: 0; bottom: 0; display: block; font: 500 11px/28px var(--mono); padding-inline: 6px; color: #fff; white-space: nowrap; overflow: hidden }
+.bar .wet { left: 0; background: var(--blue); color: var(--paper) } .bar .dry { right: 0; background: var(--zone); color: var(--ink); text-align: right }
+.bar b { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--orange) }
+.live div { display: flex; justify-content: space-between; gap: 28px; min-width: max-content; padding-inline: 6px }
+.live div span:last-child { color: var(--tok-com) } .live .hot { background: var(--code-hot) } .live .hot span:last-child { color: #fff }
+.status { margin-top: 12px; padding: 10px 14px; font: 400 14px/1.5 var(--mono); border: 1.5px solid currentColor; overflow-x: auto; white-space: pre }
+.status.ok { color: var(--ok) } .status.bad { color: var(--bad) }
+.proof { display: inline-block; margin: 0 0 18px; padding: 3px 9px; font: 500 12px/1.4 var(--mono); color: var(--orange); border: 1px solid var(--orange) }
+dl { margin: 0 0 1em } dt { font-weight: 600; margin-top: 14px } dd { margin: 2px 0 0 22px }
+.exercise { margin: 30px 0; padding: 18px 20px; background: var(--panel); border: 1.5px solid var(--line); border-top-width: 6px }
+.exercise h2 { margin-top: 0 }
+details { margin-top: 14px } summary { cursor: pointer; font-weight: 600; color: var(--orange) }
+.ask { margin-top: 40px; padding-top: 16px; border-top: 1.5px solid var(--line) }
+.ask textarea { width: 100%; min-height: 72px; padding: 9px; font: 400 15px/1.5 var(--body); color: var(--ink); background: var(--panel); border: 1.5px solid var(--line) }
+button { font: 600 14px var(--body); padding: 8px 14px; background: var(--blue); color: var(--paper); border: 0; cursor: pointer }
+.ask-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px }
+.ask-head button { background: transparent; color: var(--blue); border: 1.5px solid var(--line); padding: 5px 10px }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px }
+.tabs:empty { display: none }
+.tabs button { flex: 0 0 auto; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--panel); color: var(--ink); border: 1.5px solid var(--zone); font-weight: 400 }
+.tabs button[aria-selected="true"] { border-color: var(--orange); box-shadow: inset 0 -3px 0 var(--orange); font-weight: 600 }
+.thread { display: grid; gap: 12px; margin-bottom: 12px }
+.msg-user { justify-self: end; max-width: 85%; padding: 8px 12px; background: var(--panel); border: 1.5px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere }
+button:disabled { opacity: .55; cursor: default }
+.ask-out { min-width: 0 }
+.ask-out > :first-child { margin-top: 0 } .ask-out h1, .ask-out h2, .ask-out h3, .ask-out h4 { font: 600 17px/1.3 var(--body); color: var(--ink); text-transform: none; letter-spacing: 0; margin: 22px 0 6px }
+.ask-out ul, .ask-out ol { margin: 0 0 1em; padding-left: 22px } .ask-out li { margin-bottom: 4px } .ask-out a { color: var(--blue) }
+.ask-out table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0 0 1em } .ask-out th, .ask-out td { padding: 5px 10px; border: 1px solid var(--zone); text-align: left }
+.toc-list:empty::before { content: "No chapters yet."; color: var(--muted) }
+.cover { padding-bottom: 22px }
+.cover-title { font-size: 64px; margin: 0 }
+.chapter { scroll-margin-top: 24px; padding-top: 44px; margin-top: 44px; border-top: 1.5px solid var(--line) }
+.chapter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px }
+.ask-here { background: transparent; color: var(--blue); border: 1.5px solid var(--line) }
+.step-note { margin-top: 12px; font: 400 14px/1.5 var(--mono); color: var(--muted) }
+.c-btn { position: absolute; left: -32px; top: 2px; width: 24px; height: 24px; padding: 0; background: transparent; color: var(--orange); font: 500 15px/24px var(--mono); opacity: 0 }
+p:hover > .c-btn, .c-btn:focus-visible { opacity: 1 }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 22px 56px } nav.toc { position: static } h1 { font-size: 36px } .cover-title { font-size: 44px } .c-btn { display: none } }
+</style>
+<!-- These load before the chapters so a chapter's inline script can call Book.* directly. -->
+<script>window.Prism = { manual: true };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+{{COMPONENTS}}
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="book-name">{{TITLE}}</div>
+  <div class="toc-list">{{TOC}}</div>
+</nav>
+
+<main>
+<header class="cover"><h1 class="cover-title">{{TITLE}}</h1></header>
+{{CHAPTERS}}
+
+<section class="ask" id="ask" hidden>
+  <div class="ask-head"><strong>Ask the book</strong><button id="new-thread" type="button">New question</button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Your questions"></div>
+  <div class="thread" id="thread" aria-live="polite"></div>
+  <label for="q" id="q-label" hidden>Your message</label>
+  <textarea id="q" placeholder="What would you like to know about this chapter?"></textarea>
+  <button id="ask-btn" type="button">Ask</button>
+</section>
+</main>
+</div>
+</body>
+</html>
