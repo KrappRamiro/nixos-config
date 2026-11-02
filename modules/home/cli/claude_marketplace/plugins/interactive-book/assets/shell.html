@@ -1,10 +1,5 @@
-<!doctype html>
-<html lang="{{LANG}}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="claude:viewport-fit-sides" content="cover">
 <title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: lab manual. Fixed index on the left, measured text column, figures as bench cards. */
@@ -24,7 +19,6 @@
   --paper: #0f1a24; --grid: #dbe7f20a; --ink: #dbe4ec; --muted: #9db1c3; --blue: #7fc4ff; --orange: #ff9a5c;
   --panel: #17283a; --line: #7fc4ff; --zone: #3c5469; --code-bg: #0a1621; --ok: #6fd69b; --bad: #ff8f86; color-scheme: dark }
 * { box-sizing: border-box }
-html, body { margin: 0 }
 body { background-color: var(--paper); color: var(--ink); font: 400 17px/1.65 var(--body);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 22px 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 }
@@ -101,14 +95,13 @@ p:hover > .c-btn, .c-btn:focus-visible { opacity: 1 }
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 22px 56px } nav.toc { position: static } h1 { font-size: 36px } .cover-title { font-size: 44px } .c-btn { display: none } }
 </style>
 <!-- These load before the chapters so a chapter's inline script can call Book.* directly. -->
+<script>document.documentElement.lang = '{{LANG}}';</script>
 <script>window.Prism = { manual: true };</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 {{COMPONENTS}}
-</head>
-<body>
 <div class="layout">
 <nav class="toc" aria-label="Contents">
   <div class="book-name">{{TITLE}}</div>
@@ -129,5 +122,3 @@ p:hover > .c-btn, .c-btn:focus-visible { opacity: 1 }
 </section>
 </main>
 </div>
-</body>
-</html>

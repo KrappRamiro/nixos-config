@@ -53,6 +53,14 @@ class ShellTests(unittest.TestCase):
             self.assertIn(f'id="{element_id}"', self.shell)
         self.assertRegex(self.shell, r'<section class="ask" id="ask" hidden>')
 
+    def test_follows_the_artifact_page_contract(self):
+        self.assertTrue(self.shell.startswith("<title>{{TITLE}}</title>"))
+        self.assertIsNone(re.search(r"<!doctype|</?(html|head|body)\b", self.shell, re.I))
+        self.assertLess(self.shell.index("</style>"), self.shell.index("<script"))
+
+    def test_language_is_set_by_inline_script(self):
+        self.assertIn("document.documentElement.lang = '{{LANG}}'", self.shell)
+
     def test_no_book_specific_content(self):
         sources = [self.shell] + [p.read_text(encoding="utf-8") for p in COMPONENTS.glob("*.js")]
         for text in sources:
@@ -63,7 +71,7 @@ class ShellTests(unittest.TestCase):
             book = Path(tmp)
             (book / "BOOK.md").write_text("---\ntitle: A & B\nlanguage: es\ntype: code\nurl: u\n---\n")
             page = build(book)
-        self.assertIn('<html lang="es">', page)
+        self.assertIn("document.documentElement.lang = 'es'", page)
         self.assertIn('<h1 class="cover-title">A &amp; B</h1>', page)
         self.assertNotRegex(page, r"\{\{[A-Z]+\}\}")
 
