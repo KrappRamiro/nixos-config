@@ -26,6 +26,8 @@ NixOS flake config for two NixOS hosts, `desktop` and `thinkpad`, plus a Home-Ma
 
 **Flake inputs:** `nixpkgs` (tracking `nixos-unstable`), `home-manager`, a local `krappvim` flake, `nur`, and `claude-plugins-official` (used as a marketplace source for Claude Code).
 
+The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude_marketplace/plugins/interactive-book/tests`.
+
 ### Module hierarchy
 
 ```
