@@ -19,6 +19,7 @@ An interactive piece is a simulation that reproduces the real logic. It earns it
 ## Rules for every component
 
 - All chapters share one page, so give each element a unique `id`, such as `fig-4-1` for Figure 4-1, and wrap each inline script in a block (`{ ... }`) so that its `const` names can't collide with another chapter's.
+- Every figure needs the id `fig-N-M`, because prose links to it as `#fig-N-M`. When no element inside the figure already holds that id, put it on the `<figure>`.
 - Put the `<script>` after the element it uses. `Book` loads before the chapters, so chapter scripts can call it directly.
 - The real logic in a simulation must match the code in the chapter. Copy the computation from the verified code and keep the same names.
 - Write every label in the book's language. The buttons `Previous` and `Next` are fixed in English by the component.
@@ -114,7 +115,7 @@ Book.tabs(document.getElementById('fig-4-3'));
 A simulator is an inline script in the chapter, built from the shell's classes: `.controls` for the row of inputs, `input[type=number]`, `.live` for code rows, and `.status` with `ok` or `bad` for a verdict. `Book.highlight(code, lang)` returns highlighted HTML when a script writes its own code.
 
 ```html
-<figure>
+<figure id="fig-4-4">
   <div class="controls">
     <label for="sim-4-4">dry limit</label>
     <input id="sim-4-4" type="number" value="780">
@@ -146,7 +147,7 @@ A simulator is an inline script in the chapter, built from the shell's classes: 
 Use native Mermaid for flowcharts and similar diagrams. Artifacts render `<pre class="mermaid">` with no library, so never add a Mermaid script. `book-lint` does not require a language class here, because the block holds no `<code>`.
 
 ```html
-<figure>
+<figure id="fig-4-5">
   <pre class="mermaid">
 flowchart LR
   sensor --> ADC --> firmware
@@ -158,7 +159,7 @@ flowchart LR
 Keep inline SVG for custom figures. Use the theme tokens for color so that the drawing works in light and dark, and the shell styles `text` inside it.
 
 ```html
-<figure>
+<figure id="fig-4-6">
   <svg viewBox="0 0 420 90" role="img" aria-label="A sensor feeds the ADC, which feeds the firmware">
     <g fill="none" stroke="var(--line)" stroke-width="2">
       <rect x="10" y="20" width="110" height="50"/>
@@ -176,4 +177,4 @@ Keep inline SVG for custom figures. Use the theme tokens for color so that the d
 
 ## Check it in a browser
 
-The tests cover the components, and a chapter's inline script is covered by nothing else. Open `book/dist/book.html` in a browser, or read the live artifact, and move every control once before calling a chapter done.
+The tests cover the components, and a chapter's inline script is covered by nothing else. If the session has a browser tool, open `book/dist/book.html` with it and move every control once before calling a chapter done. Otherwise, tell the user that the inline scripts were not exercised.

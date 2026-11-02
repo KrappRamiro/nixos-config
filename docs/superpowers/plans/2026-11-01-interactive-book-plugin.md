@@ -126,7 +126,7 @@ Expected: all pass.
 
 - [ ] **Step 1: Write the failing tests**
 
-`test_shell.py`: the shell contains all five placeholders, the three pinned script URLs, `viewport-fit-sides`, both dark token blocks, and no `—`.
+`test_shell.py`: the shell contains all five placeholders, the three pinned script URLs, `viewport-fit-sides`, both dark token blocks, and no em dash.
 
 `components.test.mjs`, run with `node --test`, loads each component against a small DOM stub:
 
@@ -172,7 +172,7 @@ Build a two-chapter fixture and publish it with the Artifact tool. Ask the user 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-def test_em_dash_blocks(self): self.assertRule("<p>a — b</p>", "em-dash")
+def test_em_dash_blocks(self): self.assertRule("<p>a \u2014 b</p>", "em-dash")
 def test_banned_contrast_english(self): self.assertRule("<p>It's not a bug, it's a feature.</p>", "banned-phrase")
 def test_banned_contrast_spanish(self): self.assertRule("<p>No es un bug, es una feature.</p>", "banned-phrase")
 def test_code_without_language_blocks(self): self.assertRule("<pre><code>x</code></pre>", "code-language")
@@ -252,7 +252,7 @@ Expected: all tests pass, and `git ls-files -s PLUGIN/bin` shows mode 100755 for
 
 - [ ] **Step 1: Write the failing tests**
 
-`test_content.py` checks that every skill and agent has `name` and `description` frontmatter, no file contains `—`, and `passages.md` contains the chosen Chapter 8 passage and the approved calibration sample. `book-voice` must state that counts are never a target.
+`test_content.py` checks that every skill and agent has `name` and `description` frontmatter, no file contains an em dash, and `passages.md` contains the chosen Chapter 8 passage and the approved calibration sample. `book-voice` must state that counts are never a target.
 
 - [ ] **Step 2: Run tests to verify they fail**
 

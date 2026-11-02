@@ -16,6 +16,19 @@ Book.ready(async function () {
     Book.chapterBar(section).append(b);
   });
 
+  // A quarter of the byte limit, in UTF-16 units. Each unit takes at most three
+  // UTF-8 bytes, so the chapter always leaves room for the thread.
+  async function chapterCap() {
+    const limits = sample.limits ? await sample.limits().catch(() => null) : null;
+    return Math.floor(((limits && limits.maxPromptBytes) || 262144) / 4);
+  }
+  // textContent, unlike innerText, includes exercises collapsed in <details>.
+  async function chapterText() {
+    const clone = context.cloneNode(true);
+    clone.querySelectorAll('script,style,.c-btn,.chapter-bar').forEach(el => el.remove());
+    return clone.textContent.trim().slice(0, await chapterCap());
+  }
+
   const db = await Book.use('db');
   const threads = [];
   let active = null;
@@ -66,7 +79,7 @@ Book.ready(async function () {
     $('q').value = '';
     render();
     save(t);
-    const chapter = context.innerText.slice(0, 12000);
+    const chapter = await chapterText();
     const format = 'Write in Markdown. Put every identifier, type, function, method, macro, variable, field, value with units in code, and error code in inline backticks, for example `max_retries`, `String::from`, `u16`, `println!`, `E0080`. Put every code sample in a fenced block tagged with its language, never as plain paragraphs. Use **bold** for the key idea of a paragraph and for short lead-in labels such as **A concrete example:**, and *italics* when defining a term. Use a list only for items that are truly parallel.';
     const intro = 'You are the author of this technical book. Answer the reader directly, in the language they write in, with one concrete example, using the chapter as context.\n\nCHAPTER:\n' + chapter + '\n\nQUESTION:\n';
     const last = t.messages.length - 1;

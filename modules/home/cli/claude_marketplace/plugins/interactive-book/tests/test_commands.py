@@ -1,5 +1,8 @@
 """Checks on the three slash commands: each must carry the steps that keep a book honest."""
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -31,10 +34,9 @@ class Common(unittest.TestCase):
         for name in COMMANDS:
             self.assertRegex(flat(read(name)), r"[Cc]aveman mode (never )?(doesn't |does not )?apply\w* to (the )?book text|[Cc]aveman mode never applies to book text", name)
 
-    def test_no_em_dash_and_no_forbidden_string(self):
+    def test_no_em_dash(self):
         for name in COMMANDS:
-            text = read(name)
-            self.assertNotIn(EM_DASH, text, name)
+            self.assertNotIn(EM_DASH, read(name), name)
 
     def test_point_at_skills_not_repeat_them(self):
         for name in COMMANDS:
@@ -81,6 +83,10 @@ class BookNew(unittest.TestCase):
         self.assertLess(self.t.index("dispatch `book-reviewer`"), self.t.index("bin/book-build"))
         self.assertRegex(self.t, r"mark chapter 1 `published`")
 
+    def test_loads_voice_and_reads_book_chapter_before_following_it(self):
+        self.assertRegex(self.t, r"Load the `book-page` and `book-voice` skills first")
+        self.assertIn("Read `${CLAUDE_PLUGIN_ROOT}/commands/book-chapter.md`, then follow its steps 3 and 5", self.t)
+
     def test_claude_md_line_mentions_hechos(self):
         self.assertIn("CLAUDE.md", self.t)
         self.assertIn("Hechos", self.t)
@@ -94,7 +100,9 @@ class BookChapter(unittest.TestCase):
     def test_worktree_never_reader_tree(self):
         self.assertIn("git worktree", self.t)
         self.assertRegex(self.t, r"(?i)never.{0,40}reader's (working )?tree")
-        self.assertIn("git diff --quiet HEAD || git diff HEAD --binary | git -C", self.t)
+        self.assertIn("set -e; set -o pipefail", self.t)
+        self.assertIn('git diff --quiet --no-relative HEAD || git diff HEAD --binary --no-ext-diff --no-relative --src-prefix=a/ --dst-prefix=b/ | git -C "$WT" apply', self.t)
+        self.assertIn('rm -rf "$(dirname "$WT")"', self.t)
         self.assertIn('git -C "$(git rev-parse --show-toplevel)" ls-files --others --exclude-standard -z | tar -C "$(git rev-parse --show-toplevel)" --null -T - -c | tar -x -C "$WT"', self.t)
         self.assertNotIn("xargs", self.t)
         self.assertNotIn("git diff | git -C", self.t)
@@ -102,6 +110,54 @@ class BookChapter(unittest.TestCase):
         self.assertRegex(self.t, r"(?i)one call")
         self.assertRegex(self.t, r"(?i)not persist")
         self.assertRegex(self.t, r"(?i)git worktree remove")
+
+    def recipe(self):
+        return re.search(r"```bash\n(set -e.*?)```", read("book-chapter"), re.S).group(1)
+
+    def worktree_from(self, repo, cwd):
+        r = subprocess.run(["bash", "-c", self.recipe()], cwd=cwd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        wt = Path(r.stdout.strip().splitlines()[-1])
+        self.addCleanup(shutil.rmtree, wt.parent, ignore_errors=True)
+        return wt
+
+    def scratch_repo(self, tmp):
+        repo = Path(tmp) / "repo"
+        (repo / "sub").mkdir(parents=True)
+        git = lambda *a: subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *a],
+            cwd=repo, check=True, capture_output=True)
+        git("init", "-q")
+        (repo / "root.txt").write_text("old\n")
+        (repo / "sub" / "inner.txt").write_text("old\n")
+        git("add", ".")
+        git("commit", "-qm", "base")
+        git("config", "diff.noprefix", "true")
+        git("config", "diff.relative", "true")
+        return repo
+
+    def test_recipe_copies_all_reader_work_under_hostile_diff_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.scratch_repo(tmp)
+            (repo / "root.txt").write_text("new\n")
+            (repo / "sub" / "inner.txt").write_text("new\n")
+            (repo / "sub" / "untracked.txt").write_text("new\n")
+            wt = self.worktree_from(repo, repo / "sub")
+            for name in ("root.txt", "sub/inner.txt", "sub/untracked.txt"):
+                self.assertEqual((wt / name).read_text(), "new\n", name)
+
+    def test_recipe_handles_a_clean_tree_under_hostile_diff_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.scratch_repo(tmp)
+            wt = self.worktree_from(repo, repo / "sub")
+            self.assertEqual((wt / "root.txt").read_text(), "old\n")
+
+    def test_recipe_sees_changes_outside_the_current_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.scratch_repo(tmp)
+            (repo / "root.txt").write_text("new\n")
+            wt = self.worktree_from(repo, repo / "sub")
+            self.assertEqual((wt / "root.txt").read_text(), "new\n")
 
     def test_reviewer_dispatch_gets_four_paths(self):
         self.assertIn("book-reviewer", self.t)
@@ -134,6 +190,13 @@ class BookChapter(unittest.TestCase):
 class BookSync(unittest.TestCase):
     def setUp(self):
         self.t = flat(read("book-sync"))
+
+    def test_reads_book_chapter_where_it_relies_on_it(self):
+        self.assertEqual(self.t.count("${CLAUDE_PLUGIN_ROOT}/commands/book-chapter.md"), 2)
+        self.assertNotIn("as `/book-chapter` does", self.t)
+
+    def test_corrected_chapters_update_book_md(self):
+        self.assertRegex(self.t, r'For each corrected chapter, update "Facts already taught".{0,80}status')
 
     def test_reads_all_three_sources(self):
         self.assertIn("ArtifactComments", self.t)

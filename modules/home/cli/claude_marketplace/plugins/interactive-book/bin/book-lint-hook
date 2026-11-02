@@ -4,6 +4,7 @@
 Reads the event JSON on stdin. When tool_input.file_path has the path segments
 book/dist, lints that file and exits 2 with the findings on stderr to block
 publishing. Anything else (other files, bad input, unreadable file) exits 0.
+An unexpected crash in lint exits 2, so a broken linter can't wave a book through.
 """
 import importlib.machinery
 import importlib.util
@@ -53,7 +54,11 @@ def main():
                 return 0
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         return 0
-    findings = load_lint()(html)
+    try:
+        findings = load_lint()(html)
+    except Exception as e:
+        print(f"book-lint crashed, publishing blocked ({file_path}): {e!r}", file=sys.stderr)
+        return 2
     if not findings:
         return 0
     print(f"Book failed lint, publishing blocked ({file_path}):", file=sys.stderr)

@@ -5,7 +5,7 @@ argument-hint: <topic>
 
 # /book-new
 
-Start a book on `$ARGUMENTS`. Load the `book-page` skill first, because it defines the files, `BOOK.md`, and the publish steps this command follows. Caveman mode never applies to book text.
+Start a book on `$ARGUMENTS`. Load the `book-page` and `book-voice` skills first, because `book-page` defines the files, `BOOK.md`, and the publish steps this command follows, and `book-voice` governs the introduction it writes. Caveman mode never applies to book text.
 
 ## 1. Ask before writing
 
@@ -33,7 +33,7 @@ After the user approves the table of contents:
 
 ## 4. Verify, review, build, publish
 
-The introduction goes through the same checks as every chapter. Follow steps 3 and 5 of `/book-chapter`: write `book/verification/01.md` (a chapter with no code and no claims still gets a record that says so), verify in a throwaway `git worktree` if it has code, lint, and dispatch `book-reviewer` with the chapter path, record path, `BOOK.md` path, and plugin path. Fix its findings first.
+The introduction goes through the same checks as every chapter. Read `${CLAUDE_PLUGIN_ROOT}/commands/book-chapter.md`, then follow its steps 3 and 5: write `book/verification/01.md` (a chapter with no code and no claims still gets a record that says so), verify in a throwaway `git worktree` if it has code, lint, and dispatch `book-reviewer` with the chapter path, record path, `BOOK.md` path, and plugin path. Fix its findings first.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-lint" book/chapters/01-slug.html

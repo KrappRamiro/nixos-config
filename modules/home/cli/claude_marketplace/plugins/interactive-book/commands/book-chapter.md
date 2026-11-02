@@ -20,18 +20,20 @@ Research the topic against primary sources and the project's locked dependency v
 
 ## 3. Verify and record
 
-Write `book/verification/NN.md` while verifying, in the format `book-page` gives, with every code sample and every factual claim.
+Write `book/verification/NN.md` while verifying, in the format `book-page` gives, with every code sample, every factual claim, and any opening quote.
 
 Verify solutions in a throwaway `git worktree`, never in the reader's tree:
 
 ```bash
+set -e; set -o pipefail
 WT="$(mktemp -d)/book-verify"
 git worktree add --detach "$WT"
-git diff --quiet HEAD || git diff HEAD --binary | git -C "$WT" apply
+git diff --quiet --no-relative HEAD || git diff HEAD --binary --no-ext-diff --no-relative --src-prefix=a/ --dst-prefix=b/ | git -C "$WT" apply
 git -C "$(git rev-parse --show-toplevel)" ls-files --others --exclude-standard -z | tar -C "$(git rev-parse --show-toplevel)" --null -T - -c | tar -x -C "$WT"
+echo "$WT"
 ```
 
-Shell state does not persist between Bash calls, so run all four commands in one call, and record the printed `$WT` path (echo it) to use in later calls. The `git diff --quiet HEAD ||` guard skips the apply on a clean tree, where `git apply` would fail on empty input, and the `git diff HEAD --binary` line copies the reader's staged and unstaged changes, binary files included, and the `ls-files` line, which works from any subdirectory, copies their untracked files that are not ignored, so the check runs against what they actually wrote. Compile and run the samples and exercise solutions in `$WT`, and when you are done run `git worktree remove --force "$WT"`. For a `concept` book there is no code to run, and verification means primary sources.
+Shell state does not persist between Bash calls, so run all these commands in one call, and record the printed `$WT` path to use in later calls. `set -e` and `pipefail` stop the recipe when any step fails, so a failed apply can't leave you verifying the wrong code. The `git diff --quiet` guard skips the apply on a clean tree, where `git apply` would fail on empty input. The `git diff HEAD --binary` line copies the reader's staged and unstaged changes, binary files included, and its flags keep paths rooted at the repository whatever `diff.noprefix`, `diff.relative`, or an external diff driver say. The `ls-files` line, which works from any subdirectory, copies their untracked files that are not ignored, so the check runs against what they actually wrote. Compile and run the samples and exercise solutions in `$WT`, and when you are done run `git worktree remove --force "$WT" && rm -rf "$(dirname "$WT")"`. For a `concept` book there is no code to run, and verification means primary sources.
 
 Publishing is blocked by a sample whose status is `failed` (unless it is intended and shown as wrong in the chapter) and by any claim that has no source: remove that claim from the chapter. A sample that compiles but can't run in this session publishes with the visible `proof` note from `book-page`.
 

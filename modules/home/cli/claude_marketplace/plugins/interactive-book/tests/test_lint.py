@@ -43,6 +43,13 @@ class LintTests(unittest.TestCase):
     def test_em_dash_blocks(self):
         self.assertRule("<p>a \u2014 b</p>", "em-dash")
 
+    def test_em_dash_entities_block(self):
+        for entity in ("&mdash;", "&#8212;", "&#x2014;", "&#X2014;"):
+            self.assertRule(f"<p>a {entity} b</p>", "em-dash")
+
+    def test_near_em_dash_entities_pass(self):
+        self.assertEqual(lint("<p>a &ndash; b &#82120; c</p>"), [])
+
     def test_banned_contrast_english(self):
         self.assertRule("<p>It's not a bug, it's a feature.</p>", "banned-phrase")
 
@@ -61,6 +68,22 @@ class LintTests(unittest.TestCase):
 
     def test_code_with_language_passes(self):
         self.assertEqual(lint('<pre><code class="language-rust">x</code></pre>'), [])
+
+    def test_lang_prefix_on_code_blocks(self):
+        self.assertRule('<pre><code class="lang-rust">x</code></pre>', "code-language")
+
+    def test_language_on_pre_only_blocks(self):
+        self.assertRule('<pre class="language-rust"><code>x</code></pre>', "code-language")
+
+    def test_bare_pre_blocks(self):
+        self.assertRule("<pre>fn main() {}</pre>", "code-language")
+
+    def test_unclosed_bare_pre_blocks(self):
+        self.assertRule("<pre>fn main() {}", "code-language")
+        self.assertRule("<div><pre>fn main() {}</div>", "code-language")
+
+    def test_mermaid_pre_passes(self):
+        self.assertEqual(lint('<pre class="mermaid">flowchart LR\n  a --> b</pre>'), [])
 
     def test_exercise_missing_part_blocks(self):
         self.assertRule(exercise_without("verify"), "exercise-shape")

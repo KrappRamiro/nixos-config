@@ -56,11 +56,11 @@ Audience and reader level: ...
 The four front matter keys are required, and `book-build` fails if any is empty.
 
 - `title`: the name on the cover and the index.
-- `language`: the language of the book, such as `en` or `es`. The default is `en`. It sets the page's `lang`, and the prose, captions, and exercise labels all follow it.
+- `language`: the language of the book, such as `en` or `es`. The key must be present, and `en` is what to write when no language was chosen. It sets the page's `lang`, and the prose, captions, and exercise labels all follow it.
 - `type`: `code` or `concept`. In a `concept` book, verification means primary sources and exercises use the variant in `book-exercises`.
 - `url`: the artifact's URL. Until the first publish it holds the placeholder `pending`, and the URL replaces it right after that publish.
 
-"Hechos" keeps that name in every book. It lists the real events available as anecdotes: errors that taught something, surprises, decisions and how they went, each with its date and a source when one exists. Any session may append to it, and nothing else in a chapter may claim that something happened to us (see `book-voice`).
+"Hechos" keeps that name in every book. It lists the real events available as anecdotes: errors that taught something, surprises, decisions and how they went, each with its date and a source when one exists. Any session may append to it, and a chapter may claim that something happened to us only when Hechos or git history records it (see `book-voice`).
 
 Update `BOOK.md` whenever a chapter changes status, when a chapter teaches new facts, and when a real event occurs.
 
@@ -71,7 +71,7 @@ A chapter holds only its content, with no doctype, `<html>`, `<head>`, or `<body
 ```html
 <h1>Calibration</h1>
 <blockquote>
-  <p>An attributed opening quote.</p>
+  <p>The exact text of a verified quote.</p>
   <footer>Its author, <cite>Its source</cite></footer>
 </blockquote>
 <p>The opening paragraph.</p>
@@ -80,6 +80,7 @@ A chapter holds only its content, with no doctype, `<html>`, `<head>`, or `<body
 ```
 
 - The first `<h1>` becomes the entry in the index.
+- The opening quote is optional. Use one only when its exact text and attribution are in the verification record with a source that can be checked. No verified quote means no quote.
 - The build wraps each file in `<section class="chapter" id="cap-N">`, where `N` is the file's number, so cross references use `#cap-N`.
 - Keep prose paragraphs as direct children of the file, with no wrapping `<div>`, because only those paragraphs get a comment button.
 - Keep chapter numbers stable once published. Comments and the `progress` documents attach to them.
@@ -167,9 +168,13 @@ Each chapter has a record at `book/verification/NN.md`, where `NN` matches the c
 
 - "ADC1 has channels 0 to 4 on this board": ESP32-C3 datasheet, section 3.
 - "`AdcDriver` takes an attenuation per channel": `cargo doc` of the locked `esp-idf-hal`.
+
+## Opening quote
+
+- "The exact text of the quote": its author, its work, and the page or URL where it can be checked.
 ```
 
-List every code sample and every factual claim, including API behavior, versions, dates, and history. Each sample has one status:
+List every code sample, every factual claim, and the opening quote if the chapter has one. Claims include API behavior, versions, dates, and history. Each sample has one status:
 
 - `ran`: it compiled and ran, and the entry says how.
 - `compiled`: it compiled and could not run in the session, and the entry quotes the note shown to the reader.

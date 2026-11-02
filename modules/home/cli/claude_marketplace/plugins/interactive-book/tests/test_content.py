@@ -140,6 +140,40 @@ class ContentTests(unittest.TestCase):
         self.assertIn("failed", check)
         self.assertIn("blocking", check.lower())
 
+    def test_opening_quote_is_optional_and_recorded(self):
+        voice = flat(read(FRONT_MATTER_FILES[0]))
+        page = flat(read(PLUGIN / "skills" / "book-page" / "SKILL.md"))
+        for text in (voice, page):
+            self.assertIn("No verified quote means no quote", text)
+        self.assertIn("## Opening quote", read(PLUGIN / "skills" / "book-page" / "SKILL.md"))
+        reviewer = flat(read(FRONT_MATTER_FILES[-1]))
+        self.assertRegex(reviewer, r"opening quote absent from the record.{0,120}blocking finding")
+
+    def test_voice_rules_judge_the_single_passage(self):
+        for path in (FRONT_MATTER_FILES[0], FRONT_MATTER_FILES[-1]):
+            text = flat(read(path))
+            self.assertNotIn("mannerism", text, path)
+            self.assertIn("does no work in its sentence", text, path)
+
+    def test_voice_makes_no_claim_that_the_rewrite_adds_nothing(self):
+        self.assertNotIn("adds no facts", flat(read(FRONT_MATTER_FILES[0])))
+
+    def test_page_accepts_git_history_for_anecdotes(self):
+        self.assertIn("Hechos or git history", flat(read(PLUGIN / "skills" / "book-page" / "SKILL.md")))
+
+    def test_page_says_language_key_must_be_present(self):
+        self.assertIn("The key must be present", flat(read(PLUGIN / "skills" / "book-page" / "SKILL.md")))
+
+    def test_interactives_do_not_offer_reading_the_artifact_as_a_check(self):
+        text = flat(read(PLUGIN / "skills" / "book-interactives" / "SKILL.md"))
+        self.assertNotIn("read the live artifact", text)
+        self.assertIn("not exercised", text)
+
+    def test_every_example_figure_has_its_anchor(self):
+        for block in html_blocks(PLUGIN / "skills" / "book-interactives" / "SKILL.md"):
+            for n in re.findall(r"<figcaption>Figure (\d+-\d+)\.", block):
+                self.assertIn(f'id="fig-{n}"', block)
+
     def test_exercise_example_passes_lint(self):
         lint = load_lint()
         blocks = html_blocks(PLUGIN / "skills" / "book-exercises" / "SKILL.md")

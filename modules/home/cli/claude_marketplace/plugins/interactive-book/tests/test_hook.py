@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -66,6 +67,21 @@ class HookTests(unittest.TestCase):
         p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
         r = run(file_path=p, edits=[{"old_str": "absent", "new_str": "x"}])
         self.assertEqual(r.returncode, 0)
+
+    def test_lint_crash_blocks(self):
+        p = self.page("book/dist/index.html", "<p>fine</p>")
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        hook = bin_dir / "book-lint-hook"
+        shutil.copy(HOOK, hook)
+        (bin_dir / "book-lint").write_text("def lint(html):\n    raise RuntimeError('boom')\n")
+        event = json.dumps({"tool_name": "Artifact", "tool_input": {"file_path": p}})
+        r = subprocess.run(["python3", str(hook)], input=event, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("boom", r.stderr)
+
+    def test_missing_file_fails_open(self):
+        self.assertEqual(run(file_path=str(self.root / "book/dist/absent.html")).returncode, 0)
 
     def test_ignores_malformed_stdin(self):
         self.assertEqual(run_raw("not json").returncode, 0)

@@ -20,7 +20,16 @@ class El {
   set textContent(v) { this.children = []; this._html = ''; this._text = String(v); }
   get innerHTML() { return this._html; }
   set innerHTML(v) { this.children = []; this._text = String(v).replace(/<[^>]+>/g, ''); this._html = String(v); }
-  get innerText() { return this.textContent; }
+  // Like the browser, innerText skips what is not rendered.
+  get innerText() {
+    if (['script', 'style'].includes(this.tag) || (this.tag === 'details' && !this.attrs.open)) return '';
+    return this._text + this.children.map(c => c.innerText).join('');
+  }
+  cloneNode(deep) {
+    const el = Object.assign(new El(this.tag, this.doc), { id: this.id, className: this.className, _text: this._text, attrs: { ...this.attrs } });
+    if (deep) el.children = this.children.map(c => Object.assign(c.cloneNode(true), { parent: el }));
+    return el;
+  }
   adopt(nodes) { nodes.forEach(n => { n.remove(); n.parent = this; }); return nodes; }
   append(...nodes) { this.children.push(...this.adopt(nodes)); }
   prepend(...nodes) { this.children.unshift(...this.adopt(nodes)); }
@@ -55,6 +64,7 @@ function matchesOne(el, part) {
     && (!m[3] || el.className.includes(m[3]));
 }
 function matches(el, selector) {
+  if (selector.includes(',')) return selector.split(',').some(s => matches(el, s));
   const [right, left] = selector.split(' > ').reverse();
   return matchesOne(el, right) && (!left || (el.parent && matchesOne(el.parent, left)));
 }
@@ -186,6 +196,45 @@ async function askOne(document, extra = {}) {
     },
   };
 }
+
+test('the chapter context includes collapsed exercises and drops page chrome', async () => {
+  const { document } = page();
+  const section = document.querySelector('.chapter');
+  const details = document.createElement('details');
+  details._text = 'Collapsed solution text.';
+  section.append(details);
+  for (const [tag, cls, text] of [['script', '', 'var scriptBody;'], ['style', '', '.styleBody {}'], ['button', 'c-btn', 'Comment label']]) {
+    const el = document.createElement(tag);
+    Object.assign(el, { className: cls, _text: text });
+    section.append(el);
+  }
+  const { calls, say } = await askOne(document);
+  await say('q');
+  const sent = calls[0][0].content;
+  assert.match(sent, /First chapter text\./);
+  assert.match(sent, /Collapsed solution text\./);
+  assert.doesNotMatch(sent, /scriptBody|styleBody|Comment label|Ask about this chapter/);
+  assert.ok(section.querySelector('.chapter-bar'), 'the page itself keeps its chrome');
+});
+
+test('the chapter cap follows sample.limits and has a default', async () => {
+  const long = 'Z'.repeat(100000);
+  const asked = async limits => {
+    const { document } = page([long]);
+    const calls = [];
+    const sample = async input => { calls.push(input); return { text: 'a' }; };
+    if (limits) sample.limits = limits;
+    load(document, { claude: claudeWith({ sample }) });
+    await settle();
+    document.getElementById('q').value = 'q';
+    document.getElementById('ask-btn').click();
+    await settle();
+    return calls[0][0].content.match(/Z{2,}/)[0].length;
+  };
+  assert.equal(await asked(async () => ({ maxPromptBytes: 4000 })), 1000);
+  assert.equal(await asked(null), 65536);
+  assert.equal(await asked(async () => { throw new Error('no'); }), 65536);
+});
 
 test('format rules travel on the last turn', async () => {
   const { document } = page();

@@ -41,11 +41,11 @@ Here is the same material with the sentences joined:
 
 > Two threads touching the same data need some way of taking turns, so much so that most languages give the turn its own object: a *mutex*. A mutex is a way of seeing shared data as something held, one thread at a time, all the others waiting until it is released. It's at the moment of acquiring the lock (not the moment of writing) that the two threads fall into an order.
 
-Notice that the second version adds no facts. It adds the joints.
+Notice how each sentence in the second version opens on something the sentence before it left in place.
 
 ### Keep the joins alive
 
-These are techniques, and a technique repeated becomes a mannerism. A phrase lifted from the samples and dropped into every chapter ("so much so that") is an AI tell of its own. Learn what the phrase does, then find the join that this particular thought wants.
+These are techniques, and each one has to do a job in the sentence that uses it. A phrase lifted from the samples that does no work in its sentence ("so much so that" with nothing leading up to it) is an AI tell of its own. Learn what the phrase does, then find the join that this particular thought wants.
 
 ## How a chapter moves
 
@@ -61,7 +61,7 @@ These are techniques, and a technique repeated becomes a mannerism. A phrase lif
 
 These make the page read as a book:
 
-- An attributed opening quote at the head of the chapter.
+- An opening quote at the head of the chapter, which is optional. Its exact text and attribution go in `verification/NN.md` with a source that can be checked. No verified quote means no quote.
 - Numbered captions, such as "Figure 4-1" in English or "Figura 4-1" in Spanish, in the book's language.
 - Cross references to other chapters and figures.
 - Named lists in which each item has a name and its own prose, as in "They aren't physics. Many architecture characteristics in common usage have vague meanings."

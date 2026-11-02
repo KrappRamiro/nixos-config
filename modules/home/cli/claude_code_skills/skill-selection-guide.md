@@ -93,7 +93,7 @@ say which group it belongs to instead of assuming it doesn't exist.
 
 ## Writing books
 
-- **interactive-book** — the user wants to write a book, or a
+- **interactive-book**: the user wants to write a book, or a
   `book/BOOK.md` exists in the project.
 
 ## Product and project management

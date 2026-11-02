@@ -17,7 +17,8 @@ NEEDS_DETAILS = ("solution", "verify", "improve")
 SKIP_TEXT = {"script", "style", "pre", "code"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
-LANG_RE = re.compile(r"(?:^|\s)(?:language|lang)-\w")
+LANG_RE = re.compile(r"(?:^|\s)language-\w")
+EM_DASH_RE = re.compile("\u2014|&mdash;|&#0*8212(?![0-9]);?|&#[xX]0*2014(?![0-9a-fA-F]);?")
 STRIP_RE = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
 
 
@@ -51,6 +52,7 @@ class _Scan(HTMLParser):
         self.h2 = None           # current h2 section: {title, lists, paras}
         self.sections = []
         self._h2_title = None
+        self._pres = []          # open non-Mermaid <pre>: {depth, has_code}
 
     def _in(self, names):
         return any(t in names for t, _ in self.stack)
@@ -68,12 +70,12 @@ class _Scan(HTMLParser):
                 self.h2["lists"] += 1
             elif tag == "p":
                 self.h2["paras"] += 1
-        if tag == "code" and self._in({"pre"}) and not LANG_RE.search(a.get("class") or ""):
-            parent_pre_has_lang = any(
-                t == "pre" and LANG_RE.search(dict(at).get("class") or "")
-                for t, at in self.stack)
-            if not parent_pre_has_lang:
-                self.findings.append(Finding("code-language", "<pre><code> without a language class"))
+        if tag == "pre" and "mermaid" not in classes:
+            self._pres.append({"depth": len(self.stack), "has_code": False})
+        if tag == "code" and self._pres:
+            self._pres[-1]["has_code"] = True
+            if not LANG_RE.search(a.get("class") or ""):
+                self.findings.append(Finding("code-language", "<pre><code> without a language-* class"))
         if tag == "section" and "exercise" in classes:
             self.exercises.append({"parts": {}})
             self._ex_depth.append(len(self.stack))
@@ -88,6 +90,7 @@ class _Scan(HTMLParser):
             if self.stack[i][0] == tag:
                 del self.stack[i:]
                 break
+        self._close_pres()
         while self._ex_depth and len(self.stack) <= self._ex_depth[-1]:
             self._ex_depth.pop()
         if tag == "h2":
@@ -99,6 +102,11 @@ class _Scan(HTMLParser):
         if not self._in(SKIP_TEXT):
             self.text.append(data)
 
+    def _close_pres(self):
+        while self._pres and self._pres[-1]["depth"] >= len(self.stack):
+            if not self._pres.pop()["has_code"]:
+                self.findings.append(Finding("code-language", "<pre> without a <code class=\"language-*\">"))
+
     def _close_section(self):
         if self.h2 is not None:
             self.sections.append(self.h2)
@@ -106,13 +114,15 @@ class _Scan(HTMLParser):
 
     def close(self):
         super().close()
+        self.stack.clear()
+        self._close_pres()
         self._close_section()
 
 
 def lint(html: str) -> list:
     findings = []
     stripped = STRIP_RE.sub("", html)
-    for m in re.finditer("\u2014", stripped):
+    for m in EM_DASH_RE.finditer(stripped):
         findings.append(Finding("em-dash", _snippet(stripped, m.start(), m.end())))
 
     scan = _Scan()
