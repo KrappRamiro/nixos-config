@@ -27,6 +27,16 @@ def in_book_dist(path):
     return any(a == "book" and b == "dist" for a, b in zip(parts, parts[1:]))
 
 
+def apply_edits(html, edits):
+    """Apply old_str -> new_str pairs in order, as the tool does. None if any fails."""
+    for e in edits:
+        old, new = e["old_str"], e["new_str"]
+        if html.count(old) != 1:
+            return None
+        html = html.replace(old, new)
+    return html
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -36,6 +46,11 @@ def main():
         if not isinstance(file_path, str) or not in_book_dist(file_path):
             return 0
         html = Path(file_path).read_text(encoding="utf-8")
+        edits = event["tool_input"].get("edits")
+        if isinstance(edits, list):
+            html = apply_edits(html, edits)
+            if html is None:
+                return 0
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         return 0
     findings = load_lint()(html)

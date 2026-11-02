@@ -52,6 +52,21 @@ class HookTests(unittest.TestCase):
         p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
         self.assertEqual(run(tool_name="Write", file_path=p).returncode, 0)
 
+    def test_edits_introducing_lint_failure_block(self):
+        p = self.page("book/dist/index.html", "<p>fine</p>")
+        r = run(file_path=p, edits=[{"old_str": "fine", "new_str": "bad \u2014 dash"}])
+        self.assertEqual(r.returncode, 2)
+
+    def test_edits_fixing_dirty_book_allow(self):
+        p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
+        r = run(file_path=p, edits=[{"old_str": " \u2014 dash", "new_str": " dash"}])
+        self.assertEqual(r.returncode, 0)
+
+    def test_edits_that_do_not_apply_fail_open(self):
+        p = self.page("book/dist/index.html", "<p>bad \u2014 dash</p>")
+        r = run(file_path=p, edits=[{"old_str": "absent", "new_str": "x"}])
+        self.assertEqual(r.returncode, 0)
+
     def test_ignores_malformed_stdin(self):
         self.assertEqual(run_raw("not json").returncode, 0)
 
