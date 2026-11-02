@@ -31,7 +31,9 @@ After the user approves the table of contents:
 - The shell builds the cover and the index from `BOOK.md` and the chapters. Write the introduction as `book/chapters/01-slug.html`, following `book-voice`. Chapter numbers stay stable from here on.
 - Add a line to the `CLAUDE.md` of the project (or of the dedicated directory) that tells every session: this project has a book at `book/BOOK.md`, read it before teaching, and append real teaching errors, surprises, and decisions to its "Hechos" section with a date and a source.
 
-## 4. Build, lint, publish
+## 4. Verify, review, build, publish
+
+The introduction goes through the same checks as every chapter. Follow steps 3 and 5 of `/book-chapter`: write `book/verification/01.md` (a chapter with no code and no claims still gets a record that says so), verify in a throwaway `git worktree` if it has code, lint, and dispatch `book-reviewer` with the chapter path, record path, `BOOK.md` path, and plugin path. Fix its findings first.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/bin/book-lint" book/chapters/01-slug.html
@@ -45,6 +47,6 @@ Fix findings in the chapter source and rebuild. Then publish from `book/dist/boo
 {"comments": {"composer_only": true}, "sample": {}, "db": {}, "user": {}}
 ```
 
-Right after the publish, replace `url: pending` in `BOOK.md` with the returned URL. Every later publish takes that URL from `BOOK.md` (see `book-page`).
+Right after the publish, replace `url: pending` in `BOOK.md` with the returned URL, and mark chapter 1 `published` in the chapter list, so that `/book-chapter` does not rewrite it. Every later publish takes that URL from `BOOK.md` (see `book-page`).
 
 Report the URL and the chapter list, and say that `/book-chapter` writes the next chapter.

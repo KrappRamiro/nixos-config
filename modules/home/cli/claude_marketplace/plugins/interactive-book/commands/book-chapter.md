@@ -25,11 +25,13 @@ Write `book/verification/NN.md` while verifying, in the format `book-page` gives
 Verify solutions in a throwaway `git worktree`, never in the reader's tree:
 
 ```bash
-git worktree add --detach "$(mktemp -d)/book-verify"
-git diff | git -C <worktree> apply
+WT="$(mktemp -d)/book-verify"
+git worktree add --detach "$WT"
+git diff HEAD --binary | git -C "$WT" apply
+git ls-files --others --exclude-standard -z | xargs -0 -r tar -c | tar -x -C "$WT"
 ```
 
-The second command copies the reader's uncommitted work into the worktree, so the check runs against what they actually wrote. Skip it when `git diff` is empty. Compile and run the samples and exercise solutions there, and when you are done run `git worktree remove --force <worktree>`. For a `concept` book there is no code to run, and verification means primary sources.
+Shell state does not persist between Bash calls, so run all four commands in one call, and record the printed `$WT` path (echo it) to use in later calls. The `git diff HEAD --binary` line copies the reader's staged and unstaged changes, binary files included, and the `ls-files` line copies their untracked files that are not ignored, so the check runs against what they actually wrote. Compile and run the samples and exercise solutions in `$WT`, and when you are done run `git worktree remove --force "$WT"`. For a `concept` book there is no code to run, and verification means primary sources.
 
 Publishing is blocked by a sample whose status is `failed` (unless it is intended and shown as wrong in the chapter) and by any claim that has no source: remove that claim from the chapter. A sample that compiles but can't run in this session publishes with the visible `proof` note from `book-page`.
 

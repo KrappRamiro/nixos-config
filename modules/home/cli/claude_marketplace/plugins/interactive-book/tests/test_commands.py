@@ -5,7 +5,7 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
 COMMANDS = {n: PLUGIN / "commands" / f"{n}.md" for n in ("book-new", "book-chapter", "book-sync")}
-EM_DASH = "—"
+EM_DASH = chr(0x2014)
 CAPS = '{"comments": {"composer_only": true}, "sample": {}, "db": {}, "user": {}}'
 
 
@@ -75,6 +75,12 @@ class BookNew(unittest.TestCase):
         self.assertIn("book-build", self.t)
         self.assertIn("${CLAUDE_PLUGIN_ROOT}/bin/book-build", self.t)
 
+    def test_intro_is_verified_reviewed_and_marked_published(self):
+        self.assertIn("book/verification/01.md", self.t)
+        self.assertIn("dispatch `book-reviewer`", self.t)
+        self.assertLess(self.t.index("dispatch `book-reviewer`"), self.t.index("bin/book-build"))
+        self.assertRegex(self.t, r"mark chapter 1 `published`")
+
     def test_claude_md_line_mentions_hechos(self):
         self.assertIn("CLAUDE.md", self.t)
         self.assertIn("Hechos", self.t)
@@ -88,8 +94,12 @@ class BookChapter(unittest.TestCase):
     def test_worktree_never_reader_tree(self):
         self.assertIn("git worktree", self.t)
         self.assertRegex(self.t, r"(?i)never.{0,40}reader's (working )?tree")
-        self.assertIn("git diff | git -C", self.t)
-        self.assertIn("apply", self.t)
+        self.assertIn("git diff HEAD --binary | git -C", self.t)
+        self.assertIn("git ls-files --others --exclude-standard", self.t)
+        self.assertNotIn("git diff | git -C", self.t)
+        self.assertRegex(self.t, r'WT="\$\(mktemp -d\)/book-verify"')
+        self.assertRegex(self.t, r"(?i)one call")
+        self.assertRegex(self.t, r"(?i)not persist")
         self.assertRegex(self.t, r"(?i)git worktree remove")
 
     def test_reviewer_dispatch_gets_four_paths(self):
