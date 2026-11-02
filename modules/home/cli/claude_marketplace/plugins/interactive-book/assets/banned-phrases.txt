@@ -1,0 +1,18 @@
+# One case-insensitive regex per line. Lines starting with # are comments.
+# Contrast pattern, English: "not X, it's Y"
+\bnot (?:a |an |the )?[^.!?\n]{1,60}, (?:it|that|this)(?:'s|’s| is)\b
+\bisn(?:'|’)t (?:a |an |the )?[^.!?\n]{1,60}, it(?:'s|’s| is)\b
+# Contrast pattern, Spanish: "no es X, es Y"
+\bno es [^.!?\n]{1,60}, (?:es|sino)\b
+\bno es (?:solo |solamente )?[^.!?\n]{1,60}, sino\b
+# Closing-moral stock phrases, English
+\bat the end of the day\b
+\bthe real [a-z]+ (?:was|is) the [a-z ]{1,30} we made along the way\b
+\bin conclusion\b
+\bthe moral of the story\b
+\blet that sink in\b
+# Closing-moral stock phrases, Spanish
+\ben definitiva\b
+\bla moraleja\b
+\bal fin y al cabo\b
+\bla verdadera lecci[oó]n\b

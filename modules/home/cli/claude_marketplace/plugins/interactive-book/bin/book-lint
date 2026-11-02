@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Usage: book-lint <file.html>
+
+Exit 0 when clean, 1 when any finding. Prints "<rule>: <context>" per finding.
+Importable: lint(html) -> list[Finding]. No rule looks at lengths or counts of
+words, sentences, or paragraphs.
+"""
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import NamedTuple
+
+PHRASES_FILE = Path(__file__).resolve().parent.parent / "assets" / "banned-phrases.txt"
+EXERCISE_PARTS = ("problem", "thinking", "solution", "verify", "improve")
+NEEDS_DETAILS = ("solution", "verify", "improve")
+SKIP_TEXT = {"script", "style", "pre", "code"}
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+        "param", "source", "track", "wbr"}
+LANG_RE = re.compile(r"(?:^|\s)(?:language|lang)-\w")
+STRIP_RE = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
+
+
+class Finding(NamedTuple):
+    rule: str
+    context: str
+
+
+def _snippet(text, start, end, pad=30):
+    s = text[max(0, start - pad):end + pad]
+    return " ".join(s.split())
+
+
+def _banned_patterns():
+    pats = []
+    for line in PHRASES_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            pats.append(re.compile(line, re.I))
+    return pats
+
+
+class _Scan(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []          # open (tag, attrs) pairs
+        self.text = []           # prose text outside script/style/pre/code
+        self.findings = []
+        self.exercises = []      # dicts: {parts: {name: in_details}}
+        self._ex_depth = []      # stack index where each open exercise began
+        self.h2 = None           # current h2 section: {title, lists, paras}
+        self.sections = []
+        self._h2_title = None
+
+    def _in(self, names):
+        return any(t in names for t, _ in self.stack)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        classes = (a.get("class") or "").split()
+        if tag in ("h1", "h2"):
+            self._close_section()
+            if tag == "h2":
+                self.h2 = {"title": "", "lists": 0, "paras": 0}
+                self._h2_title = self.h2
+        if self.h2 is not None:
+            if tag in ("ul", "ol"):
+                self.h2["lists"] += 1
+            elif tag == "p":
+                self.h2["paras"] += 1
+        if tag == "code" and self._in({"pre"}) and not LANG_RE.search(a.get("class") or ""):
+            parent_pre_has_lang = any(
+                t == "pre" and LANG_RE.search(dict(at).get("class") or "")
+                for t, at in self.stack)
+            if not parent_pre_has_lang:
+                self.findings.append(Finding("code-language", "<pre><code> without a language class"))
+        if tag == "section" and "exercise" in classes:
+            self.exercises.append({"parts": {}})
+            self._ex_depth.append(len(self.stack))
+        part = a.get("data-part")
+        if part and self.exercises and self._ex_depth:
+            self.exercises[-1]["parts"].setdefault(part, self._in({"details"}))
+        if tag not in VOID:
+            self.stack.append((tag, attrs))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+        while self._ex_depth and len(self.stack) <= self._ex_depth[-1]:
+            self._ex_depth.pop()
+        if tag == "h2":
+            self._h2_title = None
+
+    def handle_data(self, data):
+        if self._h2_title is not None:
+            self._h2_title["title"] += data
+        if not self._in(SKIP_TEXT):
+            self.text.append(data)
+
+    def _close_section(self):
+        if self.h2 is not None:
+            self.sections.append(self.h2)
+            self.h2 = None
+
+    def close(self):
+        super().close()
+        self._close_section()
+
+
+def lint(html: str) -> list:
+    findings = []
+    stripped = STRIP_RE.sub("", html)
+    for m in re.finditer("—", stripped):
+        findings.append(Finding("em-dash", _snippet(stripped, m.start(), m.end())))
+
+    scan = _Scan()
+    scan.feed(stripped)
+    scan.close()
+    findings.extend(scan.findings)
+
+    prose = "".join(scan.text)
+    for pat in _banned_patterns():
+        for m in pat.finditer(prose):
+            findings.append(Finding("banned-phrase", _snippet(prose, m.start(), m.end())))
+
+    for n, ex in enumerate(scan.exercises, 1):
+        for part in EXERCISE_PARTS:
+            if part not in ex["parts"]:
+                findings.append(Finding("exercise-shape", f"exercise {n}: missing data-part={part}"))
+            elif part in NEEDS_DETAILS and not ex["parts"][part]:
+                findings.append(Finding("exercise-shape", f"exercise {n}: {part} must sit inside <details>"))
+
+    for sec in scan.sections:
+        if sec["lists"] and not sec["paras"]:
+            findings.append(Finding("mostly-bullets", f"section '{sec['title'].strip()}' has lists and no paragraph"))
+    return findings
+
+
+def main(argv):
+    if len(argv) != 2:
+        print("usage: book-lint <file.html>", file=sys.stderr)
+        return 2
+    try:
+        html = Path(argv[1]).read_text(encoding="utf-8")
+    except OSError as e:
+        print(f"book-lint: {e}", file=sys.stderr)
+        return 2
+    findings = lint(html)
+    for f in findings:
+        print(f"{f.rule}: {f.context}")
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
