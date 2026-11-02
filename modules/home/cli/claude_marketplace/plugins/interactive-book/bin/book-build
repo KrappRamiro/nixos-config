@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Usage: book-build <book-dir> [--shell PATH] [--components DIR]"""
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from book_lib import build  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="book-build")
+    ap.add_argument("book_dir", type=Path)
+    ap.add_argument("--shell", type=Path, help="override assets/shell.html (tests)")
+    ap.add_argument("--components", type=Path, help="override assets/components")
+    args = ap.parse_args()
+    try:
+        page = build(args.book_dir, args.shell, args.components)
+    except (ValueError, OSError) as e:
+        print(f"book-build: {e}", file=sys.stderr)
+        return 1
+    out = args.book_dir / "dist" / "book.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(page, encoding="utf-8")
+    print(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
