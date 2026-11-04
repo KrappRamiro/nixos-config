@@ -112,7 +112,7 @@
             xkb_layout = "us";
             # altgr-intl: US layout where Right Alt acts as AltGr — Right Alt+a/e/i/o/u/n → á/é/í/ó/ú/ñ
             xkb_variant = "altgr-intl";
-            xkb_options = "ctrl:nocaps";
+            xkb_options = "ctrl:nocaps,shift:both_capslock";
           };
           "type:pointer" = {
             accel_profile = "flat";

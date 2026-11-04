@@ -53,6 +53,8 @@
     wallpapers = ../../assets/wallpapers;
   };
   veila.enable = true;
+  veila.wallpaper = ../../assets/veila-lock.jpg;
+  veila.avatar = ../../assets/avatar.png;
   veila.idleLock = false; # no automatic lock after inactivity on this machine
   kanshi.enable = true;
   waybar.enable = true;
