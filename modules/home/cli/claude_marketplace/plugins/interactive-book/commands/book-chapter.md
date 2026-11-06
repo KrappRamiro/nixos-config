@@ -9,7 +9,8 @@ Write chapter `$ARGUMENTS`, or the first chapter marked `draft` in `BOOK.md` whe
 
 ## 1. Read
 
-- Read `book/BOOK.md`: language, type, reader level, "Facts already taught", "Decisions", and "Hechos".
+- Read `book/BOOK.md`: language, type, reader level, "Reader's materials", "Facts already taught", "Decisions", and "Hechos".
+- When the chapter follows an author's source, such as a plan task or a spec section, put everything the reader needs from it into the chapter: each requirement, constraint, test case, and step. The reader has only the chapter and their "Reader's materials".
 - Read the previous chapters you build on.
 - For a `code` book, read the code the reader has actually written now, not only the previous chapter's solution. When it differs from the previous chapter's solution, say so in the chapter, in a sentence that names the difference.
 - Look for real events to tell: "Hechos", `git log` and `git show` of the project, and the project notes. A chapter with no real anecdote has none.

@@ -106,6 +106,17 @@ class ContentTests(unittest.TestCase):
             self.assertIn(f'"{field}"', text)
         self.assertIn("Hechos", text)
 
+    def test_readers_materials_rule_reaches_every_step(self):
+        for path in (
+            PLUGIN / "skills" / "book-page" / "SKILL.md",
+            PLUGIN / "skills" / "book-voice" / "SKILL.md",
+            PLUGIN / "commands" / "book-new.md",
+            PLUGIN / "commands" / "book-chapter.md",
+            PLUGIN / "agents" / "book-reviewer.md",
+        ):
+            self.assertIn("eader's materials", read(path), path)
+        self.assertIn("`unexplained-reference`", read(PLUGIN / "agents" / "book-reviewer.md"))
+
     def test_page_states_the_publish_rules(self):
         text = flat(read(PLUGIN / "skills" / "book-page" / "SKILL.md"))
         self.assertIn("Hechos", text)

@@ -34,6 +34,7 @@ url: https://claude.ai/code/artifact/...
 
 Subject: ...
 Audience and reader level: ...
+Reader's materials: ...
 
 ## Chapters
 
@@ -59,6 +60,8 @@ The four front matter keys are required, and `book-build` fails if any is empty.
 - `language`: the language of the book, such as `en` or `es`. The key must be present, and `en` is what to write when no language was chosen. It sets the page's `lang`, and the prose, captions, and exercise labels all follow it.
 - `type`: `code` or `concept`. In a `concept` book, verification means primary sources and exercises use the variant in `book-exercises`.
 - `url`: the artifact's URL. Until the first publish it holds the placeholder `pending`, and the URL replaces it right after that publish.
+
+"Reader's materials" lists the documents the reader has open next to the book, such as a datasheet or the project's README, or says `none`. Every other document the book draws on, such as an implementation plan, a design spec, or session notes, is the author's source. A chapter may name an author's source, but it must state whatever it takes from it (see `book-voice`).
 
 "Hechos" keeps that name in every book. It lists the real events available as anecdotes: errors that taught something, surprises, decisions and how they went, each with its date and a source when one exists. Any session may append to it, and a chapter may claim that something happened to us only when Hechos or git history records it (see `book-voice`).
 

@@ -15,6 +15,7 @@ If no topic was given, ask for one. Then ask, one question at a time:
 2. What is the goal: what should the reader be able to do after the last chapter?
 3. Is the book `type: code` (it follows a project, and the reader writes code) or `type: concept` (no project, verification is primary sources)?
 4. Which language? The default is English, and it is set per book by `language:` in `BOOK.md`.
+5. Which documents will the reader read next to the book? Any plan, spec, or notes the book follows that the reader won't read are the author's sources, and chapters must carry their content.
 
 For a `code` book, read the project the book follows (its README, `CLAUDE.md`, and source) so the contents match what the reader is really building.
 
@@ -27,7 +28,7 @@ Propose a table of contents: numbered chapters, one line each saying what the re
 After the user approves the table of contents:
 
 - A `code` book keeps `book/` in the project. A `concept` book keeps it in a dedicated directory, so ask where, or propose one named after the topic, and create it there.
-- Create `book/chapters/`, `book/verification/`, and `book/BOOK.md`. Fill `BOOK.md` as `book-page` describes: `title`, `language`, and `type`, then `url: pending`, the subject, the audience and reader level, the chapter list with every chapter marked `draft`, and empty "Facts already taught", "Decisions", and "Hechos" sections.
+- Create `book/chapters/`, `book/verification/`, and `book/BOOK.md`. Fill `BOOK.md` as `book-page` describes: `title`, `language`, and `type`, then `url: pending`, the subject, the audience and reader level, the reader's materials, the chapter list with every chapter marked `draft`, and empty "Facts already taught", "Decisions", and "Hechos" sections.
 - The shell builds the cover and the index from `BOOK.md` and the chapters. Write the introduction as `book/chapters/01-slug.html`, following `book-voice`. Chapter numbers stay stable from here on.
 - Add a line to the `CLAUDE.md` of the project (or of the dedicated directory) that tells every session: this project has a book at `book/BOOK.md`, read it before teaching, and append real teaching errors, surprises, and decisions to its "Hechos" section with a date and a source.
 

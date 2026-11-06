@@ -75,6 +75,7 @@ These are techniques, and each one has to do a job in the sentence that uses it.
 - In a book about code, show the code before explaining it, and start from code the reader already knows when there is some.
 - When the prose describes something the reader has to picture, such as where values live in memory or what points to what, draw it next to the prose. `book-interactives` says how.
 - Point to a later chapter only when the reader needs to know that the thing is coming. Each forward reference is one more thing the reader has to hold.
+- Name an author's source when it helps, such as "this comes from the plan", but never assume the reader has read it. A source the reader has read is listed under "Reader's materials" in `BOOK.md`, and any other one is the author's. Whatever the chapter takes from an author's source, it states in full, quoted or in its own words. "The plan's constraints forbid a silent `as`" points at a rule the reader has never seen; "the plan forbids a silent `as` between number types, so every conversion either can't fail or handles the failure" gives them the rule.
 - Write declarative sentences that state a claim and then ground it.
 - Write as the authors, in the first person plural, with explicit opinions and the reasons for them ("we dislike that term because it is self-denigrating").
 - Allow dry parentheticals, and allow some bite when an opinion has earned it.

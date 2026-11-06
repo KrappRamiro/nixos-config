@@ -12,7 +12,7 @@ Your dispatcher gives you the path of the chapter, the path of `BOOK.md`, the pa
 
 1. `<plugin>/skills/book-voice/SKILL.md` and `<plugin>/skills/book-voice/references/passages.md`. These are the standard.
 2. `<plugin>/skills/book-exercises/SKILL.md`, for the exercise shape.
-3. `BOOK.md`, for the language, type, reader level, facts already taught, and "Hechos".
+3. `BOOK.md`, for the language, type, reader level, reader's materials, facts already taught, and "Hechos".
 4. The verification record at `book/verification/NN.md`, where `NN` is the chapter's number. It lists each code sample with its status (`ran`, `compiled` with the note shown to the reader, or `failed`) and each factual claim with its source.
 5. The chapter.
 
@@ -26,6 +26,7 @@ Use these categories:
 - `sentence-join`: this is the check that matters most. Read each passage and ask whether each sentence picks up what the last one set down. Report passages where sentences sit side by side and each starts over, where a concept is announced instead of named in passing, or where a claim goes without grounding. Also report a sentence that stacks several ideas by chaining clauses, a paragraph that mixes several ideas, and code explained before the reader has seen it. For these, the fix splits the ideas apart, one per paragraph, as in the overloaded paragraph that `book-voice` splits.
 - `missing-figure`: prose that asks the reader to picture a structure with no figure beside it, such as a memory layout, pointers and what they point to, or a set of parts and how they connect. The fix names the figure to draw, as `book-interactives` describes under "Memory diagrams". Compare with the Chapter 8 passage and the calibration sample.
 - `level-jump`: the chapter assumes more than the reader has at this point, given the reader level and the facts already taught.
+- `unexplained-reference`: the chapter relies on a document missing from "Reader's materials", such as a plan, a spec, or notes, without stating what it takes from it. Examples: "the plan's constraints forbid X" with the constraints never given, "the tests come from the plan" with no list of the tests, or "tick the steps in the plan". Naming the source is fine when the chapter also delivers its content. The fix states the requirement, rule, or test cases in the chapter, or removes the pointer.
 - `undefined-term`: a term used before the book explains it. Check earlier chapters and "Facts already taught" before reporting.
 - `incomplete-exercise`: a part of the shape is missing or hollow, such as a solution that summarizes without going line by line, a verify step with no observable result, or a task the reader can't solve from the page.
 - `invented-anecdote`: an account of something that happened, including any "when we...". Each must trace to "Hechos" or to git history. Search both. If you can't find it, report it.
