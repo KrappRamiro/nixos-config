@@ -31,6 +31,8 @@ These are the joins to reach for.
 
 **Ground a claim straight away.** State it, then give the case that proves it, opening with "For example" or its equivalent in the book's language. The reader should never hold an abstraction for long without something to stand on.
 
+**One idea per paragraph, one claim per sentence.** A paragraph explains one idea, and the joins carry the reader from that idea to the next paragraph. The joins happen between sentences. Never stack several topics into one sentence by chaining "which", "where", "since", and "so". When a sentence needs another clause to fit a new idea, give that idea its own sentence, and when the thought turns to a new idea, start a new paragraph. Judge this by the ideas, never by a count.
+
 ### One passage rebuilt
 
 Here is a passage whose sentences are correct and unjoined. Each one starts over, so the reader has to do the joining:
@@ -43,13 +45,36 @@ Here is the same material with the sentences joined:
 
 Notice how each sentence in the second version opens on something the sentence before it left in place.
 
+### An overloaded paragraph split
+
+The opposite failure is a paragraph whose sentences join, but each one carries several ideas at once:
+
+> A trait gives us two ways to call it, and the renderer needs the second. The first is generics (`fn draw<S: Shape>(shape: &S)`), where the compiler writes a copy of the function for each concrete type, which works for one shape at a time but can't hold a circle and a square in one array, since an array's elements share one type.
+
+Here is the same material starting from the reader's problem, with the code shown before its explanation and one idea per paragraph:
+
+> The renderer needs every shape in one list. Rust has two ways to write a function that accepts "any shape", and only one of them can build that list.
+>
+> The first is generics:
+>
+> ```rust
+> fn draw<S: Shape>(shape: &S) { ... }
+> ```
+>
+> The compiler writes a separate copy of `draw` for each concrete type, one for `Circle` and one for `Square`. Each copy knows exactly what it holds. That gives one shape at a time, never a list, because every element of an array has to share one type.
+
+The second version still joins: "that list" picks up the list the first sentence set down, and "each copy" picks up the copies. It reads more easily because no sentence asks the reader to hold three ideas before it ends.
+
 ### Keep the joins alive
 
 These are techniques, and each one has to do a job in the sentence that uses it. A phrase lifted from the samples that does no work in its sentence ("so much so that" with nothing leading up to it) is an AI tell of its own. Learn what the phrase does, then find the join that this particular thought wants.
 
 ## How a chapter moves
 
-- Open with a concrete situation or a question, then answer it in order ("First, ...").
+- Open with a concrete situation or a question, then answer it in order ("First, ..."). Open each section from the problem the reader has, so every idea in it arrives as part of the answer.
+- In a book about code, show the code before explaining it, and start from code the reader already knows when there is some.
+- When the prose describes something the reader has to picture, such as where values live in memory or what points to what, draw it next to the prose. `book-interactives` says how.
+- Point to a later chapter only when the reader needs to know that the thing is coming. Each forward reference is one more thing the reader has to hold.
 - Write declarative sentences that state a claim and then ground it.
 - Write as the authors, in the first person plural, with explicit opinions and the reasons for them ("we dislike that term because it is self-denigrating").
 - Allow dry parentheticals, and allow some bite when an opinion has earned it.

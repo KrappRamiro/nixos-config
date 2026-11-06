@@ -15,6 +15,9 @@ An interactive piece is a simulation that reproduces the real logic. It earns it
 | Simulator (inline script) | The reader should feed in their own input, or the logic has branches a slider can't show. |
 | Mermaid | The idea is a flow or a structure of boxes and arrows. This is the default for diagrams. |
 | Inline SVG | The figure needs a custom drawing that Mermaid can't express. |
+| Memory diagram (inline SVG) | The prose says where values live or what points to what: a pointer, a reference, a heap allocation, a table of functions. |
+
+A static figure follows a different rule from the interactive pieces. Whenever the prose asks the reader to build a picture in their head, draw that picture, even when every sentence is correct on its own. The figure sits beside the prose and never replaces it.
 
 ## Rules for every component
 
@@ -174,6 +177,44 @@ Keep inline SVG for custom figures. Use the theme tokens for color so that the d
   <figcaption>Figure 4-6. The path of one reading, drawn by hand</figcaption>
 </figure>
 ```
+
+### Memory diagrams
+
+*The Rust Programming Language* draws a `String` as a table of `ptr`, `len`, and `capacity` with an arrow into a second table holding the bytes. That figure is the model for any passage about memory. Each value is a box, a box holding a pointer has a cell for it, and an arrow leaves that cell and ends on what it points to. Label every cell with the field's name, and put a real value in it when the prose names one.
+
+A passage that says a trait object is "two pointers, one to the data and one to a table of functions" needs this figure:
+
+```html
+<figure id="fig-4-7">
+  <svg viewBox="0 0 460 170" role="img" aria-label="A &amp;dyn Shape holds two pointers: one to a Circle, one to the vtable for Circle">
+    <defs>
+      <marker id="fig-4-7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="var(--orange)"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="var(--line)" stroke-width="2">
+      <rect x="10" y="30" width="110" height="40"/>
+      <rect x="10" y="70" width="110" height="40"/>
+      <rect x="250" y="10" width="200" height="50"/>
+      <rect x="250" y="90" width="200" height="70"/>
+    </g>
+    <g stroke="var(--orange)" stroke-width="2" fill="none" marker-end="url(#fig-4-7-arrow)">
+      <path d="M120 50L248 35"/>
+      <path d="M120 90L248 120"/>
+    </g>
+    <text x="65" y="22" text-anchor="middle">&amp;dyn Shape</text>
+    <text x="65" y="55" text-anchor="middle">data</text>
+    <text x="65" y="95" text-anchor="middle">vtable</text>
+    <text x="350" y="40" text-anchor="middle">Circle { radius: 2.0 }</text>
+    <text x="350" y="112" text-anchor="middle">vtable for Circle</text>
+    <text x="350" y="132" text-anchor="middle">draw: Circle::draw</text>
+    <text x="350" y="150" text-anchor="middle">area: Circle::area</text>
+  </svg>
+  <figcaption>Figure 4-7. A trait object is two pointers, one to the value and one to its type's table of functions</figcaption>
+</figure>
+```
+
+Give a marker an id that starts with the figure's id, as `fig-4-7-arrow` does, because all chapters share one page and two markers with the same id would collide.
 
 ## Check it in a browser
 

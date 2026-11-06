@@ -155,6 +155,19 @@ class ContentTests(unittest.TestCase):
             self.assertNotIn("mannerism", text, path)
             self.assertIn("does no work in its sentence", text, path)
 
+    def test_voice_keeps_one_idea_per_paragraph(self):
+        voice = flat(read(FRONT_MATTER_FILES[0]))
+        self.assertIn("One idea per paragraph", voice)
+        self.assertIn("show the code before explaining it", voice)
+        reviewer = flat(read(FRONT_MATTER_FILES[-1]))
+        self.assertIn("stacks several ideas", reviewer)
+
+    def test_memory_passages_get_a_figure(self):
+        interactives = read(PLUGIN / "skills" / "book-interactives" / "SKILL.md")
+        self.assertIn("### Memory diagrams", interactives)
+        self.assertIn("draw it next to the prose", flat(read(FRONT_MATTER_FILES[0])))
+        self.assertIn("`missing-figure`", read(FRONT_MATTER_FILES[-1]))
+
     def test_voice_makes_no_claim_that_the_rewrite_adds_nothing(self):
         self.assertNotIn("adds no facts", flat(read(FRONT_MATTER_FILES[0])))
 
