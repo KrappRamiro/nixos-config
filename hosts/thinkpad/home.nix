@@ -85,7 +85,7 @@
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;
-  calibre.enable = true;
+  # calibre comes from calibre-kindle in configuration.nix (with unrar support)
   steam.enable = true;
   bluetoothFiles.enable = true;
   fonts.enable = true;

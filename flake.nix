@@ -142,13 +142,6 @@
                 # Overlays add or override packages in `pkgs`.
                 nixpkgs.overlays = [
                   inputs.nur.overlays.default
-                  (import ./overlays/ghostty-wuffs-fix.nix)
-                  (import ./overlays/calibre-unrardll-fix.nix)
-                  (import ./overlays/pyopenjtalk-plus-disable-test.nix)
-                  (import ./overlays/speechd-python-bindings-fix.nix)
-                  (import ./overlays/avrdude-no-docs.nix)
-                  (import ./overlays/ltrace-no-check.nix)
-                  (import ./overlays/pgadmin-no-importscheck.nix)
                 ];
               }
             )
@@ -167,8 +160,6 @@
               nixpkgs.config.allowUnfree = true;
               nixpkgs.overlays = [
                 inputs.nur.overlays.default
-                (import ./overlays/ghostty-wuffs-fix.nix)
-                (import ./overlays/ltrace-no-check.nix)
                 (import ./overlays/kiro-latest.nix)
               ];
             }
