@@ -235,6 +235,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # TZ: the clock module ignores /etc/localtime on some hosts; this was
+    # set on the old sway startup command.
+    systemd.user.services.waybar.Service = {
+      Environment = [ "TZ=America/Argentina/Buenos_Aires" ];
+      Restart = lib.mkForce "always";
+      RestartSec = 1;
+    };
+
     home.packages = with pkgs; [
       pwvucontrol # audio mixer (pipewire-native, GTK4)
       overskride # bluetooth manager (modern, GTK4)
@@ -243,6 +251,12 @@ in
 
     programs.waybar = {
       enable = true;
+      # Run as a user service instead of a sway `startup` command, so it
+      # comes back on its own. A deploy that restarts PipeWire makes waybar
+      # 0.15 abort ("pa_context_connect() failed"), and sway never relaunches
+      # its startup commands. Commands below use store paths because the
+      # service PATH on non-NixOS hosts lacks the Nix profile.
+      systemd.enable = true;
 
       # ============================================================
       # Layout: vertical bar on the left. Clock on top, workspaces in
@@ -360,7 +374,7 @@ in
             scroll-step = 5;
             tooltip-format = "Volumen: {volume}%";
             on-click = "${pwvucontrolToggle}/bin/toggle-pwvucontrol";
-            on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+            on-click-right = "${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
           };
           "pulseaudio/slider" = {
             min = 0;
@@ -449,7 +463,7 @@ in
           "custom/lock" = {
             format = "󰌾";
             tooltip-format = "Bloquear";
-            on-click = "veila lock";
+            on-click = "${config.programs.veila.package}/bin/veila lock";
           };
           "custom/suspend" = {
             format = "󰤄";
@@ -464,7 +478,7 @@ in
           "custom/logout" = {
             format = "󰍃";
             tooltip-format = "Cerrar sesión";
-            on-click = confirm "Cerrar sesión" "swaymsg exit";
+            on-click = confirm "Cerrar sesión" "${pkgs.sway}/bin/swaymsg exit";
           };
           "custom/reboot" = {
             format = "󰜉";
@@ -541,6 +555,21 @@ in
           border-radius: 12px;
           margin: 3px 2px;
           padding: 6px 0;
+        }
+
+        /* Waybar 0.16 packs a custom module's label inside a box at its
+           natural width, aligned left, so these pills shrink and drift off
+           center. Give them the full pill width, like the other pills
+           (40px border box minus the 1px border on each side). */
+        #custom-notification,
+        #custom-battery {
+          min-width: 38px;
+        }
+        /* Same inside the power drawer: 38px pill content minus the 3px
+           side margins set below. */
+        #custom-power, #custom-lock, #custom-suspend, #custom-hibernate,
+        #custom-logout, #custom-reboot, #custom-shutdown {
+          min-width: 32px;
         }
 
         /* Modules inside a group share the group's pill. */

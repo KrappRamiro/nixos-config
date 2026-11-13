@@ -72,9 +72,6 @@
         # Bare command names like "mako" or "waybar" would silently fail.
         startup =
           lib.optional config.mako.enable { command = "${pkgs.mako}/bin/mako"; }
-          ++ lib.optional config.waybar.enable {
-            command = "env TZ=America/Argentina/Buenos_Aires ${pkgs.waybar}/bin/waybar";
-          }
           ++ [ { command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"; } ];
         # nm-applet lives in the waybar tray and is the actual Wi-Fi picker
         # (lists nearby networks, connects, prompts for passwords) — the

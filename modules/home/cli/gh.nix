@@ -18,6 +18,7 @@ let
   ghWrapped = pkgs.symlinkJoin {
     name = "gh-per-repo-account";
     paths = [ pkgs.gh ];
+    meta.mainProgram = "gh";
     postBuild = ''
       rm $out/bin/gh
       cat > $out/bin/gh <<'EOF'
