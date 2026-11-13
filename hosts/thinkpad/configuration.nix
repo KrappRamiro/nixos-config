@@ -73,6 +73,11 @@
   # suspend when docked.
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
 
+  # Short press on the power button suspends; pressing it again wakes the
+  # machine (the ACPI power button is always a wake source). Holding it for
+  # ~4 s still forces a hard power-off in firmware.
+  services.logind.settings.Login.HandlePowerKey = "suspend";
+
   security.pam.loginLimits = [
     {
       domain = "*";

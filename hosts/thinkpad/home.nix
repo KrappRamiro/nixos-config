@@ -80,6 +80,7 @@
   screenshotin.enable = true;
   docker.enable = true;
   mako.enable = true;
+  osd.enable = true;
   claude.enable = true;
   claude.cloudflareMcp.enable = true;
   direnv.enable = true;

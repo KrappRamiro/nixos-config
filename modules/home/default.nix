@@ -39,5 +39,6 @@
     ./gui/gtk-theme.nix
     ./gui/kanshi.nix
     ./gui/battery-alarm.nix
+    ./gui/osd.nix
   ];
 }

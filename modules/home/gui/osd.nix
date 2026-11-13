@@ -1,0 +1,168 @@
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
+let
+  cfg = config.osd;
+  swayosd = config.services.swayosd.package;
+
+  # SwayOSD's own caps lock detection needs a root libinput backend that only
+  # reacts to a physical KEY_CAPSLOCK. Here Caps Lock is toggled with both
+  # Shifts (xkb shift:both_capslock), so watch the keyboard LEDs instead: they
+  # follow the xkb lock state no matter which keys toggled it.
+  capsWatcher = pkgs.writeShellApplication {
+    name = "osd-capslock-watcher";
+    runtimeInputs = [ swayosd ];
+    # Polls with builtins only (no fork per tick): read -t on a pipe that never
+    # gets data acts as a sleep.
+    text = ''
+      declare -A last
+      exec {never}<> <(:)
+      while true; do
+        # Grouped keyboards (built-in plus external) share the lock state, so
+        # one toggle flips several LEDs: show a single popup per tick.
+        changed=
+        for led in /sys/class/leds/*::capslock; do
+          [ -e "$led/brightness" ] || continue
+          name=''${led##*/}
+          read -r v < "$led/brightness" || continue
+          if [ -n "''${last[$name]:-}" ] && [ "''${last[$name]}" != "$v" ]; then
+            changed=$name
+          fi
+          last[$name]=$v
+        done
+        if [ -n "$changed" ]; then
+          swayosd-client --caps-lock-led "$changed" || true
+        fi
+        read -r -t 0.2 -u "$never" _ || true
+      done
+    '';
+  };
+in
+{
+  options.osd = {
+    enable = lib.mkEnableOption "on-screen popups for volume, brightness, mic, media and caps lock (SwayOSD)";
+
+    topMargin = lib.mkOption {
+      type = lib.types.numbers.between 0.0 1.0;
+      default = 0.5;
+      description = "Vertical position of the popup: 0 is the top edge, 0.5 the middle, 1 the bottom. It is always centered horizontally.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    services.swayosd = {
+      enable = true;
+      topMargin = cfg.topMargin;
+      stylePath = pkgs.writeText "swayosd-style.css" ''
+        /* Gruvbox dark, matching waybar and mako */
+        window#osd {
+          border-radius: 18px;
+          border: 2px solid #504945;
+          /* Opaque: over a video or game a translucent popup is hard to read. */
+          background: #1d2021;
+        }
+        window#osd #container {
+          margin: 18px 24px;
+        }
+        window#osd image,
+        window#osd label {
+          color: #ebdbb2;
+          font-family: "JetBrainsMono Nerd Font", sans-serif;
+          font-size: 15px;
+          font-weight: bold;
+        }
+        window#osd label {
+          margin-left: 12px;
+          min-width: 3em;
+        }
+        window#osd progressbar:disabled,
+        window#osd image:disabled {
+          opacity: 0.45;
+        }
+        window#osd progressbar,
+        window#osd segmentedprogress {
+          min-height: 8px;
+          min-width: 260px;
+          border-radius: 999px;
+          background: transparent;
+          border: none;
+        }
+        window#osd trough,
+        window#osd segment {
+          min-height: inherit;
+          border-radius: inherit;
+          border: none;
+          background: #3c3836;
+        }
+        window#osd progress,
+        window#osd segment.active {
+          min-height: inherit;
+          border-radius: inherit;
+          border: none;
+          background: #fabd2f;
+        }
+        window#osd segment {
+          margin-left: 8px;
+        }
+        window#osd segment:first-child {
+          margin-left: 0;
+        }
+      '';
+    };
+
+    # Route the media keys through swayosd-client so each press shows the
+    # popup. These replace the plain wpctl/brightnessctl/playerctl bindings
+    # in sway.nix. Both sides use mkOptionDefault so the attribute sets merge
+    # (a plain definition would win outright and drop every sway.nix binding),
+    # and mkForce on each key wins the per-key conflict.
+    wayland.windowManager.sway.config.keybindings =
+      let
+        osd = "exec ${swayosd}/bin/swayosd-client";
+      in
+      lib.mkOptionDefault (
+        lib.mapAttrs (_: lib.mkForce) {
+          "XF86AudioRaiseVolume" = "${osd} --output-volume raise";
+          "XF86AudioLowerVolume" = "${osd} --output-volume lower";
+          "XF86AudioMute" = "${osd} --output-volume mute-toggle";
+          # Same as sway.nix, plus the popup: keep the ThinkPad mic mute LED in sync.
+          "XF86AudioMicMute" =
+            "${osd} --input-volume mute-toggle && wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > /sys/class/leds/platform::micmute/brightness || echo 0 > /sys/class/leds/platform::micmute/brightness";
+          "XF86MonBrightnessUp" = "${osd} --brightness raise";
+          "XF86MonBrightnessDown" = "${osd} --brightness lower";
+          "XF86AudioPlay" = "${osd} --playerctl play-pause";
+          "XF86AudioPause" = "${osd} --playerctl play-pause";
+          "XF86AudioNext" = "${osd} --playerctl next";
+          "XF86AudioPrev" = "${osd} --playerctl prev";
+        }
+      );
+
+    # Server-wide defaults; the server reads this file on start.
+    xdg.configFile."swayosd/config.toml" = {
+      source = (pkgs.formats.toml { }).generate "swayosd-config.toml" {
+        server = {
+          show_percentage = true;
+          max_volume = 140; # same ceiling as the old wpctl -l 1.4 binding
+          duration = 1500;
+        };
+      };
+      onChange = "${pkgs.systemd}/bin/systemctl --user try-restart swayosd.service";
+    };
+
+    systemd.user.services.osd-capslock-watcher = {
+      Unit = {
+        Description = "Show the caps lock OSD when the caps lock LED changes";
+        After = [ "swayosd.service" ];
+        PartOf = [ "graphical-session.target" ];
+      };
+      Service = {
+        ExecStart = "${capsWatcher}/bin/osd-capslock-watcher";
+        Restart = "always";
+        RestartSec = 2;
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
+  };
+}

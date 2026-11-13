@@ -7,15 +7,18 @@
 let
   cfg = config.batteryAlarm;
 
-  # Short 2 kHz triple beep, generated at build time.
+  # Two soft descending chords (C+E, then G+B), generated at build time.
   tone = pkgs.runCommand "battery-alarm-tone.wav" { nativeBuildInputs = [ pkgs.sox ]; } ''
-    sox -n -r 48000 -c 2 -b 16 $out \
-      synth 0.15 sine 2000 pad 0 0.1 repeat 2 vol 0.9
+    sox \
+      "|sox -n -p synth 0.3 sine 523 sine 659 remix - fade h 0.05 0.3 0.15 vol 0.25" \
+      "|sox -n -p synth 0.5 sine 392 sine 494 remix - fade h 0.05 0.5 0.3 vol 0.25" \
+      -r 48000 -c 2 -b 16 $out
   '';
 
   alarm = pkgs.writeShellApplication {
     name = "battery-alarm";
     runtimeInputs = with pkgs; [
+      systemd # systemctl
       alsa-utils
       pulseaudio # pactl
       pipewire # pw-play
@@ -71,28 +74,67 @@ let
         return 0
       }
 
+      # True between quietStart and quietEnd (local time), wrapping past midnight.
+      in_quiet_hours() {
+        h=$(date +%-H)
+        start=${toString cfg.quietStart}
+        end=${toString cfg.quietEnd}
+        if [ "$start" -le "$end" ]; then
+          [ "$h" -ge "$start" ] && [ "$h" -lt "$end" ]
+        else
+          [ "$h" -ge "$start" ] || [ "$h" -lt "$end" ]
+        fi
+      }
+
       if [ "''${1:-}" = test ]; then
         play_on_speakers
         exit 0
       fi
 
       notified=0
+      grace=0
       while true; do
         capacity=$(cat "$bat/capacity" 2>/dev/null || echo 100)
         status=$(cat "$bat/status" 2>/dev/null || echo Unknown)
-        if [ "$status" = Discharging ] && [ "$capacity" -lt ${toString cfg.threshold} ]; then
+        if [ "$status" = Discharging ] && [ "$capacity" -le ${toString cfg.hibernateAt} ] && [ "$grace" -le 0 ]; then
+          echo "battery at $capacity%, discharging: hibernating"
+          notify-send -u critical "Batería crítica" "$capacity%. Hibernando..." || true
+          sleep 5
+          if systemctl hibernate; then
+            # systemctl returns right away; this sleep is paused while
+            # hibernated, so it ends a few seconds after resume.
+            sleep 15
+            capacity=$(cat "$bat/capacity" 2>/dev/null || echo 0)
+            notify-send -u critical "Enchufá el cargador" "Batería en $capacity%. Si no la enchufás, vuelve a hibernar en 2 minutos." || true
+          else
+            echo "hibernate failed"
+          fi
+          # Grace period so there is time to plug in the charger before
+          # hibernating again. The low-battery beep keeps going meanwhile.
+          grace=120
+          notified=1
+          continue
+        fi
+        if [ "$status" = Discharging ] && [ "$capacity" -le ${toString cfg.threshold} ]; then
           if [ "$notified" = 0 ]; then
             echo "battery at $capacity%, discharging: alarm on"
             notify-send -u critical "Batería baja" "$capacity% y descargando. Enchufá el cargador." || true
             notified=1
           fi
-          play_on_speakers
-          sleep ${toString cfg.interval}
+          if in_quiet_hours; then
+            sleep 30
+            grace=$((grace - 30))
+          else
+            play_on_speakers
+            sleep ${toString cfg.interval}
+            grace=$((grace - ${toString cfg.interval}))
+          fi
         else
           if [ "$notified" = 1 ]; then
             echo "battery at $capacity%, $status: alarm off"
             notified=0
           fi
+          grace=0
           sleep 30
         fi
       done
@@ -106,13 +148,31 @@ in
     threshold = lib.mkOption {
       type = lib.types.ints.between 1 100;
       default = 20;
-      description = "Battery percentage below which the alarm starts.";
+      description = "Battery percentage at or below which the alarm starts.";
+    };
+
+    hibernateAt = lib.mkOption {
+      type = lib.types.ints.between 0 100;
+      default = 15;
+      description = "Battery percentage at or below which the system hibernates while discharging. 0 disables it.";
     };
 
     interval = lib.mkOption {
       type = lib.types.ints.positive;
       default = 10;
       description = "Seconds between alarms while the battery stays low.";
+    };
+
+    quietStart = lib.mkOption {
+      type = lib.types.ints.between 0 23;
+      default = 22;
+      description = "Hour (local time) when quiet hours start. No beeps until quietEnd; the notification still shows.";
+    };
+
+    quietEnd = lib.mkOption {
+      type = lib.types.ints.between 0 23;
+      default = 9;
+      description = "Hour (local time) when quiet hours end. Set equal to quietStart to disable quiet hours.";
     };
 
     battery = lib.mkOption {
