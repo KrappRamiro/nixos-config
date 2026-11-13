@@ -121,6 +121,18 @@
     DesktopNames=sway;wlroots
   '';
 
+  # The soundcore Q30 ignores hardware volume (AT+VGS) in the HFP/HSP
+  # headset profile, which Meet switches to when it opens the mic: the sink
+  # sits at 0 and every change snaps back to 0. Leaving hfp_ag and hsp_ag
+  # out of the list makes PipeWire scale the volume in software for those
+  # profiles. A2DP keeps hardware volume. Read by Ubuntu's WirePlumber 0.5;
+  # takes effect after `systemctl --user restart wireplumber`.
+  xdg.configFile."wireplumber/wireplumber.conf.d/51-bluez-hfp-software-volume.conf".text = ''
+    monitor.bluez.properties = {
+      bluez5.hw-volume = [ hfp_hf hsp_hs a2dp_sink a2dp_source ]
+    }
+  '';
+
   # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS.
   # Chromium flags go on the command line: argv.json's "no-sandbox" is not
   # read by Chromium, so the wrapper adds --no-sandbox (the SUID sandbox can't

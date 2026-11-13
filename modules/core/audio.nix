@@ -19,14 +19,24 @@
       };
     };
 
-    # Bluetooth absolute volume support
-    wireplumber.extraConfig.bluetooth = {
-      "bluez-monitor.conf" = {
-        "properties" = {
-          "bluez5.enable-sbc-xq" = true;
-          "bluez5.enable-msbc" = true;
-          "bluez5.enable-hw-volume" = true;
-        };
+    # Bluetooth codecs and volume, in WirePlumber 0.5 syntax (the old
+    # "bluez-monitor.conf" = { properties = ...; } form was 0.4 and is
+    # ignored). Hardware volume stays on for A2DP but not for the HFP/HSP
+    # headset profile: the soundcore Q30 ignores AT+VGS there, so the sink
+    # sits at 0 in calls and every change snaps back. Leaving hfp_ag and
+    # hsp_ag out makes PipeWire scale those in software. Same fix as the
+    # wireplumber.conf.d file in hosts/ubuntu-gocloud/home.nix.
+    wireplumber.extraConfig."51-bluez" = {
+      "monitor.bluez.properties" = {
+        "bluez5.enable-sbc-xq" = true;
+        "bluez5.enable-msbc" = true;
+        "bluez5.enable-hw-volume" = true;
+        "bluez5.hw-volume" = [
+          "hfp_hf"
+          "hsp_hs"
+          "a2dp_sink"
+          "a2dp_source"
+        ];
       };
     };
 
