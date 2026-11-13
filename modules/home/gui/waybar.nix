@@ -139,6 +139,84 @@ let
     '';
   };
 
+  # Charge profile picker, opened by clicking the battery pill. Same three
+  # profiles as the `just battery-*` recipes; uses only the sudo rules
+  # modules/core/users.nix already grants (tlp and the charge_behaviour tee),
+  # through the /run/current-system paths those rules match.
+  chargeMenu = pkgs.writeShellApplication {
+    name = "charge-profile-menu";
+    runtimeInputs = [
+      pkgs.rofi
+      pkgs.procps
+      pkgs.gnugrep
+    ]
+    ++ lib.optional config.osd.enable config.services.swayosd.package;
+    text = ''
+      # Clicking the pill again closes the menu.
+      if pgrep -f 'rofi -dmenu -p Carga' > /dev/null; then
+        pkill -f 'rofi -dmenu -p Carga' || true
+        exit 0
+      fi
+
+      bat=/sys/class/power_supply/BAT0
+      sw=/run/current-system/sw/bin
+      behaviour=$(grep -oP '\[\K[^\]]+' "$bat/charge_behaviour" 2>/dev/null || echo auto)
+      stop=$(cat "$bat/charge_stop_threshold" 2>/dev/null || echo 80)
+      if [ "$behaviour" = inhibit-charge ]; then current=2
+      elif [ "$stop" -ge 100 ]; then current=1
+      else current=0
+      fi
+
+      THEME='
+      * { bg: #1d2021; bg-alt: #282828; sel: #3c3836; border: #504945;
+          fg: #ebdbb2; dim: #a89984; accent: #b8bb26;
+          background-color: transparent; text-color: @fg;
+          font: "JetBrainsMono Nerd Font Propo 11"; }
+      window { location: south west; anchor: south west; x-offset: 56px; y-offset: -60px;
+               width: 330px; background-color: @bg; border: 2px solid; border-color: @border;
+               border-radius: 14px; padding: 12px; }
+      mainbox { spacing: 8px; children: [ inputbar, listview ]; }
+      inputbar { children: [ prompt ]; padding: 0 4px; }
+      prompt { text-color: @accent; }
+      listview { lines: 3; spacing: 4px; fixed-height: false; scrollbar: false; }
+      element { padding: 8px 10px; border-radius: 10px; }
+      element normal.normal, element alternate.normal { background-color: transparent; text-color: @fg; }
+      element normal.active, element alternate.active { background-color: transparent; }
+      element selected.normal, element selected.active { background-color: @sel; text-color: @accent; }
+      element normal.active, element alternate.active { text-color: @accent; }
+      element-text { text-color: inherit; }
+      '
+
+      choice=$(printf '%s\n' \
+        "󰌪  Longevidad  (50-80%)" \
+        "󰁹  Carga completa  (100%)" \
+        "󰚥  Solo AC  (no carga)" \
+        | rofi -dmenu -p "Carga" -i -no-custom -no-config -format i \
+            -selected-row "$current" -a "$current" -theme-str "$THEME") || exit 0
+
+      case "$choice" in
+        0)
+          echo auto | sudo "$sw/tee" "$bat/charge_behaviour" > /dev/null
+          sudo "$sw/tlp" setcharge 50 80 BAT0 > /dev/null
+          msg="Perfil de carga: longevidad (50-80%)" ;;
+        1)
+          echo auto | sudo "$sw/tee" "$bat/charge_behaviour" > /dev/null
+          sudo "$sw/tlp" fullcharge BAT0 > /dev/null
+          msg="Perfil de carga: completa (100%)" ;;
+        2)
+          echo inhibit-charge | sudo "$sw/tee" "$bat/charge_behaviour" > /dev/null
+          msg="Perfil de carga: solo AC" ;;
+        *) exit 0 ;;
+      esac
+      ${
+        if config.osd.enable then
+          ''swayosd-client --custom-icon battery-good-charging-symbolic --custom-message "$msg"''
+        else
+          ''echo "$msg"''
+      }
+    '';
+  };
+
   micMuteSync = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; f=/sys/class/leds/platform::micmute/brightness; [ -w $f ] && { wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > $f || echo 0 > $f; }";
 
   # Bottom groups open upwards, away from the screen edge.
@@ -153,6 +231,7 @@ in
     enable = lib.mkEnableOption "Enables Waybar status bar";
     battery.enable = lib.mkEnableOption "laptop modules: battery and screen brightness";
     hibernate.enable = lib.mkEnableOption "a Hibernate button in the power drawer (only where swap and resume are set up)";
+    chargeProfiles.enable = lib.mkEnableOption "picking the charge profile by clicking the battery pill (needs TLP and the sudo rules in modules/core/users.nix)";
   };
 
   config = lib.mkIf cfg.enable {
@@ -342,6 +421,9 @@ in
             exec = "${batteryStatus}/bin/waybar-battery";
             return-type = "json";
             restart-interval = 5;
+          }
+          // lib.optionalAttrs cfg.chargeProfiles.enable {
+            on-click = "${chargeMenu}/bin/charge-profile-menu";
           };
 
           # ---------- Power: hover shows lock / suspend / logout / reboot / off ----------
