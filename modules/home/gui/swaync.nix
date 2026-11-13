@@ -148,8 +148,11 @@ in
         .notification-row .notification-background .notification.critical {
           border: 2px solid #fb4934;
         }
-        .notification-row .notification-background .notification.low {
-          opacity: 0.85;
+        /* Low urgency: dimmer text, never transparent (unreadable over a
+           light page). Every popup stays fully opaque. */
+        .notification-row .notification-background .notification.low .summary,
+        .notification-row .notification-background .notification.low .body {
+          color: #a89984;
         }
         .widget-title > label {
           font-weight: bold;
