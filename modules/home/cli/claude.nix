@@ -382,6 +382,15 @@ in
           inherit (pkgs.claude-code) meta version;
         };
 
+        # Claude Code writes to settings.json at runtime (/effort, /model,
+        # /config), which turns a store symlink into a real file and breaks
+        # the next switch with "would be clobbered". With this, activation
+        # merges the declared settings into a writable settings.json and
+        # plugins/known_marketplaces.json instead: declared keys win,
+        # keys Claude added are kept. Removing a declaration does not remove
+        # it from the file.
+        mutableSettings = true;
+
         marketplaces = {
           # DO NOT name this key "claude-plugins-official" (or any other name
           # Anthropic reserves for its own marketplaces). Claude Code's `/plugin`
@@ -643,7 +652,11 @@ in
       # (session data, telemetry, etc.), so it can't be a read-only nix store
       # symlink. We patch it via activation script instead.
       home.activation.cleanClaudeMarketplaces = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
-        rm -f "$HOME/.claude/plugins/known_marketplaces.json"
+        # Only the old store symlink: with mutableSettings the file is
+        # writable and merged after linkGeneration, so keep it.
+        if [ -L "$HOME/.claude/plugins/known_marketplaces.json" ]; then
+          rm -f "$HOME/.claude/plugins/known_marketplaces.json"
+        fi
       '';
 
       home.packages = [
