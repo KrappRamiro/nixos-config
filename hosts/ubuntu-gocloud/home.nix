@@ -133,6 +133,38 @@
     }
   '';
 
+  # The internal mic (Realtek ALC257) at source volume 1.0 gets +30 dB
+  # "Internal Mic Boost" plus +30 dB "Capture": it clips and hisses. 0.30
+  # maps to boost 0 dB and capture +28.5 dB, which sounds clean. Set at
+  # every login because Chrome's auto gain control can raise it again.
+  systemd.user.services.mic-gain = {
+    Unit = {
+      Description = "Set the internal mic volume to 0.30";
+      After = [ "wireplumber.service" ];
+    };
+    Service = {
+      Type = "oneshot";
+      UnsetEnvironment = [ "LD_LIBRARY_PATH" ];
+      ExecStart = toString (
+        pkgs.writeShellScript "mic-gain" ''
+          name=alsa_input.pci-0000_75_00.6.analog-stereo
+          for _ in $(seq 30); do
+            id=$(${pkgs.pipewire}/bin/pw-dump \
+              | ${pkgs.jq}/bin/jq -r --arg n "$name" \
+                  '.[] | select(.info.props["node.name"]? == $n) | .id' | head -1)
+            if [ -n "$id" ]; then
+              exec ${pkgs.wireplumber}/bin/wpctl set-volume "$id" 0.30
+            fi
+            sleep 1
+          done
+          echo "mic node $name not found" >&2
+          exit 1
+        ''
+      );
+    };
+    Install.WantedBy = [ "wireplumber.service" ];
+  };
+
   # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS.
   # Chromium flags go on the command line: argv.json's "no-sandbox" is not
   # read by Chromium, so the wrapper adds --no-sandbox (the SUID sandbox can't
@@ -154,6 +186,7 @@
 
   fonts.enable = true;
   sway.enable = true;
+  voiceFilter.enable = true;
   # swayidle and swaylock disabled on ubuntu-gocloud (no battery/lid concerns)
   sway.swayidle.enable = false;
   sway.swaylock.enable = false;

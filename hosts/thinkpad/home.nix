@@ -84,6 +84,7 @@
   docker.enable = true;
   swaync.enable = true; # notification center (replaces mako)
   osd.enable = true;
+  voiceFilter.enable = true;
   claude.enable = true;
   claude.cloudflareMcp.enable = true;
   direnv.enable = true;

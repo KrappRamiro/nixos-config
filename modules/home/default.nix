@@ -38,6 +38,7 @@
     ./gui/nemo.nix
     ./gui/gtk-theme.nix
     ./gui/kanshi.nix
+    ./gui/voice-filter.nix
     ./gui/battery-alarm.nix
     ./gui/osd.nix
     ./gui/swaync.nix
