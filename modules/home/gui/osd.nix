@@ -40,6 +40,28 @@ let
       done
     '';
   };
+  # Mic mute key: toggle with wpctl (synchronous, so the ThinkPad mic LED
+  # read sees the new state), then show a read-only popup. swayosd-client's
+  # own --input-volume changes state asynchronously and races the LED.
+  micToggle = pkgs.writeShellApplication {
+    name = "osd-mic-toggle";
+    runtimeInputs = [
+      swayosd
+      pkgs.wireplumber
+      pkgs.gnugrep
+    ];
+    text = ''
+      wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+      if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then
+        muted=1 icon=microphone-sensitivity-muted-symbolic msg="Micrófono silenciado"
+      else
+        muted=0 icon=microphone-sensitivity-high-symbolic msg="Micrófono activado"
+      fi
+      led=/sys/class/leds/platform::micmute/brightness
+      if [ -w "$led" ]; then echo "$muted" > "$led"; fi
+      swayosd-client --custom-icon "$icon" --custom-message "$msg"
+    '';
+  };
 in
 {
   options.osd = {
@@ -74,9 +96,17 @@ in
           font-size: 15px;
           font-weight: bold;
         }
-        window#osd label {
+        /* The percentage label carries the theme's .title-4 class, which
+           would otherwise override the size set above. */
+        window#osd label,
+        window#osd label.title-4 {
           margin-left: 12px;
           min-width: 3em;
+          /* Bold at small sizes smears ("%" especially); semibold at 17px
+             reads cleanly. Tabular digits keep the width steady. */
+          font-size: 17px;
+          font-weight: 600;
+          font-feature-settings: "tnum";
         }
         window#osd progressbar:disabled,
         window#osd image:disabled {
@@ -127,9 +157,7 @@ in
           "XF86AudioRaiseVolume" = "${osd} --output-volume raise";
           "XF86AudioLowerVolume" = "${osd} --output-volume lower";
           "XF86AudioMute" = "${osd} --output-volume mute-toggle";
-          # Same as sway.nix, plus the popup: keep the ThinkPad mic mute LED in sync.
-          "XF86AudioMicMute" =
-            "${osd} --input-volume mute-toggle && wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > /sys/class/leds/platform::micmute/brightness || echo 0 > /sys/class/leds/platform::micmute/brightness";
+          "XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
           "XF86MonBrightnessUp" = "${osd} --brightness raise";
           "XF86MonBrightnessDown" = "${osd} --brightness lower";
           "XF86AudioPlay" = "${osd} --playerctl play-pause";

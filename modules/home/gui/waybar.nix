@@ -8,8 +8,8 @@ let
   cfg = config.waybar;
 
   # Toggle a GUI helper: if a process matching the given binary path is
-  # already running, kill it; otherwise launch it. Lets each waybar pill
-  # double as an open/close button for its popover window.
+  # already running, kill it; otherwise launch it. Lets a waybar pill double
+  # as an open/close button for its window.
   toggleApp =
     appPath:
     pkgs.writeShellApplication {
@@ -27,77 +27,132 @@ let
   pwvucontrolToggle = toggleApp "${pkgs.pwvucontrol}/bin/pwvucontrol";
   overskrideToggle = toggleApp "${pkgs.overskride}/bin/overskride";
 
-  # Small rofi-based power menu — toggles itself on repeated waybar clicks.
-  powerMenu = pkgs.writeShellApplication {
-    name = "power-menu";
+  # Asks before logout/reboot/shutdown, the same way sway's exit binding does.
+  confirm =
+    label: cmd:
+    "${pkgs.sway}/bin/swaynag -t warning -m '${label}?' -b 'Sí, ${lib.toLower label}' '${cmd}'";
+
+  # Battery pill. Same information the old 30 s poller showed (charge, Wh,
+  # status, charge profile, charger, power draw, time estimate) plus health,
+  # but driven by power_supply uevents: plugging or unplugging the charger
+  # shows up at once, and a 15 s tick keeps the percentage fresh.
+  batteryStatus = pkgs.writeShellApplication {
+    name = "waybar-battery";
     runtimeInputs = with pkgs; [
-      rofi
-      swaylock
-      sway
-      systemd
-      procps
+      systemd # udevadm
+      gawk
+      gnugrep
+      jq
     ];
     text = ''
-      # Toggle: if our rofi power menu is up, dismiss it.
-      if pgrep -f 'rofi -dmenu -i -p Power' > /dev/null; then
-        pkill -f 'rofi -dmenu -i -p Power' || true
-        exit 0
-      fi
+      bat=
+      for d in /sys/class/power_supply/BAT*; do [ -e "$d" ] && bat=$d && break; done
+      [ -n "$bat" ] || exit 0
+      val() { local v; read -r v < "$bat/$1" 2>/dev/null && echo "$v" || echo "$2"; }
+      wh() { awk -v x="$1" 'BEGIN { printf "%.1f", x / 1000000 }'; }
 
-      THEME='
-      * {
-        bg:        #1d2021;
-        bg-alt:    #282828;
-        fg:        #ebdbb2;
-        red:       #fb4934;
-        font:      "JetBrainsMono Nerd Font Mono 11";
-        background-color: transparent;
-        text-color: @fg;
-      }
-      window {
-        background-color: @bg;
-        border: 2px solid;
-        border-color: @red;
-        border-radius: 12px;
-        padding: 10px;
-        width: 200px;
-        location: south west;
-        anchor: south west;
-        x-offset: 50px;
-        y-offset: -20px;
-      }
-      inputbar {
-        background-color: @bg-alt;
-        border-radius: 8px;
-        padding: 8px 12px;
-        spacing: 8px;
-        margin: 0 0 8px 0;
-      }
-      prompt { text-color: @red; }
-      entry { placeholder: ""; }
-      listview { spacing: 4px; }
-      element { padding: 8px 12px; border-radius: 6px; }
-      element selected { background-color: @red; text-color: @bg; }
-      element-text { text-color: inherit; }
-      '
+      build() {
+        capacity=$(val capacity 0)
+        status=$(val status Unknown)
+        power_now=$(val power_now 0)
+        energy_now=$(val energy_now 0)
+        energy_full=$(val energy_full 0)
+        energy_design=$(val energy_full_design 0)
+        start=$(val charge_start_threshold "")
+        stop=$(val charge_stop_threshold "")
+        behaviour=$(grep -oP '\[\K[^\]]+' "$bat/charge_behaviour" 2>/dev/null || echo auto)
 
-      selected=$(printf '%s\n' Lock Logout Suspend Reboot Shutdown \
-        | rofi -dmenu -i -p Power -theme-str "$THEME" -no-config)
+        # The mains supply is not always called AC (ADP1 on some Lenovos).
+        ac=0
+        for t in /sys/class/power_supply/*/type; do
+          if [ "$(cat "$t" 2>/dev/null)" = Mains ]; then
+            ac=$(cat "''${t%/type}/online" 2>/dev/null || echo 0)
+            break
+          fi
+        done
 
-      case "$selected" in
-        Lock)     exec swaylock ;;
-        Logout)   exec swaymsg exit ;;
-        Suspend)  exec systemctl suspend ;;
-        Reboot)   exec systemctl reboot ;;
-        Shutdown) exec systemctl poweroff ;;
-      esac
+        icons=(󰁺 󰁻 󰁼 󰁽 󰁾 󰁿 󰂀 󰂁 󰂂 󰁹)
+        i=$(( capacity / 10 - 1 )); [ "$i" -lt 0 ] && i=0; [ "$i" -gt 9 ] && i=9
+        icon=''${icons[$i]}
+        class=ok
+        if [ "$status" = Charging ]; then icon=󰂄; class=charging
+        elif [ "$ac" = 1 ]; then icon=󰚥; class=plugged
+        elif [ "$capacity" -le 20 ]; then class=critical
+        elif [ "$capacity" -le 30 ]; then class=warning
+        fi
+
+        case "$status" in
+          Charging) status_es="cargando" ;;
+          Discharging) status_es="descargando" ;;
+          Full) status_es="completa" ;;
+          "Not charging") status_es="sin cargar" ;;
+          *) status_es="$status" ;;
+        esac
+
+        tip="Batería: $capacity%"
+        if [ "$energy_full" -gt 0 ]; then
+          tip="$tip ($(wh "$energy_now") Wh / $(wh "$energy_full") Wh)"
+        fi
+        tip="$tip, $status_es"
+
+        if [ "$behaviour" = inhibit-charge ]; then
+          tip="$tip"$'\n'"Perfil de carga: solo AC"
+        elif [ -n "$start" ] && [ -n "$stop" ]; then
+          tip="$tip"$'\n'"Perfil de carga: $start-$stop%"
+        fi
+
+        if [ "$ac" = 1 ]; then
+          tip="$tip"$'\n'"Cargador: conectado"
+        else
+          tip="$tip"$'\n'"Cargador: desconectado"
+        fi
+
+        if [ "$power_now" -gt 0 ]; then
+          tip="$tip"$'\n'"Consumo: $(wh "$power_now") W"
+          # µWh / µW = hours
+          if [ "$status" = Discharging ] && [ "$energy_now" -gt 0 ]; then
+            tip="$tip"$'\n'$(awk -v e="$energy_now" -v p="$power_now" \
+              'BEGIN { m = int(e / p * 60); printf "Tiempo restante: %dh %02dm", int(m / 60), m % 60 }')
+          elif [ "$status" = Charging ] && [ "$energy_full" -gt 0 ]; then
+            tip="$tip"$'\n'$(awk -v e="$energy_now" -v f="$energy_full" -v p="$power_now" \
+              'BEGIN { m = int((f - e) / p * 60); printf "Tiempo hasta carga completa: %dh %02dm", int(m / 60), m % 60 }')
+          fi
+        fi
+
+        if [ "$energy_design" -gt 0 ] && [ "$energy_full" -gt 0 ]; then
+          tip="$tip"$'\n'"Salud: $(awk -v f="$energy_full" -v d="$energy_design" 'BEGIN { printf "%d", f * 100 / d }')%"
+        fi
+
+        jq -nc --arg text "<span size='15pt'>$icon</span>"$'\n'"$capacity" \
+          --arg tooltip "$tip" --arg class "$class" \
+          '{text: $text, tooltip: $tooltip, class: $class}'
+      }
+
+      last=
+      emit() { out=$(build); if [ "$out" != "$last" ]; then echo "$out"; last=$out; fi; }
+
+      emit
+      {
+        udevadm monitor --udev --subsystem-match=power_supply &
+        while sleep 15; do echo tick; done
+      } | while read -r _; do emit; done
     '';
+  };
+
+  micMuteSync = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; f=/sys/class/leds/platform::micmute/brightness; [ -w $f ] && { wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > $f || echo 0 > $f; }";
+
+  # Bottom groups open upwards, away from the screen edge.
+  drawer = {
+    transition-duration = 250;
+    transition-left-to-right = false;
+    children-class = "drawer-child";
   };
 in
 {
   options.waybar = {
     enable = lib.mkEnableOption "Enables Waybar status bar";
-    battery.enable = lib.mkEnableOption "Show battery profile module (laptops only)";
+    battery.enable = lib.mkEnableOption "laptop modules: battery and screen brightness";
+    hibernate.enable = lib.mkEnableOption "a Hibernate button in the power drawer (only where swap and resume are set up)";
   };
 
   config = lib.mkIf cfg.enable {
@@ -111,236 +166,247 @@ in
       enable = true;
 
       # ============================================================
-      # Layout — vertical, three pills (top/middle/bottom).
-      # Inspired by Pipshag/dotfiles_kitties, recolored to gruvbox dark.
+      # Layout: vertical bar on the left. Clock on top, workspaces in
+      # the middle, system pills at the bottom. Pills that have more
+      # to show are drawers (Waybar's group "drawer"): hovering the
+      # icon slides out a slider or extra buttons, as in GNOME's and
+      # Windows 11's quick settings.
+      # Pattern from the Waybar wiki (Module: Group) and configs such
+      # as ashish-kus/waybar-minimal; event-driven native modules
+      # instead of polling scripts.
       # ============================================================
       settings = [
-        (
-          {
-            layer = "top";
-            position = "left";
-            width = 36;
-            spacing = 2;
-            margin-top = 4;
-            margin-bottom = 4;
-            margin-left = 4;
+        {
+          layer = "top";
+          position = "left";
+          width = 40;
+          spacing = 0;
+          margin-top = 4;
+          margin-bottom = 4;
+          margin-left = 4;
 
-            modules-left = [
-              "clock"
-              "tray"
-            ];
-            modules-center = [ "sway/workspaces" ];
-            modules-right = [
-              "wireplumber"
-              "bluetooth"
-            ]
-            ++ lib.optional cfg.battery.enable "custom/battery-profile"
-            ++ [ "custom/power" ];
+          # Clock, then the tray (nm-applet is the Wi-Fi picker) and the
+          # notification bell right under it.
+          modules-left = [
+            "clock"
+            "tray"
+          ]
+          ++ lib.optional config.swaync.enable "custom/notification";
+          modules-center = [ "sway/workspaces" ];
+          # No separate network pill: nm-applet in the tray covers Wi-Fi.
+          modules-right = [
+            "group/audio"
+          ]
+          ++ lib.optionals cfg.battery.enable [ "group/display" ]
+          ++ [ "bluetooth" ]
+          ++ lib.optionals cfg.battery.enable [ "custom/battery" ]
+          ++ [ "group/power" ];
 
-            "sway/workspaces" = {
-              disable-scroll = true;
-              all-outputs = true;
-              format = "{index}";
-            };
+          "sway/workspaces" = {
+            disable-scroll = true;
+            all-outputs = true;
+            format = "{index}";
+          };
 
-            clock = {
-              tooltip = true;
-              format = "{:%H\n%M}";
-              tooltip-format = "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>";
-              calendar = {
-                mode = "month";
-                mode-mon-col = 3;
-                weeks-pos = "right";
-                on-scroll = 1;
-                format = {
-                  months = "<span color='#fabd2f'><b>{}</b></span>";
-                  days = "<span color='#ebdbb2'><b>{}</b></span>";
-                  weeks = "<span color='#83a598'><b>W{}</b></span>";
-                  weekdays = "<span color='#fe8019'><b>{}</b></span>";
-                  today = "<span color='#fb4934'><b><u>{}</u></b></span>";
-                };
+          clock = {
+            format = "{:%H\n%M}";
+            tooltip-format = "<big>{:%A %d de %B}</big>\n<tt><small>{calendar}</small></tt>";
+            calendar = {
+              mode = "month";
+              weeks-pos = "right";
+              on-scroll = 1;
+              format = {
+                months = "<span color='#fabd2f'><b>{}</b></span>";
+                days = "<span color='#ebdbb2'>{}</span>";
+                weeks = "<span color='#83a598'><b>W{}</b></span>";
+                weekdays = "<span color='#fe8019'><b>{}</b></span>";
+                today = "<span color='#fb4934'><b><u>{}</u></b></span>";
               };
             };
-
-            tray = {
-              icon-size = 16;
-              spacing = 6;
-              show-passive-items = true;
+            actions = {
+              on-scroll-up = "shift_up";
+              on-scroll-down = "shift_down";
+              on-click-right = "mode";
             };
+          };
 
-            wireplumber = {
-              format = "{icon}";
-              format-muted = "";
-              format-icons = [
-                ""
-                ""
-                ""
-              ];
-              tooltip-format = "{volume}%";
-              on-click = "${pwvucontrolToggle}/bin/toggle-pwvucontrol";
-              on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
-              on-scroll-up = "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+";
-              on-scroll-down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-";
-              scroll-step = 5;
+          tray = {
+            icon-size = 16;
+            spacing = 8;
+            show-passive-items = true; # dimmed by the .passive CSS rule
+          };
+
+          # ---------- Notification center (SwayNC) ----------
+          # Pattern from the SwayNC README: swaync-client streams the state.
+          "custom/notification" = {
+            exec = "${config.services.swaync.package}/bin/swaync-client --subscribe-waybar";
+            return-type = "json";
+            escape = true;
+            format = "{icon}";
+            format-icons = {
+              notification = "󰂚";
+              none = "󰂜";
+              dnd-notification = "󰂛";
+              dnd-none = "󰂛";
+              inhibited-notification = "󰂚";
+              inhibited-none = "󰂜";
+              dnd-inhibited-notification = "󰂛";
+              dnd-inhibited-none = "󰂛";
             };
+            tooltip = false;
+            on-click = "${config.services.swaync.package}/bin/swaync-client --toggle-panel --skip-wait";
+            on-click-right = "${config.services.swaync.package}/bin/swaync-client --toggle-dnd --skip-wait";
+          };
 
-            bluetooth = {
-              format = "";
-              format-disabled = "";
-              format-off = "";
-              format-on = "";
-              format-connected = "";
-              format-connected-battery = "";
-              tooltip-format = "{controller_alias}";
-              tooltip-format-connected = "{controller_alias}\n{num_connections} connected\n{device_enumerate}";
-              tooltip-format-enumerate-connected = "{device_alias}";
-              on-click = "${overskrideToggle}/bin/toggle-overskride";
-            };
+          # ---------- Audio: icon + %, hover shows slider and mic ----------
+          "group/audio" = {
+            orientation = "inherit";
+            inherit drawer;
+            modules = [
+              "wireplumber"
+              "wireplumber#mic"
+              "pulseaudio/slider"
+            ];
+          };
+          wireplumber = {
+            justify = "center"; # center the shorter line of the two
+            format = "<span size='15pt'>{icon}</span>\n{volume}";
+            format-muted = "<span size='15pt'>󰝟</span>\nmute";
+            format-icons = [
+              "󰕿"
+              "󰖀"
+              "󰕾"
+            ];
+            max-volume = 140;
+            scroll-step = 5;
+            tooltip-format = "Volumen: {volume}%";
+            on-click = "${pwvucontrolToggle}/bin/toggle-pwvucontrol";
+            on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+          };
+          "pulseaudio/slider" = {
+            min = 0;
+            max = 140; # same ceiling as wireplumber max-volume and SwayOSD
+            orientation = "vertical";
+          };
+          "wireplumber#mic" = {
+            node-type = "Audio/Source";
+            format = "󰍬";
+            format-muted = "󰍭";
+            tooltip-format = "Micrófono: {volume}%";
+            on-click = micMuteSync;
+            scroll-step = 5;
+          };
 
-            "custom/power" = {
-              format = "";
-              on-click = "${powerMenu}/bin/power-menu";
-              tooltip = false;
-            };
-          }
-          // lib.optionalAttrs cfg.battery.enable {
-            "custom/battery-profile" = {
-              exec = pkgs.writeShellScript "battery-profile" ''
-                capacity=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo "?")
-                start=$(cat /sys/class/power_supply/BAT0/charge_start_threshold 2>/dev/null || echo "?")
-                stop=$(cat /sys/class/power_supply/BAT0/charge_stop_threshold 2>/dev/null || echo "?")
-                behaviour=$(cat /sys/class/power_supply/BAT0/charge_behaviour 2>/dev/null | grep -oP '\[\K[^\]]+' || echo "?")
-                status=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo "?")
-                power_now=$(cat /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo "0")
-                energy_now=$(cat /sys/class/power_supply/BAT0/energy_now 2>/dev/null || echo "0")
-                energy_full=$(cat /sys/class/power_supply/BAT0/energy_full 2>/dev/null || echo "0")
+          # ---------- Screen brightness (laptop) ----------
+          "group/display" = {
+            orientation = "inherit";
+            inherit drawer;
+            modules = [
+              "backlight"
+              "backlight/slider"
+            ];
+          };
+          backlight = {
+            justify = "center"; # center the shorter line of the two
+            format = "<span size='15pt'>{icon}</span>\n{percent}";
+            format-icons = [
+              "󰃞"
+              "󰃟"
+              "󰃠"
+            ];
+            tooltip-format = "Brillo: {percent}%";
+            on-scroll-up = "${pkgs.brightnessctl}/bin/brightnessctl s 5%+";
+            on-scroll-down = "${pkgs.brightnessctl}/bin/brightnessctl s 5%-";
+          };
+          "backlight/slider" = {
+            min = 5;
+            max = 100;
+            orientation = "vertical";
+          };
 
-                # Mains supply isn't always named "AC" (e.g. "ADP1" on some
-                # Lenovo boards), so find whichever power_supply reports
-                # type "Mains" instead of hardcoding the device name.
-                ac="0"
-                for mains_type in /sys/class/power_supply/*/type; do
-                  if [ "$(cat "''${mains_type}" 2>/dev/null)" = "Mains" ]; then
-                    ac=$(cat "''${mains_type%/type}/online" 2>/dev/null || echo "0")
-                    break
-                  fi
-                done
+          bluetooth = {
+            format = "󰂯";
+            format-off = "󰂲";
+            format-disabled = "󰂲";
+            format-connected = "󰂱";
+            tooltip-format = "{controller_alias}: {status}";
+            tooltip-format-connected = "{controller_alias}\n{device_enumerate}";
+            tooltip-format-enumerate-connected = "{device_alias}";
+            tooltip-format-enumerate-connected-battery = "{device_alias} ({device_battery_percentage}%)";
+            on-click = "${overskrideToggle}/bin/toggle-overskride";
+          };
 
-                if [ "''${ac}" = "1" ]; then
-                  icon=""
-                elif [ "''${capacity}" -ge 80 ] 2>/dev/null; then icon=""
-                elif [ "''${capacity}" -ge 60 ] 2>/dev/null; then icon=""
-                elif [ "''${capacity}" -ge 40 ] 2>/dev/null; then icon=""
-                elif [ "''${capacity}" -ge 20 ] 2>/dev/null; then icon=""
-                else icon=""
-                fi
+          # ---------- Battery (laptop): full details in the tooltip ----------
+          "custom/battery" = {
+            justify = "center"; # center the shorter line of the two
+            exec = "${batteryStatus}/bin/waybar-battery";
+            return-type = "json";
+            restart-interval = 5;
+          };
 
-                class="ok"
-                if [ "''${capacity}" -le 15 ] 2>/dev/null; then class="critical"
-                elif [ "''${capacity}" -le 30 ] 2>/dev/null; then class="warning"
-                fi
-
-                if [ "''${behaviour}" = "inhibit-charge" ]; then
-                  profile="AC-only"
-                elif [ "''${start}" = "?" ] && [ "''${stop}" = "?" ]; then
-                  # No charge-threshold sysfs on this hardware (e.g. plain
-                  # ACPI battery instead of thinkpad_acpi) — omit the line
-                  # instead of showing a meaningless "?-?%".
-                  profile=""
-                else
-                  profile="''${start}-''${stop}%"
-                fi
-
-                if [ "''${ac}" = "1" ]; then
-                  charger="connected"
-                else
-                  charger="not connected"
-                fi
-
-                # power_now/energy_now/energy_full are in µW/µWh, so
-                # energy_now / power_now already comes out in hours —
-                # awk does the division since bash has no floats.
-                watts=""
-                time_est=""
-                energy_now_wh=""
-                energy_full_wh=""
-                if [ "''${power_now}" -gt 0 ] 2>/dev/null; then
-                  watts=$(${pkgs.gawk}/bin/awk -v p="''${power_now}" 'BEGIN { printf "%.1f", p / 1000000 }')
-
-                  if [ "''${status}" = "Discharging" ] && [ "''${energy_now}" -gt 0 ] 2>/dev/null; then
-                    time_est=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" -v p="''${power_now}" \
-                      'BEGIN { m = int(e / p * 60); printf "Time left: %dh %02dm", int(m / 60), m % 60 }')
-                  elif [ "''${status}" = "Charging" ] && [ "''${energy_full}" -gt 0 ] 2>/dev/null; then
-                    time_est=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" -v f="''${energy_full}" -v p="''${power_now}" \
-                      'BEGIN { m = int((f - e) / p * 60); printf "Time to full: %dh %02dm", int(m / 60), m % 60 }')
-                  fi
-                fi
-
-                # energy_now/energy_full are capacity (Wh), not a rate —
-                # distinct from power_now (W), which is the draw/charge
-                # rate shown separately as "Power Draw" below.
-                if [ "''${energy_full}" -gt 0 ] 2>/dev/null; then
-                  energy_now_wh=$(${pkgs.gawk}/bin/awk -v e="''${energy_now}" 'BEGIN { printf "%.1f", e / 1000000 }')
-                  energy_full_wh=$(${pkgs.gawk}/bin/awk -v f="''${energy_full}" 'BEGIN { printf "%.1f", f / 1000000 }')
-                fi
-
-                # printf interprets \n in its format string into a real
-                # newline; plain string interpolation doesn't (neither Nix
-                # nor bash double quotes treat \n as an escape here) — it
-                # used to land as literal backslash-n text in the tooltip.
-                if [ -n "''${energy_full_wh}" ]; then
-                  tooltip=$(printf 'Battery: %s%% (%s Wh / %s Wh) — %s' \
-                    "''${capacity}" "''${energy_now_wh}" "''${energy_full_wh}" "''${status}")
-                else
-                  tooltip=$(printf 'Battery: %s%% — %s' "''${capacity}" "''${status}")
-                fi
-
-                if [ -n "''${profile}" ]; then
-                  tooltip=$(printf '%s\nProfile: %s' "''${tooltip}" "''${profile}")
-                fi
-
-                tooltip=$(printf '%s\nCharger: %s' "''${tooltip}" "''${charger}")
-
-                if [ -n "''${watts}" ]; then
-                  tooltip=$(printf '%s\nPower Draw: %s W' "''${tooltip}" "''${watts}")
-                fi
-                if [ -n "''${time_est}" ]; then
-                  tooltip=$(printf '%s\n%s' "''${tooltip}" "''${time_est}")
-                fi
-
-                ${pkgs.jq}/bin/jq -nc \
-                  --arg text "''${icon}" \
-                  --arg tooltip "''${tooltip}" \
-                  --arg class "''${class}" \
-                  '{text: $text, tooltip: $tooltip, class: $class}'
-              '';
-              return-type = "json";
-              interval = 30;
-            };
-          }
-        )
+          # ---------- Power: hover shows lock / suspend / logout / reboot / off ----------
+          "group/power" = {
+            orientation = "inherit";
+            inherit drawer;
+            modules = [
+              "custom/power"
+              "custom/lock"
+              "custom/suspend"
+            ]
+            ++ lib.optional cfg.hibernate.enable "custom/hibernate"
+            ++ [
+              "custom/logout"
+              "custom/reboot"
+              "custom/shutdown"
+            ];
+          };
+          "custom/power" = {
+            format = "⏻";
+            tooltip = false;
+          };
+          "custom/lock" = {
+            format = "󰌾";
+            tooltip-format = "Bloquear";
+            on-click = "veila lock";
+          };
+          "custom/suspend" = {
+            format = "󰤄";
+            tooltip-format = "Suspender";
+            on-click = "systemctl suspend";
+          };
+          "custom/hibernate" = {
+            format = "󰋊";
+            tooltip-format = "Hibernar";
+            on-click = "systemctl hibernate";
+          };
+          "custom/logout" = {
+            format = "󰍃";
+            tooltip-format = "Cerrar sesión";
+            on-click = confirm "Cerrar sesión" "swaymsg exit";
+          };
+          "custom/reboot" = {
+            format = "󰜉";
+            tooltip-format = "Reiniciar";
+            on-click = confirm "Reiniciar" "systemctl reboot";
+          };
+          "custom/shutdown" = {
+            format = "󰐥";
+            tooltip-format = "Apagar";
+            on-click = confirm "Apagar" "systemctl poweroff";
+          };
+        }
       ];
 
       # ============================================================
-      # CSS — gruvbox dark, three pill containers (top/center/bottom)
+      # CSS: gruvbox dark, one pill per module/group, accent by color
       # ============================================================
       style = ''
-        /* ============================================================
-           Gruvbox Dark + Zilero232 styling pattern adapted to vertical.
-           Reference: https://github.com/Zilero232/arch-install-kit
-           ============================================================
-           Palette
-           bg0_h:#1d2021  bg0:#282828  bg1:#3c3836  bg2:#504945  bg3:#665c54
-           fg1:#ebdbb2    fg4:#a89984
-           red:#fb4934    green:#b8bb26   yellow:#fabd2f   orange:#fe8019
-           blue:#83a598   purple:#d3869b  aqua:#8ec07c                    */
-
         @define-color base    #1d2021;
         @define-color surface #282828;
-        @define-color border  #3c3836;
-        @define-color muted   #665c54;
+        @define-color hover   #3c3836;
+        @define-color border  #504945;
+        @define-color muted   #7c6f64;
         @define-color text    #ebdbb2;
-
         @define-color red     #fb4934;
         @define-color green   #b8bb26;
         @define-color yellow  #fabd2f;
@@ -352,7 +418,9 @@ in
         * {
           border: none;
           border-radius: 0;
-          font-family: "JetBrainsMono Nerd Font Mono", "Symbols Nerd Font Mono", "Symbols Nerd Font", monospace;
+          /* Propo: icons get their own width and center in the pill; the plain
+             variant draws them two cells wide, pushed to the left. */
+          font-family: "JetBrainsMono Nerd Font Propo", "Symbols Nerd Font", monospace;
           font-size: 14px;
           font-weight: 600;
           min-height: 0;
@@ -361,125 +429,147 @@ in
         }
 
         window#waybar {
-          background: rgba(15, 15, 20, 0.4);
+          background: transparent;
           color: @text;
         }
 
         tooltip {
           background: @base;
+          border: 1px solid @border;
+          border-radius: 10px;
+        }
+        tooltip label {
           color: @text;
-          border: 1px solid @border;
-          border-radius: 8px;
-          padding: 6px 10px;
+          font-size: 12px;
+          padding: 4px 6px;
         }
-        tooltip label { color: @text; font-size: 12px; }
 
-        /* ---- Workspaces (own container with bordered buttons) ---- */
-        #workspaces {
+        /* ---- Pills ---- */
+        #clock,
+        #tray,
+        #workspaces,
+        #audio,
+        #display,
+        #bluetooth,
+        #custom-notification,
+        #custom-battery,
+        #power {
           background: @base;
-          padding: 4px;
-          margin: 6px 4px;
-          border-radius: 12px;
           border: 1px solid @border;
+          border-radius: 12px;
+          margin: 3px 2px;
+          padding: 6px 0;
         }
+
+        /* Modules inside a group share the group's pill. */
+        #wireplumber, #wireplumber.mic, #backlight,
+        #custom-power, #custom-lock, #custom-suspend, #custom-hibernate,
+        #custom-logout, #custom-reboot, #custom-shutdown {
+          padding: 4px 0;
+          border-radius: 8px;
+          margin: 0 3px;
+          transition: background 150ms ease, color 150ms ease;
+        }
+        #wireplumber:hover, #backlight:hover, #custom-battery:hover,
+        #custom-lock:hover, #custom-suspend:hover, #custom-hibernate:hover, #custom-logout:hover,
+        #custom-reboot:hover, #custom-shutdown:hover,
+        #bluetooth:hover {
+          background: @hover;
+        }
+
+        /* Two-line modules: icon over a small number. */
+        #wireplumber, #backlight, #custom-battery {
+          font-size: 11px;
+        }
+
+        /* ---- Clock ---- */
+        #clock {
+          color: @aqua;
+          font-size: 13px;
+          font-weight: bold;
+        }
+
+        /* ---- Tray ---- */
+        #tray > .passive { opacity: 0.6; }
+        #tray > .needs-attention { background: @red; border-radius: 6px; }
+
+        /* ---- Workspaces ---- */
+        #workspaces { padding: 3px; }
         #workspaces button {
           padding: 4px 0;
           margin: 2px 0;
-          background: @base;
           color: @muted;
           border-radius: 8px;
-          border: 1px solid @border;
-          font-weight: bold;
-          min-width: 22px;
-          transition: all 0.2s ease;
+          transition: background 150ms ease, color 150ms ease;
         }
-        #workspaces button:hover {
-          background: #3c3836;
-          color: @text;
-          border-color: @blue;
-        }
-        #workspaces button.focused {
-          background: @yellow;
-          color: @base;
-          border-color: @orange;
-        }
-        #workspaces button.urgent {
-          background: @red;
-          color: @base;
-          border-color: @red;
-        }
-        #workspaces button.empty { opacity: 0.3; }
+        #workspaces button:hover { background: @hover; color: @text; }
+        #workspaces button.focused { background: @yellow; color: @base; }
+        #workspaces button.urgent { background: @red; color: @base; }
 
-        /* ---- Clock (top accent — solid background like Zilero) ---- */
-        #clock {
-          background: @aqua;
-          color: @base;
-          font-weight: bold;
-          margin: 6px 4px;
-          padding: 8px 0;
-          border-radius: 12px;
-          font-size: 13px;
+        /* ---- Audio ---- */
+        #wireplumber { color: @yellow; }
+        #wireplumber.muted { color: @muted; }
+        #wireplumber.mic { color: @purple; font-size: 14px; }
+        #wireplumber.mic.muted { color: @red; }
+
+        /* ---- Vertical sliders (drawer children) ---- */
+        #pulseaudio-slider, #backlight-slider {
+          margin: 6px 0;
         }
-
-        /* ---- Each system module = its own pill, accent via top border ---- */
-        #wireplumber,
-        #bluetooth,
-        #custom-battery-profile {
-          background: @surface;
-          margin: 4px 4px;
-          padding: 8px 0;
-          border-radius: 12px;
-          border-top: 3px solid;
-          transition: all 0.2s ease;
+        #pulseaudio-slider slider, #backlight-slider slider {
+          min-height: 0;
+          min-width: 0;
+          opacity: 0;
+          background: none;
+          border: none;
+          box-shadow: none;
         }
-
-        /* Bigger icon than the others, but compensate with less padding so
-           the pill stays the same total height. */
-        #wireplumber        { color: @yellow; border-top-color: @yellow; font-size: 20px; padding: 2px 0; }
-        #wireplumber.muted  { color: @muted;  border-top-color: @muted; font-size: 20px; padding: 2px 0; }
-
-        #bluetooth          { color: @blue;   border-top-color: @blue; }
-        #bluetooth.off,
-        #bluetooth.disabled { color: @muted;  border-top-color: @muted; }
-
-        #custom-battery-profile          { color: @green;  border-top-color: @green; font-size: 12px; }
-        #custom-battery-profile.warning  { color: @orange; border-top-color: @orange; }
-        #custom-battery-profile.critical { color: @red;    border-top-color: @red; }
-
-        /* hover dim */
-        #wireplumber:hover, #bluetooth:hover,
-        #custom-battery-profile:hover { opacity: 0.85; }
-
-        /* ---- Tray (own pill, bordered) ---- */
-        #tray {
-          background: @surface;
-          padding: 4px 0;
-          margin: 4px 4px;
-          border-radius: 12px;
-          border: 1px solid @border;
+        #pulseaudio-slider trough, #backlight-slider trough {
+          min-height: 90px;
+          min-width: 8px;
+          border-radius: 4px;
+          background: @hover;
         }
-        #tray > .passive { opacity: 0.6; }
-        #tray > .needs-attention {
-          background-color: @red;
-          color: @base;
-          border-radius: 6px;
-        }
+        #pulseaudio-slider highlight { min-width: 8px; border-radius: 4px; background: @yellow; }
+        #backlight-slider highlight { min-width: 8px; border-radius: 4px; background: @orange; }
 
-        /* ---- Power (bottom accent — solid red like Zilero launcher) ---- */
-        #custom-power {
-          background: @red;
-          color: @base;
-          font-size: 16px;
-          margin: 6px 4px;
-          padding: 10px 0;
-          border-radius: 12px;
-          border: 2px solid @red;
-          transition: all 0.2s ease;
-        }
-        #custom-power:hover {
-          background: @base;
+        /* ---- Display ---- */
+        #backlight { color: @orange; }
+
+        /* ---- Notifications: yellow when there are unread ones ---- */
+        #custom-notification { color: @muted; padding: 8px 0; font-size: 16px; }
+        #custom-notification.notification,
+        #custom-notification.inhibited-notification { color: @yellow; }
+        #custom-notification.dnd-notification,
+        #custom-notification.dnd-none,
+        #custom-notification.dnd-inhibited-notification,
+        #custom-notification.dnd-inhibited-none { color: @red; }
+        #custom-notification:hover { background: @hover; }
+
+        /* ---- Bluetooth ---- */
+        #bluetooth { color: @blue; padding: 8px 0; }
+        #bluetooth.off, #bluetooth.disabled { color: @muted; }
+        #bluetooth.connected { color: @aqua; }
+
+        /* ---- Battery ---- */
+        #custom-battery { color: @green; }
+        #custom-battery.charging, #custom-battery.plugged { color: @aqua; }
+        #custom-battery.warning { color: @orange; }
+        #custom-battery.critical {
           color: @red;
+          animation: blink 1s ease-in-out infinite alternate;
         }
+        @keyframes blink { to { color: @text; } }
+
+        /* ---- Power ---- */
+        #custom-power { color: @red; font-size: 16px; }
+        #custom-lock { color: @yellow; }
+        #custom-suspend { color: @blue; }
+        #custom-hibernate { color: @aqua; }
+        #custom-logout { color: @purple; }
+        #custom-reboot { color: @orange; }
+        #custom-shutdown { color: @red; }
+        #custom-shutdown:hover { background: @red; color: @base; }
       '';
     };
   };

@@ -93,13 +93,21 @@ let
 
       notified=0
       grace=0
+      hibernate_broken=${if cfg.hibernateAt > 0 then "0" else "1"}
       while true; do
         capacity=$(cat "$bat/capacity" 2>/dev/null || echo 100)
         status=$(cat "$bat/status" 2>/dev/null || echo Unknown)
-        if [ "$status" = Discharging ] && [ "$capacity" -le ${toString cfg.hibernateAt} ] && [ "$grace" -le 0 ]; then
+        if [ "$hibernate_broken" = 0 ] && [ "$status" = Discharging ] \
+          && [ "$capacity" -le ${toString cfg.hibernateAt} ] && [ "$grace" -le 0 ]; then
           echo "battery at $capacity%, discharging: hibernating"
-          notify-send -u critical "Batería crítica" "$capacity%. Hibernando..." || true
+          notify-send -u critical "Batería crítica" "$capacity%. Hibernando en 5 segundos..." || true
           sleep 5
+          # The charger may have been plugged in during the countdown.
+          status=$(cat "$bat/status" 2>/dev/null || echo Unknown)
+          if [ "$status" != Discharging ]; then
+            echo "charger connected during countdown: not hibernating"
+            continue
+          fi
           if systemctl hibernate; then
             # systemctl returns right away; this sleep is paused while
             # hibernated, so it ends a few seconds after resume.
@@ -107,7 +115,11 @@ let
             capacity=$(cat "$bat/capacity" 2>/dev/null || echo 0)
             notify-send -u critical "Enchufá el cargador" "Batería en $capacity%. Si no la enchufás, vuelve a hibernar en 2 minutos." || true
           else
-            echo "hibernate failed"
+            # Don't retry (and re-notify) every grace period when
+            # hibernation itself is broken; the low-battery alarm keeps going.
+            echo "hibernate failed: giving up until the charger is connected"
+            notify-send -u critical "No se pudo hibernar" "Enchufá el cargador ya." || true
+            hibernate_broken=1
           fi
           # Grace period so there is time to plug in the charger before
           # hibernating again. The low-battery beep keeps going meanwhile.
@@ -134,7 +146,13 @@ let
             echo "battery at $capacity%, $status: alarm off"
             notified=0
           fi
-          grace=0
+          # Only a charger ends the grace period and re-arms hibernation.
+          if [ "$status" = Discharging ]; then
+            grace=$((grace - 30))
+          else
+            grace=0
+            hibernate_broken=${if cfg.hibernateAt > 0 then "0" else "1"}
+          fi
           sleep 30
         fi
       done
@@ -154,7 +172,7 @@ in
     hibernateAt = lib.mkOption {
       type = lib.types.ints.between 0 100;
       default = 15;
-      description = "Battery percentage at or below which the system hibernates while discharging. 0 disables it.";
+      description = "Battery percentage at or below which the system hibernates while discharging. 0 disables it. Must not exceed threshold.";
     };
 
     interval = lib.mkOption {
@@ -189,6 +207,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.hibernateAt <= cfg.threshold;
+        message = "batteryAlarm.hibernateAt (${toString cfg.hibernateAt}) must not exceed batteryAlarm.threshold (${toString cfg.threshold}).";
+      }
+    ];
+
     home.packages = [ alarm ];
 
     systemd.user.services.battery-alarm = {

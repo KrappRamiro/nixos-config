@@ -67,11 +67,9 @@
   # Veila lock screen requires a PAM service for password authentication.
   security.pam.services.veila = { };
 
-  # When the lid closes while external power/monitor is connected, tell logind
-  # to send a Lock signal instead of suspending. Veila's bindswitch handles the
-  # actual locking at the Sway level regardless, but this prevents unwanted
-  # suspend when docked.
-  services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
+  # Closing the lid while on external power (docked to the monitor) does
+  # nothing: no suspend and no lock. On battery it still suspends.
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
 
   # Short press on the power button suspends; pressing it again wakes the
   # machine (the ACPI power button is always a wake source). Holding it for

@@ -56,9 +56,11 @@
   veila.wallpaper = ../../assets/veila-lock.jpg;
   veila.avatar = ../../assets/avatar.png;
   veila.idleLock = false; # no automatic lock after inactivity on this machine
+  veila.lockOnLidClose = false; # closing the lid does not lock on this machine
   kanshi.enable = true;
   waybar.enable = true;
   waybar.battery.enable = true;
+  waybar.hibernate.enable = true;
   batteryAlarm = {
     enable = true;
     pciDevice = "0000:74:00.6"; # Ryzen HD Audio (ALC257 speakers)
@@ -79,7 +81,7 @@
   tealdeer.enable = true;
   screenshotin.enable = true;
   docker.enable = true;
-  mako.enable = true;
+  swaync.enable = true; # notification center (replaces mako)
   osd.enable = true;
   claude.enable = true;
   claude.cloudflareMcp.enable = true;

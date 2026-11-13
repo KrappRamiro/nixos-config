@@ -4,6 +4,95 @@
   config,
   ...
 }:
+let
+  # Gruvbox dark launcher, centered (matches waybar, mako and SwayOSD).
+  theme = pkgs.writeText "gruvbox-launcher.rasi" ''
+    * {
+      bg:       #1d2021;
+      bg-alt:   #282828;
+      bg-sel:   #3c3836;
+      border:   #504945;
+      fg:       #ebdbb2;
+      fg-dim:   #a89984;
+      accent:   #fabd2f;
+
+      background-color: transparent;
+      text-color:       @fg;
+      font:             "JetBrainsMono Nerd Font 12";
+    }
+
+    window {
+      location:         center;
+      anchor:           center;
+      width:            640px;
+      background-color: @bg;
+      border:           2px solid;
+      border-color:     @border;
+      border-radius:    16px;
+      padding:          16px;
+    }
+
+    mainbox {
+      spacing:  12px;
+      children: [ inputbar, message, listview ];
+    }
+
+    inputbar {
+      background-color: @bg-alt;
+      border-radius:    10px;
+      padding:          10px 14px;
+      spacing:          10px;
+      children:         [ prompt, entry ];
+    }
+    prompt {
+      text-color: @accent;
+    }
+    entry {
+      placeholder:       "Buscar...";
+      placeholder-color: @fg-dim;
+      cursor:            text;
+    }
+
+    message {
+      background-color: @bg-alt;
+      border-radius:    10px;
+      padding:          8px 14px;
+    }
+
+    listview {
+      lines:        8;
+      columns:      1;
+      spacing:      4px;
+      fixed-height: true;
+      scrollbar:    false;
+      cycle:        true;
+    }
+
+    element {
+      padding:       8px 12px;
+      spacing:       12px;
+      border-radius: 10px;
+      cursor:        pointer;
+    }
+    element normal.normal,
+    element alternate.normal {
+      background-color: transparent;
+    }
+    element selected.normal {
+      background-color: @bg-sel;
+      text-color:       @accent;
+    }
+    element-icon {
+      size:   28px;
+      cursor: inherit;
+    }
+    element-text {
+      text-color:     inherit;
+      vertical-align: 0.5;
+      cursor:         inherit;
+    }
+  '';
+in
 {
   options = {
     rofi.enable = lib.mkEnableOption "Enables Rofi Launcher";
@@ -13,6 +102,8 @@
     programs.rofi = {
       enable = true;
       package = pkgs.rofi;
+      # A store path string; a bare derivation would be read as a theme attrset.
+      theme = "${theme}";
 
       settings = {
         modi = "drun,filebrowser";
@@ -21,12 +112,12 @@
         terminal = "ghostty";
         kb-cancel = "Escape";
 
-        icon-theme = "Papirus";
-        font = "JetBrainsMono Nerd Font Mono 12";
-        drun-display-format = "{icon} {name}";
-        display-drun = " Apps";
-        display-run = " Run";
-        display-filebrowser = " File";
+        # Papirus is not installed; use the GTK icon theme (gtk-theme.nix).
+        icon-theme = "Gruvbox-Plus-Dark";
+        drun-display-format = "{name}";
+        display-drun = " ";
+        display-run = " ";
+        display-filebrowser = " ";
       };
     };
   };

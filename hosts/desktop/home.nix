@@ -89,7 +89,7 @@
   tealdeer.enable = true;
   screenshotin.enable = true;
   docker.enable = true;
-  mako.enable = true;
+  swaync.enable = true; # notification center (replaces mako)
   osd.enable = true;
   claude.enable = true;
   claude.cloudflareMcp.enable = true;

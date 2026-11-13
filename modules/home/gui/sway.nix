@@ -87,6 +87,16 @@
         # at a fixed size; sway centers them on the focused output.
         # ----------------------------------------------------------
         window.commands = [
+          # Don't idle (screen off / lock) while something is fullscreen,
+          # e.g. a video in the browser.
+          {
+            criteria.app_id = ".*";
+            command = "inhibit_idle fullscreen";
+          }
+          {
+            criteria.class = ".*";
+            command = "inhibit_idle fullscreen";
+          }
           {
             criteria = {
               app_id = "com.saivert.pwvucontrol";
@@ -127,12 +137,61 @@
 
         floating = {
           inherit modifier;
+          border = 2;
+          titlebar = false;
           criteria = [
             { class = "steam"; }
             { class = "Steam"; }
             { title = "Steam"; }
+            # Dialogs and popups float instead of tiling (file pickers,
+            # "save as", browser popups); common in shared sway configs.
+            { window_role = "pop-up"; }
+            { window_role = "dialog"; }
+            { window_type = "dialog"; }
+            {
+              title = "^(Open File|Open Files|Open Folder|Save File|Save As|Abrir archivo|Abrir carpeta|Guardar archivo|Guardar como)$";
+            }
+            { app_id = "xdg-desktop-portal-gtk"; }
           ];
         };
+
+        # ----------------------------------------------------------
+        # Look: gruvbox dark, thin borders instead of title bars,
+        # small gaps. Title bars still show in tabbed/stacked layouts.
+        # ----------------------------------------------------------
+        window.border = 2;
+        window.titlebar = false;
+        window.hideEdgeBorders = "smart";
+        gaps = {
+          inner = 8;
+          outer = 2;
+          smartBorders = "on";
+        };
+        fonts = {
+          names = [ "JetBrainsMono Nerd Font" ];
+          style = "Bold";
+          size = 10.0;
+        };
+        colors =
+          let
+            c = border: background: text: indicator: {
+              inherit
+                border
+                background
+                text
+                indicator
+                ;
+              childBorder = border;
+            };
+          in
+          {
+            focused = c "#fabd2f" "#fabd2f" "#1d2021" "#fe8019";
+            focusedInactive = c "#504945" "#3c3836" "#ebdbb2" "#504945";
+            unfocused = c "#3c3836" "#282828" "#a89984" "#3c3836";
+            urgent = c "#fb4934" "#fb4934" "#1d2021" "#fb4934";
+            placeholder = c "#282828" "#1d2021" "#ebdbb2" "#282828";
+            background = "#1d2021";
+          };
 
         focus.followMouse = false;
 
