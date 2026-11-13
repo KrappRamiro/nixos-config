@@ -69,7 +69,7 @@ in
 
     topMargin = lib.mkOption {
       type = lib.types.numbers.between 0.0 1.0;
-      default = 0.5;
+      default = 0.88; # bottom center, like GNOME and Windows 11
       description = "Vertical position of the popup: 0 is the top edge, 0.5 the middle, 1 the bottom. It is always centered horizontally.";
     };
   };
