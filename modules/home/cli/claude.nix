@@ -436,6 +436,13 @@ in
           # appends to commits and PR descriptions.
           attribution.sessionUrl = false;
           permissions.defaultMode = "auto";
+          # claude-work's projects/ is a symlink into ~/.claude/projects, so
+          # the built-in memory-dir allow misses the resolved path and every
+          # memory write prompts. Allow the whole projects tree explicitly.
+          permissions.allow = [
+            "Write(~/.claude/projects/**)"
+            "Edit(~/.claude/projects/**)"
+          ];
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
           # the pw plugin's own .mcp.json. Both crash on startup (they ship
           # TypeScript source with no vendored node_modules, so
