@@ -28,16 +28,27 @@
     swaylock.enable = true;
     wallpapers = ../../assets/wallpapers;
   };
-  veila.enable = true;
-  veila.wallpaper = ../../assets/veila-lock.jpg;
-  veila.avatar = ../../assets/avatar.png;
-  veila.idleLock = false; # no automatic lock after inactivity on this machine
-  veila.lockOnLidClose = false; # closing the lid does not lock on this machine
+  veila = {
+    enable = true;
+
+    wallpaper = ../../assets/veila-lock.jpg;
+
+    avatar = ../../assets/avatar.png;
+
+    idleLock = false; # no automatic lock after inactivity on this machine
+
+    lockOnLidClose = false; # closing the lid does not lock on this machine
+  };
   kanshi.enable = true;
-  waybar.enable = true;
-  waybar.battery.enable = true;
-  waybar.hibernate.enable = true;
-  waybar.chargeProfiles.enable = true;
+  waybar = {
+    enable = true;
+
+    battery.enable = true;
+
+    hibernate.enable = true;
+
+    chargeProfiles.enable = true;
+  };
   batteryAlarm = {
     enable = true;
     pciDevice = "0000:74:00.6"; # Ryzen HD Audio (ALC257 speakers)

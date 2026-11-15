@@ -1,12 +1,15 @@
 # Settings every host shares, NixOS or not. Hosts keep their own
 # home.stateVersion and module toggles in hosts/<host>/home.nix.
-{ ... }: {
-  home.username = "krapp";
-  home.homeDirectory = "/home/krapp";
+_: {
+  home = {
+    username = "krapp";
 
-  home.sessionVariables = {
-    EDITOR = "kvim";
-    NIXOS_OZONE_WL = "1";
+    homeDirectory = "/home/krapp";
+
+    sessionVariables = {
+      EDITOR = "kvim";
+      NIXOS_OZONE_WL = "1";
+    };
   };
 
   programs.home-manager.enable = true;

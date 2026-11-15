@@ -129,23 +129,20 @@
 
             # Shared configuration applied to every host: allowUnfree,
             # overlays, system packages, and the home-manager <-> flake bridge.
-            (
-              { ... }:
-              {
-                # Pass `inputs` into home-manager modules too.
-                home-manager.extraSpecialArgs = { inherit inputs; };
+            (_: {
+              # Pass `inputs` into home-manager modules too.
+              home-manager.extraSpecialArgs = { inherit inputs; };
 
-                # System-wide packages (independent from home-manager).
-                environment.systemPackages = [
-                  krappvim.packages.${system}.default
-                ];
+              # System-wide packages (independent from home-manager).
+              environment.systemPackages = [
+                krappvim.packages.${system}.default
+              ];
 
-                # Overlays add or override packages in `pkgs`.
-                nixpkgs.overlays = [
-                  inputs.nur.overlays.default
-                ];
-              }
-            )
+              # Overlays add or override packages in `pkgs`.
+              nixpkgs.overlays = [
+                inputs.nur.overlays.default
+              ];
+            })
           ];
         };
       mkHome =

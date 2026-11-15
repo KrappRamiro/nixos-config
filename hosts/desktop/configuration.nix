@@ -27,12 +27,16 @@
 
   home-manager.users.krapp = import ./home.nix;
 
-  # Drivers settings
-  core.nix-ld.enable = true;
-  core.envfs.enable = true;
+  core = {
+    # Drivers settings
+    nix-ld.enable = true;
+
+    envfs.enable = true;
+
+    coolercontrol.enable = true;
+  };
   drivers.amdgpu.enable = true;
   fonts.dpi = 109; # Samsung Odyssey CRG9
-  core.coolercontrol.enable = true;
 
   # Motherboard: Gigabyte B650 AORUS ELITE AX. Its CPU/chassis fans are
   # exposed through an ITE IT8689E Super-I/O chip that the kernel's it87

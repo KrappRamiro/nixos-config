@@ -1,4 +1,4 @@
-{ ... }: {
+_: {
   systemd.oomd = {
     enableUserSlices = true;
     settings.OOM = {

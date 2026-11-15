@@ -37,9 +37,13 @@
     swaylock.enable = false;
     wallpapers = ../../assets/wallpapers;
   };
-  veila.enable = true;
-  veila.wallpaper = ../../assets/veila-lock.jpg;
-  veila.avatar = ../../assets/avatar.png;
+  veila = {
+    enable = true;
+
+    wallpaper = ../../assets/veila-lock.jpg;
+
+    avatar = ../../assets/avatar.png;
+  };
   waybar.enable = true;
   firefox.enable = true;
   programs.firefox.languagePacks = [

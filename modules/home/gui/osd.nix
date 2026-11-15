@@ -77,7 +77,7 @@ in
   config = lib.mkIf cfg.enable {
     services.swayosd = {
       enable = true;
-      topMargin = cfg.topMargin;
+      inherit (cfg) topMargin;
       stylePath = pkgs.writeText "swayosd-style.css" ''
         /* Gruvbox dark, matching waybar and mako */
         window#osd {

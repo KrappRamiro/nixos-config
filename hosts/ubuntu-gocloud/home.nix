@@ -23,7 +23,48 @@
     };
   };
 
-  programs.ghostty.package = config.lib.nixGL.wrap pkgs.ghostty;
+  programs = {
+    ghostty.package = config.lib.nixGL.wrap pkgs.ghostty;
+
+    firefox = {
+      package = config.lib.nixGL.wrap pkgs.firefox;
+
+      languagePacks = [
+        "es-AR"
+        "en-US"
+      ];
+
+      profiles.gocloud = {
+        id = 0;
+        isDefault = true;
+        extensions.packages = [
+          pkgs.nur.repos.rycee.firefox-addons.passbolt
+          pkgs.nur.repos.rycee.firefox-addons.granted
+        ];
+        settings = {
+          "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
+        };
+      };
+    };
+
+    # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS.
+    # Chromium flags go on the command line: argv.json's "no-sandbox" is not
+    # read by Chromium, so the wrapper adds --no-sandbox (the SUID sandbox can't
+    # be set up on the read-only Nix store). --password-store stops Electron
+    # from asking for an encryption choice, since sway isn't a desktop it knows.
+    kiro.package = config.lib.nixGL.wrap (
+      pkgs.symlinkJoin {
+        name = "kiro";
+        paths = [ pkgs.kiro ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm $out/bin/kiro
+          makeWrapper ${pkgs.kiro}/bin/kiro $out/bin/kiro \
+            --add-flags "--no-sandbox --password-store=gnome-libsecret"
+        '';
+      }
+    );
+  };
   wayland.windowManager.sway.package = config.lib.nixGL.wrap pkgs.sway;
   services.wpaperd.package = config.lib.nixGL.wrap pkgs.wpaperd;
 
@@ -56,64 +97,52 @@
   ghostty.enable = true;
   chromium.enable = true;
   firefox.enable = true;
-  programs.firefox.package = config.lib.nixGL.wrap pkgs.firefox;
-  programs.firefox.languagePacks = [
-    "es-AR"
-    "en-US"
-  ];
-  programs.firefox.profiles.gocloud = {
-    id = 0;
-    isDefault = true;
-    extensions.packages = [
-      pkgs.nur.repos.rycee.firefox-addons.passbolt
-      pkgs.nur.repos.rycee.firefox-addons.granted
-    ];
-    settings = {
-      "browser.startup.page" = 3; # 0=blank, 1=homepage, 3=última sesión
-    };
-  };
 
-  xdg.configFile."mimeapps.list".force = true;
-  xdg.dataFile."applications/mimeapps.list".force = true;
-  # The browser defaults come from modules/home/base.nix.
-  xdg.mimeApps.defaultApplications."x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+  xdg = {
+    configFile."mimeapps.list".force = true;
+
+    dataFile."applications/mimeapps.list".force = true;
+
+    # The browser defaults come from modules/home/base.nix.
+    mimeApps.defaultApplications."x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+
+    # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
+    # so HM can't write there directly. We generate the file in the user's
+    # XDG data dir and the README documents the one-time root symlink.
+    # GDM launches the session via /bin/sh (dash), which does NOT source
+    # ~/.bashrc. Nix is only configured there, so sway would start with the
+    # system default PATH — missing ~/.nix-profile/bin entirely. This means
+    # swaymsg (used by HM's sway-session.target wiring), rofi, and any other
+    # bare-name exec commands would silently fail.
+    #
+    # hm-session-vars.sh is the file HM generates with all session variables;
+    # it sources nix.sh which adds the Nix profile to PATH. Sourcing it here
+    # gives sway (and all its children) the full Nix environment.
+    dataFile."wayland-sessions/sway.desktop".text = ''
+      [Desktop Entry]
+      Name=Sway
+      Comment=An i3-compatible Wayland compositor
+      Exec=/bin/sh -c '. $HOME/.nix-profile/etc/profile.d/hm-session-vars.sh && exec $HOME/.nix-profile/bin/sway'
+      Type=Application
+      DesktopNames=sway;wlroots
+    '';
+
+    # The soundcore Q30 ignores hardware volume (AT+VGS) in the HFP/HSP
+    # headset profile, which Meet switches to when it opens the mic: the sink
+    # sits at 0 and every change snaps back to 0. Leaving hfp_ag and hsp_ag
+    # out of the list makes PipeWire scale the volume in software for those
+    # profiles. A2DP keeps hardware volume. Read by Ubuntu's WirePlumber 0.5;
+    # takes effect after `systemctl --user restart wireplumber`.
+    configFile."wireplumber/wireplumber.conf.d/51-bluez-hfp-software-volume.conf".text = ''
+      monitor.bluez.properties = {
+        bluez5.hw-volume = [ hfp_hf hsp_hs a2dp_sink a2dp_source ]
+      }
+    '';
+  };
 
   # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to
   # GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run sudo update-grub.
   # GRUB is system-managed so Home Manager can't do this automatically.
-
-  # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
-  # so HM can't write there directly. We generate the file in the user's
-  # XDG data dir and the README documents the one-time root symlink.
-  # GDM launches the session via /bin/sh (dash), which does NOT source
-  # ~/.bashrc. Nix is only configured there, so sway would start with the
-  # system default PATH — missing ~/.nix-profile/bin entirely. This means
-  # swaymsg (used by HM's sway-session.target wiring), rofi, and any other
-  # bare-name exec commands would silently fail.
-  #
-  # hm-session-vars.sh is the file HM generates with all session variables;
-  # it sources nix.sh which adds the Nix profile to PATH. Sourcing it here
-  # gives sway (and all its children) the full Nix environment.
-  xdg.dataFile."wayland-sessions/sway.desktop".text = ''
-    [Desktop Entry]
-    Name=Sway
-    Comment=An i3-compatible Wayland compositor
-    Exec=/bin/sh -c '. $HOME/.nix-profile/etc/profile.d/hm-session-vars.sh && exec $HOME/.nix-profile/bin/sway'
-    Type=Application
-    DesktopNames=sway;wlroots
-  '';
-
-  # The soundcore Q30 ignores hardware volume (AT+VGS) in the HFP/HSP
-  # headset profile, which Meet switches to when it opens the mic: the sink
-  # sits at 0 and every change snaps back to 0. Leaving hfp_ag and hsp_ag
-  # out of the list makes PipeWire scale the volume in software for those
-  # profiles. A2DP keeps hardware volume. Read by Ubuntu's WirePlumber 0.5;
-  # takes effect after `systemctl --user restart wireplumber`.
-  xdg.configFile."wireplumber/wireplumber.conf.d/51-bluez-hfp-software-volume.conf".text = ''
-    monitor.bluez.properties = {
-      bluez5.hw-volume = [ hfp_hf hsp_hs a2dp_sink a2dp_source ]
-    }
-  '';
 
   # The internal mic (Realtek ALC257) at source volume 1.0 gets +30 dB
   # "Internal Mic Boost" plus +30 dB "Capture": it clips and hisses. 0.30
@@ -147,37 +176,31 @@
     Install.WantedBy = [ "wireplumber.service" ];
   };
 
-  # Kiro IDE. The Electron build needs nixGL for GL on non-NixOS.
-  # Chromium flags go on the command line: argv.json's "no-sandbox" is not
-  # read by Chromium, so the wrapper adds --no-sandbox (the SUID sandbox can't
-  # be set up on the read-only Nix store). --password-store stops Electron
-  # from asking for an encryption choice, since sway isn't a desktop it knows.
-  kiro.enable = true;
-  programs.kiro.package = config.lib.nixGL.wrap (
-    pkgs.symlinkJoin {
-      name = "kiro";
-      paths = [ pkgs.kiro ];
-      nativeBuildInputs = [ pkgs.makeWrapper ];
-      postBuild = ''
-        rm $out/bin/kiro
-        makeWrapper ${pkgs.kiro}/bin/kiro $out/bin/kiro \
-          --add-flags "--no-sandbox --password-store=gnome-libsecret"
-      '';
-    }
-  );
+  kiro.enable = true; # the nixGL-wrapped package is set under `programs` above
 
   fonts.enable = true;
-  sway.enable = true;
+  sway = {
+    enable = true;
+
+    # swayidle and swaylock disabled on ubuntu-gocloud (no battery/lid concerns)
+    swayidle.enable = false;
+
+    swaylock.enable = false;
+
+    wallpapers = ../../assets/wallpapers;
+  };
   voiceFilter.enable = true;
-  # swayidle and swaylock disabled on ubuntu-gocloud (no battery/lid concerns)
-  sway.swayidle.enable = false;
-  sway.swaylock.enable = false;
-  sway.wallpapers = ../../assets/wallpapers;
-  veila.enable = true;
-  veila.wallpaper = ../../assets/veila-lock.jpg;
-  veila.avatar = ../../assets/avatar.png;
-  veila.weather.enable = true;
-  veila.weather.location = "Buenos Aires";
+  veila = {
+    enable = true;
+
+    wallpaper = ../../assets/veila-lock.jpg;
+
+    avatar = ../../assets/avatar.png;
+
+    weather.enable = true;
+
+    weather.location = "Buenos Aires";
+  };
 
   # `swaymsg -t get_outputs` shows you the possible outputs for your displays
   wayland.windowManager.sway.extraConfig = ''

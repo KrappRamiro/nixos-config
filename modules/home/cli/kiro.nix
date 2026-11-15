@@ -594,37 +594,40 @@
       };
     in
     {
-      home.packages = [ pkgs.kiro-cli ];
+      home = {
+        packages = [ pkgs.kiro-cli ];
 
-      home.file = skillFiles // {
-        # Global mcp.json is what the Kiro IDE loads for every session, and
-        # it counts every enabled tool toward its limit (warns above 50). Keep
-        # only the core servers here; browserAgent declares the browser
-        # servers itself.
-        ".kiro/settings/mcp.json".source = jsonFormat.generate "kiro-mcp.json" {
-          mcpServers = coreMcpServers;
+        file = skillFiles // {
+          # Global mcp.json is what the Kiro IDE loads for every session, and
+          # it counts every enabled tool toward its limit (warns above 50). Keep
+          # only the core servers here; browserAgent declares the browser
+          # servers itself.
+          ".kiro/settings/mcp.json".source = jsonFormat.generate "kiro-mcp.json" {
+            mcpServers = coreMcpServers;
+          };
+
+          ".kiro/agents/nix-default.json".source =
+            jsonFormat.generate "kiro-nix-default-agent.json" defaultAgent;
+
+          ".kiro/agents/browser.json".source = jsonFormat.generate "kiro-browser-agent.json" browserAgent;
         };
 
-        ".kiro/agents/nix-default.json".source =
-          jsonFormat.generate "kiro-nix-default-agent.json" defaultAgent;
-
-        ".kiro/agents/browser.json".source = jsonFormat.generate "kiro-browser-agent.json" browserAgent;
+        # ~/.kiro/settings.json holds mutable app state (theme, keybindings,
+        # etc.) that kiro-cli itself writes at runtime, so — like
+        # ~/.claude.json in claude.nix — it can't be a read-only nix store
+        # symlink. Patch just the defaultAgent key via activation instead.
+        activation.kiroConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          KIRO_SETTINGS="$HOME/.kiro/settings.json"
+          if [ -f "$KIRO_SETTINGS" ]; then
+            ${pkgs.jq}/bin/jq '."chat.defaultAgent" = "nix-default"' \
+              "$KIRO_SETTINGS" > "$KIRO_SETTINGS.tmp" \
+              && mv "$KIRO_SETTINGS.tmp" "$KIRO_SETTINGS"
+          else
+            echo '{"chat.defaultAgent": "nix-default"}' > "$KIRO_SETTINGS"
+          fi
+        '';
       };
 
-      # ~/.kiro/settings.json holds mutable app state (theme, keybindings,
-      # etc.) that kiro-cli itself writes at runtime, so — like
-      # ~/.claude.json in claude.nix — it can't be a read-only nix store
-      # symlink. Patch just the defaultAgent key via activation instead.
-      home.activation.kiroConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        KIRO_SETTINGS="$HOME/.kiro/settings.json"
-        if [ -f "$KIRO_SETTINGS" ]; then
-          ${pkgs.jq}/bin/jq '."chat.defaultAgent" = "nix-default"' \
-            "$KIRO_SETTINGS" > "$KIRO_SETTINGS.tmp" \
-            && mv "$KIRO_SETTINGS.tmp" "$KIRO_SETTINGS"
-        else
-          echo '{"chat.defaultAgent": "nix-default"}' > "$KIRO_SETTINGS"
-        fi
-      '';
     }
   );
 }

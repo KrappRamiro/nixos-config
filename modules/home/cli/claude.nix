@@ -142,24 +142,28 @@ let
 in
 {
   options = {
-    claude.enable = lib.mkEnableOption "Enables claude";
-    claude.cloudflareMcp.enable = lib.mkEnableOption "Cloudflare MCP servers and the cloudflare plugin (which bundles its own MCP server)";
-    claude.pluginGroups = lib.mkOption {
-      type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
-      default = [
-        "engineering"
-        "infra"
-      ];
-      example = [
-        "engineering"
-        "frontend"
-        "o11y"
-      ];
-      description = ''
-        Groups of Claude Code plugins to enable globally, on top of the
-        always-on ones. Plugins in the other groups are disabled but stay
-        installed, so a project can enable them in its .claude/settings.json.
-      '';
+    claude = {
+      enable = lib.mkEnableOption "Enables claude";
+
+      cloudflareMcp.enable = lib.mkEnableOption "Cloudflare MCP servers and the cloudflare plugin (which bundles its own MCP server)";
+
+      pluginGroups = lib.mkOption {
+        type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
+        default = [
+          "engineering"
+          "infra"
+        ];
+        example = [
+          "engineering"
+          "frontend"
+          "o11y"
+        ];
+        description = ''
+          Groups of Claude Code plugins to enable globally, on top of the
+          always-on ones. Plugins in the other groups are disabled but stay
+          installed, so a project can enable them in its .claude/settings.json.
+        '';
+      };
     };
   };
 
@@ -649,66 +653,72 @@ in
         };
       };
 
-      # Overwrite the generated plugin dir instead of moving it aside as
-      # claude-code-home-manager.backup (home-manager.backupFileExtension on
-      # the NixOS hosts). Claude Code loads every dir under skills/ as a
-      # plugin, so a stale .backup keeps serving old MCP servers.
-      home.file."${config.programs.claude-code.configDir}/skills/claude-code-home-manager".force = true;
+      home = {
+        # Overwrite the generated plugin dir instead of moving it aside as
+        # claude-code-home-manager.backup (home-manager.backupFileExtension on
+        # the NixOS hosts). Claude Code loads every dir under skills/ as a
+        # plugin, so a stale .backup keeps serving old MCP servers.
+        file."${config.programs.claude-code.configDir}/skills/claude-code-home-manager".force = true;
 
-      # ~/.claude.json holds dynamic state that Claude Code updates at runtime
-      # (session data, telemetry, etc.), so it can't be a read-only nix store
-      # symlink. We patch it via activation script instead.
-      home.activation.cleanClaudeMarketplaces = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
-        # Only the old store symlink: with mutableSettings the file is
-        # writable and merged after linkGeneration, so keep it.
-        if [ -L "$HOME/.claude/plugins/known_marketplaces.json" ]; then
-          rm -f "$HOME/.claude/plugins/known_marketplaces.json"
-        fi
-      '';
+        activation = {
+          # ~/.claude.json holds dynamic state that Claude Code updates at runtime
+          # (session data, telemetry, etc.), so it can't be a read-only nix store
+          # symlink. We patch it via activation script instead.
+          cleanClaudeMarketplaces = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+            # Only the old store symlink: with mutableSettings the file is
+            # writable and merged after linkGeneration, so keep it.
+            if [ -L "$HOME/.claude/plugins/known_marketplaces.json" ]; then
+              rm -f "$HOME/.claude/plugins/known_marketplaces.json"
+            fi
+          '';
 
-      home.packages = [
-        claudePersonal
-        claudeWork
-      ];
+          # Patches both accounts' state files: ~/.claude.json (claude-personal)
+          # and ~/.claude-work/.claude.json (claude-work).
+          claudeConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            mkdir -p "$HOME/.claude-work"
+            for CLAUDE_CONFIG in "$HOME/.claude.json" "$HOME/.claude-work/.claude.json"; do
+              if [ -f "$CLAUDE_CONFIG" ]; then
+                ${pkgs.jq}/bin/jq '
+                  .installMethod = "nix"
+                  | .autoUpdates = false
+                  | del(.mcpServers["aws-mcp"])
+                ' "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" \
+                  && mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
+              else
+                echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
+              fi
+            done
+          '';
 
-      # Patches both accounts' state files: ~/.claude.json (claude-personal)
-      # and ~/.claude-work/.claude.json (claude-work).
-      home.activation.claudeConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        mkdir -p "$HOME/.claude-work"
-        for CLAUDE_CONFIG in "$HOME/.claude.json" "$HOME/.claude-work/.claude.json"; do
-          if [ -f "$CLAUDE_CONFIG" ]; then
-            ${pkgs.jq}/bin/jq '
-              .installMethod = "nix"
-              | .autoUpdates = false
-              | del(.mcpServers["aws-mcp"])
-            ' "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" \
-              && mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
-          else
-            echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
-          fi
-        done
-      '';
+          # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
+          # pin the keys we care about. Hides the recent-context banner at
+          # session start; the model still receives the context.
+          claudeMemSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
+            mkdir -p "$HOME/.claude-mem"
+            if [ -f "$CLAUDE_MEM_SETTINGS" ]; then
+              ${pkgs.jq}/bin/jq '.CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false"' \
+                "$CLAUDE_MEM_SETTINGS" > "$CLAUDE_MEM_SETTINGS.tmp" \
+                && mv "$CLAUDE_MEM_SETTINGS.tmp" "$CLAUDE_MEM_SETTINGS"
+            else
+              echo '{"CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT": "false"}' > "$CLAUDE_MEM_SETTINGS"
+            fi
+          '';
+        };
 
-      # claude-mem's hooks run a bare `claude-mem`, a launcher its SessionStart
-      # hook compiles with bun into ~/.local/bin. The hook refuses any other
-      # `claude-mem` earlier on PATH, so the directory has to be on PATH
-      # rather than us packaging our own wrapper.
-      home.sessionPath = [ "$HOME/.local/bin" ];
+        packages = [
+          claudePersonal
+          claudeWork
+        ];
 
-      # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
-      # pin the keys we care about. Hides the recent-context banner at
-      # session start; the model still receives the context.
-      home.activation.claudeMemSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
-        mkdir -p "$HOME/.claude-mem"
-        if [ -f "$CLAUDE_MEM_SETTINGS" ]; then
-          ${pkgs.jq}/bin/jq '.CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false"' \
-            "$CLAUDE_MEM_SETTINGS" > "$CLAUDE_MEM_SETTINGS.tmp" \
-            && mv "$CLAUDE_MEM_SETTINGS.tmp" "$CLAUDE_MEM_SETTINGS"
-        else
-          echo '{"CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT": "false"}' > "$CLAUDE_MEM_SETTINGS"
-        fi
-      '';
+        # claude-mem's hooks run a bare `claude-mem`, a launcher its SessionStart
+        # hook compiles with bun into ~/.local/bin. The hook refuses any other
+        # `claude-mem` earlier on PATH, so the directory has to be on PATH
+        # rather than us packaging our own wrapper.
+        sessionPath = [ "$HOME/.local/bin" ];
+
+      };
+
     }
   );
 }

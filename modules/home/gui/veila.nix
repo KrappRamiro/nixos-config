@@ -110,13 +110,13 @@
       // lib.optionalAttrs (config.veila.wallpaper != null) {
         background = {
           mode = "file";
-          path = toString config.veila.wallpaper;
+          path = "${config.veila.wallpaper}";
         };
       }
       // lib.optionalAttrs (config.veila.avatar != null) {
         visuals = {
           avatar = {
-            image_path = toString config.veila.avatar;
+            image_path = "${config.veila.avatar}";
           };
         };
       }

@@ -1,4 +1,4 @@
-{ ... }: {
+_: {
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
   virtualisation.docker = {
     # Disables the system wide Docker daemon, needed for rootless docker
