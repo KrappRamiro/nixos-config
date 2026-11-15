@@ -5,16 +5,17 @@
   ...
 }:
 let
+  p = config.theme.palette;
   # Gruvbox dark launcher, centered (matches waybar, SwayNC and SwayOSD).
   theme = pkgs.writeText "gruvbox-launcher.rasi" ''
     * {
-      bg:       #1d2021;
-      bg-alt:   #282828;
-      bg-sel:   #3c3836;
-      border:   #504945;
-      fg:       #ebdbb2;
-      fg-dim:   #a89984;
-      accent:   #fabd2f;
+      bg:       ${p.base};
+      bg-alt:   ${p.surface};
+      bg-sel:   ${p.hover};
+      border:   ${p.border};
+      fg:       ${p.text};
+      fg-dim:   ${p.dim};
+      accent:   ${p.yellow};
 
       background-color: transparent;
       text-color:       @fg;

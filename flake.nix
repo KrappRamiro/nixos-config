@@ -48,6 +48,21 @@
       flake = false;
     };
 
+    # Stylix: one base16 color scheme for the whole desktop. Used through
+    # its Home Manager module on every host, see modules/home/gui/theme.nix.
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Prebuilt nix-index database (which package ships which file), updated
+    # weekly upstream. Powers `comma` and the "command not found" hint
+    # without indexing nixpkgs locally. See modules/home/cli/nix-index.nix.
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Veila: Wayland-first screen locker written in Rust.
     # Provides nixosModules.default and homeModules.default.
     veila = {

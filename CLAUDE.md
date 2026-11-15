@@ -63,6 +63,10 @@ modules/
 
 Modules are toggled in `hosts/<host>/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate.
 
+### Colors
+
+Stylix (`modules/home/gui/theme.nix`) holds the color scheme. Its automatic styling is off; modules that write their own CSS or config (sway, waybar, swaync, osd, rofi) read named colors from `config.theme.palette` (for example `p.yellow`, `p.border`). Do not hardcode hex colors in modules: add a name to the palette instead.
+
 ### Rust development
 
 There are no system-wide or home-wide Rust modules. All Rust development is done per-project via `devenv` + `direnv`. If you ever need a global `rustup` for `cargo install <tool>`, add it back to `modules/home/cli/useful.nix` — but the default is "no global Rust toolchain."

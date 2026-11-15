@@ -229,6 +229,9 @@
   waybar.battery.enable = true;
   rofi.enable = true;
   swaync.enable = true; # notification center
+  clipboard.enable = true; # clipboard history (text and images)
+  nightLight.enable = true; # warm screen colors after sunset
+  nixIndex.enable = true; # comma and "which package has this command"
   osd.enable = true;
   screenshotin.enable = true;
 }

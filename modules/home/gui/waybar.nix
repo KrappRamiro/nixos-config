@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.waybar;
+  p = config.theme.palette;
 
   # Toggle a GUI helper: if a process matching the given binary path is
   # already running, kill it; otherwise launch it. Lets a waybar pill double
@@ -168,8 +169,8 @@ let
       fi
 
       THEME='
-      * { bg: #1d2021; bg-alt: #282828; sel: #3c3836; border: #504945;
-          fg: #ebdbb2; dim: #a89984; accent: #b8bb26;
+      * { bg: ${p.base}; bg-alt: ${p.surface}; sel: ${p.hover}; border: ${p.border};
+          fg: ${p.text}; dim: ${p.dim}; accent: ${p.green};
           background-color: transparent; text-color: @fg;
           font: "JetBrainsMono Nerd Font Propo 11"; }
       window { location: south west; anchor: south west; x-offset: 56px; y-offset: -60px;
@@ -284,7 +285,9 @@ in
             "clock"
             "tray"
           ]
-          ++ lib.optional config.swaync.enable "custom/notification";
+          ++ lib.optional config.swaync.enable "custom/notification"
+          ++ lib.optional config.clipboard.enable "custom/clipboard"
+          ++ lib.optional config.nightLight.enable "custom/nightlight";
           modules-center = [ "sway/workspaces" ];
           # No separate network pill: nm-applet in the tray covers Wi-Fi.
           modules-right = [
@@ -309,11 +312,11 @@ in
               weeks-pos = "right";
               on-scroll = 1;
               format = {
-                months = "<span color='#fabd2f'><b>{}</b></span>";
-                days = "<span color='#ebdbb2'>{}</span>";
-                weeks = "<span color='#83a598'><b>W{}</b></span>";
-                weekdays = "<span color='#fe8019'><b>{}</b></span>";
-                today = "<span color='#fb4934'><b><u>{}</u></b></span>";
+                months = "<span color='${p.yellow}'><b>{}</b></span>";
+                days = "<span color='${p.text}'>{}</span>";
+                weeks = "<span color='${p.blue}'><b>W{}</b></span>";
+                weekdays = "<span color='${p.orange}'><b>{}</b></span>";
+                today = "<span color='${p.red}'><b><u>{}</u></b></span>";
               };
             };
             actions = {
@@ -349,6 +352,23 @@ in
             tooltip = false;
             on-click = "${config.services.swaync.package}/bin/swaync-client --toggle-panel --skip-wait";
             on-click-right = "${config.services.swaync.package}/bin/swaync-client --toggle-dnd --skip-wait";
+          };
+
+          # ---------- Clipboard history: click to pick, right click to clear ----------
+          "custom/clipboard" = {
+            format = "󰨸";
+            tooltip-format = "Historial del portapapeles\nClic derecho: borrar";
+            on-click = config.clipboard.pickerCommand;
+            on-click-right = config.clipboard.wipeCommand;
+          };
+
+          # ---------- Night light: click to turn off or on ----------
+          "custom/nightlight" = {
+            exec = config.nightLight.statusCommand;
+            return-type = "json";
+            interval = 30;
+            signal = config.nightLight.waybarSignal;
+            on-click = config.nightLight.toggleCommand;
           };
 
           # ---------- Audio: icon + %, hover shows slider and mic ----------
@@ -468,7 +488,9 @@ in
           "custom/suspend" = {
             format = "󰤄";
             tooltip-format = "Suspender";
-            on-click = "systemctl suspend";
+            # Where hibernation works, suspend first and hibernate after the
+            # delay set in the host's systemd.sleep settings.
+            on-click = if cfg.hibernate.enable then "systemctl suspend-then-hibernate" else "systemctl suspend";
           };
           "custom/hibernate" = {
             format = "󰋊";
@@ -497,19 +519,19 @@ in
       # CSS: gruvbox dark, one pill per module/group, accent by color
       # ============================================================
       style = ''
-        @define-color base    #1d2021;
-        @define-color surface #282828;
-        @define-color hover   #3c3836;
-        @define-color border  #504945;
-        @define-color muted   #7c6f64;
-        @define-color text    #ebdbb2;
-        @define-color red     #fb4934;
-        @define-color green   #b8bb26;
-        @define-color yellow  #fabd2f;
-        @define-color orange  #fe8019;
-        @define-color blue    #83a598;
-        @define-color purple  #d3869b;
-        @define-color aqua    #8ec07c;
+        @define-color base    ${p.base};
+        @define-color surface ${p.surface};
+        @define-color hover   ${p.hover};
+        @define-color border  ${p.border};
+        @define-color muted   ${p.muted};
+        @define-color text    ${p.text};
+        @define-color red     ${p.red};
+        @define-color green   ${p.green};
+        @define-color yellow  ${p.yellow};
+        @define-color orange  ${p.orange};
+        @define-color blue    ${p.blue};
+        @define-color purple  ${p.purple};
+        @define-color aqua    ${p.aqua};
 
         * {
           border: none;
@@ -548,6 +570,8 @@ in
         #display,
         #bluetooth,
         #custom-notification,
+        #custom-clipboard,
+        #custom-nightlight,
         #custom-battery,
         #power {
           background: @base;
@@ -562,6 +586,8 @@ in
            center. Give them the full pill width, like the other pills
            (40px border box minus the 1px border on each side). */
         #custom-notification,
+        #custom-clipboard,
+        #custom-nightlight,
         #custom-battery {
           min-width: 38px;
         }
@@ -656,6 +682,13 @@ in
         #custom-notification.dnd-inhibited-notification,
         #custom-notification.dnd-inhibited-none { color: @red; }
         #custom-notification:hover { background: @hover; }
+
+        /* ---- Clipboard history and night light ---- */
+        #custom-clipboard { color: @blue; padding: 8px 0; font-size: 16px; }
+        #custom-nightlight { padding: 8px 0; font-size: 16px; }
+        #custom-nightlight.on { color: @orange; }
+        #custom-nightlight.off { color: @muted; }
+        #custom-clipboard:hover, #custom-nightlight:hover { background: @hover; }
 
         /* ---- Bluetooth ---- */
         #bluetooth { color: @blue; padding: 8px 0; }

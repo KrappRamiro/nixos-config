@@ -4,6 +4,9 @@
   pkgs,
   ...
 }:
+let
+  p = config.theme.palette;
+in
 {
   options.sway = {
     enable = lib.mkEnableOption "Enables Sway";
@@ -182,12 +185,12 @@
             };
           in
           {
-            focused = c "#fabd2f" "#fabd2f" "#1d2021" "#fe8019";
-            focusedInactive = c "#504945" "#3c3836" "#ebdbb2" "#504945";
-            unfocused = c "#3c3836" "#282828" "#a89984" "#3c3836";
-            urgent = c "#fb4934" "#fb4934" "#1d2021" "#fb4934";
-            placeholder = c "#282828" "#1d2021" "#ebdbb2" "#282828";
-            background = "#1d2021";
+            focused = c "${p.yellow}" "${p.yellow}" "${p.base}" "${p.orange}";
+            focusedInactive = c "${p.border}" "${p.hover}" "${p.text}" "${p.border}";
+            unfocused = c "${p.hover}" "${p.surface}" "${p.dim}" "${p.hover}";
+            urgent = c "${p.red}" "${p.red}" "${p.base}" "${p.red}";
+            placeholder = c "${p.surface}" "${p.base}" "${p.text}" "${p.surface}";
+            background = "${p.base}";
           };
 
         focus.followMouse = false;

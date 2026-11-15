@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.swaync;
+  p = config.theme.palette;
   swaync = config.services.swaync.package;
   client = "${swaync}/bin/swaync-client";
 
@@ -112,18 +113,18 @@ in
         @import url("file://${swaync}/etc/xdg/swaync/style.css");
 
         :root {
-          --cc-bg: #1d2021;
-          --noti-border-color: #504945;
+          --cc-bg: ${p.base};
+          --noti-border-color: ${p.border};
           --noti-bg: 40, 40, 40;
           --noti-bg-alpha: 1;
-          --noti-bg-darker: #1d2021;
-          --noti-bg-hover: #3c3836;
-          --noti-bg-focus: #3c3836;
-          --noti-close-bg: #3c3836;
-          --noti-close-bg-hover: #504945;
-          --text-color: #ebdbb2;
-          --text-color-disabled: #a89984;
-          --bg-selected: #fabd2f;
+          --noti-bg-darker: ${p.base};
+          --noti-bg-hover: ${p.hover};
+          --noti-bg-focus: ${p.hover};
+          --noti-close-bg: ${p.hover};
+          --noti-close-bg-hover: ${p.border};
+          --text-color: ${p.text};
+          --text-color-disabled: ${p.dim};
+          --bg-selected: ${p.yellow};
           --border-radius: 14px;
           --notification-icon-size: 48px;
           --font-size-body: 13px;
@@ -135,21 +136,21 @@ in
         }
 
         .control-center {
-          border: 2px solid #504945;
+          border: 2px solid ${p.border};
           border-radius: 16px;
         }
         .notification-row .notification-background .notification.critical {
-          border: 2px solid #fb4934;
+          border: 2px solid ${p.red};
         }
         /* Low urgency: dimmer text, never transparent (unreadable over a
            light page). Every popup stays fully opaque. */
         .notification-row .notification-background .notification.low .summary,
         .notification-row .notification-background .notification.low .body {
-          color: #a89984;
+          color: ${p.dim};
         }
         .widget-title > label {
           font-weight: bold;
-          color: #fabd2f;
+          color: ${p.yellow};
         }
         .widget-title > button,
         .notification-row .notification-background .notification .notification-action > button {
@@ -158,12 +159,12 @@ in
         /* GTK's default focus ring is blue; keep it, but in the palette. */
         .notification-row:focus,
         .notification-group:focus {
-          outline: 2px solid #504945;
+          outline: 2px solid ${p.border};
           outline-offset: -2px;
           border-radius: 14px;
         }
         .widget-dnd switch:checked {
-          background: #fabd2f;
+          background: ${p.yellow};
         }
       '';
     };

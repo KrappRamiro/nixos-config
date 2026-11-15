@@ -14,6 +14,7 @@
     ./cli/systools.nix
     ./cli/tealdeer.nix
     ./cli/npm.nix
+    ./cli/nix-index.nix
     ./cli/useful.nix
     ./cli/zsh.nix
     ./cli/eza.nix
@@ -42,5 +43,8 @@
     ./gui/battery-alarm.nix
     ./gui/osd.nix
     ./gui/swaync.nix
+    ./gui/theme.nix
+    ./gui/clipboard.nix
+    ./gui/night-light.nix
   ];
 }

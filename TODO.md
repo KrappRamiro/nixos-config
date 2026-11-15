@@ -1,2 +1,2 @@
-- [ ] Incorporate Stylix
+- [x] Incorporate Stylix (palette only, see modules/home/gui/theme.nix)
 - [ ] Manage windows boot via Linux Boot Manager

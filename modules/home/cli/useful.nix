@@ -10,6 +10,15 @@
   };
 
   config = lib.mkIf config.useful.enable {
+    # nh: a friendlier front end to nixos-rebuild and home-manager. Shows a
+    # package diff before switching: `nh os switch` on NixOS, `nh home
+    # switch` on the Ubuntu host. `just deploy` still uses nixos-rebuild,
+    # the command the passwordless sudo rule covers.
+    programs.nh = {
+      enable = true;
+      flake = "${config.home.homeDirectory}/nixos-config";
+    };
+
     home.packages = with pkgs; [
       just
       tree
@@ -25,7 +34,6 @@
       jq # parses JSON
       yq-go # yaml processor
       eza # ls replacement
-      fzf # fuzzy finder
 
       # misc
       cowsay

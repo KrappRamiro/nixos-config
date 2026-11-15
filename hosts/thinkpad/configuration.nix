@@ -16,15 +16,45 @@
 
   home-manager.users.krapp = import ./home.nix;
 
-  services = {
-    # Closing the lid while on external power (docked to the monitor) does
-    # nothing: no suspend and no lock. On battery it still suspends.
-    logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
+  # Suspend-then-hibernate: how long to stay suspended before hibernating.
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
 
-    # Short press on the power button suspends; pressing it again wakes the
-    # machine (the ACPI power button is always a wake source). Holding it for
-    # ~4 s still forces a hard power-off in firmware.
-    logind.settings.Login.HandlePowerKey = "suspend";
+  # btrbk does not create its snapshot directory.
+  systemd.tmpfiles.rules = [ "d /home/.snapshots 0755 root root -" ];
+
+  services = {
+    logind.settings.Login = {
+      # Closing the lid while on external power (docked to the monitor) does
+      # nothing: no suspend and no lock. On battery it still suspends.
+      HandleLidSwitchExternalPower = "ignore";
+
+      # Short press on the power button suspends, then hibernates after the
+      # delay set in systemd.sleep above. Pressing it again wakes the machine
+      # (the ACPI power button is always a wake source). Holding it for ~4 s
+      # still forces a hard power-off in firmware.
+      HandlePowerKey = "suspend-then-hibernate";
+
+      # Closing the lid on battery suspends too, and after two hours asleep
+      # (see systemd.sleep above) the machine hibernates, so a forgotten
+      # laptop in a bag stops draining the battery.
+      HandleLidSwitch = "suspend-then-hibernate";
+    };
+
+    # Hourly read-only snapshots of /home, kept on the same disk under
+    # /home/.snapshots: every snapshot for 2 days, then one per day for 14
+    # days and one per week for 4 weeks. To get a file back, copy it out of
+    # /home/.snapshots/home.<date>/krapp/... Snapshots share unchanged data
+    # with the live files, so they only cost space for what changed.
+    # Not a backup: they live on the same disk.
+    btrbk.instances.home = {
+      onCalendar = "hourly";
+      settings = {
+        snapshot_dir = "/home/.snapshots";
+        snapshot_preserve_min = "2d";
+        snapshot_preserve = "14d 4w";
+        subvolume."/home".snapshot_name = "home";
+      };
+    };
 
     # Monthly btrfs scrub: reads every block and checks it against its
     # checksum, so silent disk corruption is found (and reported in the

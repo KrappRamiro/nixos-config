@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.osd;
+  p = config.theme.palette;
   swayosd = config.services.swayosd.package;
 
   # SwayOSD's own caps lock detection needs a root libinput backend that only
@@ -82,16 +83,16 @@ in
         /* Gruvbox dark, matching waybar and SwayNC */
         window#osd {
           border-radius: 18px;
-          border: 2px solid #504945;
+          border: 2px solid ${p.border};
           /* Opaque: over a video or game a translucent popup is hard to read. */
-          background: #1d2021;
+          background: ${p.base};
         }
         window#osd #container {
           margin: 18px 24px;
         }
         window#osd image,
         window#osd label {
-          color: #ebdbb2;
+          color: ${p.text};
           font-family: "JetBrainsMono Nerd Font", sans-serif;
           font-size: 15px;
           font-weight: bold;
@@ -125,14 +126,14 @@ in
           min-height: inherit;
           border-radius: inherit;
           border: none;
-          background: #3c3836;
+          background: ${p.hover};
         }
         window#osd progress,
         window#osd segment.active {
           min-height: inherit;
           border-radius: inherit;
           border: none;
-          background: #fabd2f;
+          background: ${p.yellow};
         }
         window#osd segment {
           margin-left: 8px;
