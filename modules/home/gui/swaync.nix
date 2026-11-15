@@ -45,13 +45,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = !config.mako.enable;
-        message = "swaync and mako are both notification daemons; enable only one.";
-      }
-    ];
-
     home.packages = [ pkgs.libnotify ]; # notify-send, for testing
 
     services.swaync = {

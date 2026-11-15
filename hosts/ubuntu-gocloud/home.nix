@@ -228,7 +228,7 @@
   waybar.enable = true;
   waybar.battery.enable = true;
   rofi.enable = true;
-  swaync.enable = true; # notification center (replaces mako)
+  swaync.enable = true; # notification center
   osd.enable = true;
   screenshotin.enable = true;
 }

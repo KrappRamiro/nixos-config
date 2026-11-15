@@ -26,6 +26,16 @@
     # ~4 s still forces a hard power-off in firmware.
     logind.settings.Login.HandlePowerKey = "suspend";
 
+    # Monthly btrfs scrub: reads every block and checks it against its
+    # checksum, so silent disk corruption is found (and reported in the
+    # journal) instead of surfacing when a file is opened. /, /home and
+    # /nix are subvolumes of one filesystem, so scrubbing / covers all.
+    btrfs.autoScrub = {
+      enable = true;
+      interval = "monthly";
+      fileSystems = [ "/" ];
+    };
+
     # Firmware updates (BIOS, dock, SSD) from LVFS. Nothing is flashed
     # automatically: check with `fwupdmgr get-updates`, apply with
     # `fwupdmgr update`.

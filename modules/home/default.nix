@@ -25,7 +25,6 @@
     ./gui/firefox.nix
     ./gui/sway.nix
     ./gui/waybar.nix
-    ./gui/mako.nix
     ./gui/screenshotin.nix
     ./gui/rofi-launcher.nix
     ./gui/ghostty.nix

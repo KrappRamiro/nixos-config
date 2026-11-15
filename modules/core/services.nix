@@ -8,8 +8,11 @@ _: {
       enable = true; # Enable SSH
       settings = {
         PermitRootLogin = "no"; # Prevent root from SSH login
-        PasswordAuthentication = true; # Users can SSH using kb and password
-        KbdInteractiveAuthentication = true;
+        # Keys only. Port 22 is open on every network the machine joins,
+        # so a password login would be exposed to brute forcing. Allowed
+        # keys are listed in users.nix.
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
       };
       ports = [ 22 ];
     };

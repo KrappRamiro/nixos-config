@@ -79,7 +79,7 @@ in
       enable = true;
       inherit (cfg) topMargin;
       stylePath = pkgs.writeText "swayosd-style.css" ''
-        /* Gruvbox dark, matching waybar and mako */
+        /* Gruvbox dark, matching waybar and SwayNC */
         window#osd {
           border-radius: 18px;
           border: 2px solid #504945;

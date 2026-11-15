@@ -61,7 +61,7 @@
   tealdeer.enable = true;
   screenshotin.enable = true;
   docker.enable = true;
-  swaync.enable = true; # notification center (replaces mako)
+  swaync.enable = true; # notification center
   osd.enable = true;
   voiceFilter.enable = true;
   claude.enable = true;

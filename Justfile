@@ -44,6 +44,7 @@ check:
     nix eval --raw .#nixosConfigurations.thinkpad.config.system.build.toplevel.drvPath > /dev/null
     nix eval --raw .#homeConfigurations.krapp.activationPackage.drvPath > /dev/null
     nix run nixpkgs#deadnix -- --fail --exclude hosts/desktop/hardware-configuration.nix hosts/thinkpad/hardware-configuration.nix -- .
+    nix run nixpkgs#statix -- check -i hardware-configuration.nix -- .
     nix fmt -- --ci
 
 # Format every Nix file

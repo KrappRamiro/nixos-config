@@ -19,7 +19,7 @@ just home-switch
 ```
 
 ```bash
-# Evaluate all three hosts, run deadnix and check formatting (no build, no switch)
+# Evaluate all three hosts, run deadnix and statix, and check formatting (no build, no switch)
 just check
 
 # Format every Nix file (nixfmt, through the flake's `formatter` output)

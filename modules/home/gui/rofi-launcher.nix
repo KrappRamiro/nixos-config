@@ -5,7 +5,7 @@
   ...
 }:
 let
-  # Gruvbox dark launcher, centered (matches waybar, mako and SwayOSD).
+  # Gruvbox dark launcher, centered (matches waybar, SwayNC and SwayOSD).
   theme = pkgs.writeText "gruvbox-launcher.rasi" ''
     * {
       bg:       #1d2021;

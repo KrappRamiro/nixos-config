@@ -149,10 +149,11 @@ in
 
       pluginGroups = lib.mkOption {
         type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
-        default = [
-          "engineering"
-          "infra"
-        ];
+        # "engineering" is left out on purpose: its two packs put about a
+        # hundred skill descriptions into every session, by far the largest
+        # context cost here. It is listed in the disabled-plugin-groups rule
+        # like the other groups, so Claude offers it when a task fits.
+        default = [ "infra" ];
         example = [
           "engineering"
           "frontend"
@@ -709,6 +710,10 @@ in
         packages = [
           claudePersonal
           claudeWork
+          # claude-mem's worker starts its Chroma vector store with
+          # `uvx chroma-mcp`. Without uvx on PATH, semantic search is off
+          # and the worker logs "uvx executable not found" on every write.
+          pkgs.uv
         ];
 
         # claude-mem's hooks run a bare `claude-mem`, a launcher its SessionStart
