@@ -90,7 +90,7 @@ git clone https://github.com/KrappRamiro/nixos-config ~/nixos-config
 cd ~/nixos-config
 
 # Primera vez: home-manager todavía no está en el PATH
-nix run home-manager -- switch --flake .#krapp --impure
+nix run home-manager -- switch --flake .#krapp
 
 # De ahí en adelante
 just home-switch

@@ -1,7 +1,4 @@
 { ... }: {
-  home.username = "krapp";
-  home.homeDirectory = "/home/krapp";
-
   # This value determines the Home Manager release that your configuration is
   # compatible with. This helps avoid breakage when a new Home Manager release
   # introduces backwards incompatible changes.
@@ -11,38 +8,9 @@
   # release notes.
   home.stateVersion = "25.05";
 
-  home.packages = [ ];
-
-  home.file = { };
-
-  home.sessionVariables = {
-    EDITOR = "kvim";
-    NIXOS_OZONE_WL = "1";
-  };
-
-  programs.home-manager.enable = true;
-
   imports = [
     ../../modules/home
   ];
-
-  # --- XDG --- #
-  # XDG config for default applications.
-  # To know the type of a file, do:
-  #    file --mime-type -b $file_name
-  #
-  # See https://wiki.nixos.org/wiki/Default_applications
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      # Web browser
-      "text/html" = "firefox.desktop";
-      "x-scheme-handler/http" = "firefox.desktop";
-      "x-scheme-handler/https" = "firefox.desktop";
-      "x-scheme-handler/about" = "firefox.desktop";
-      "x-scheme-handler/unknown" = "firefox.desktop";
-    };
-  };
 
   # --- Enabling or disabling apps --- #
 

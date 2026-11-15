@@ -1,33 +1,9 @@
 { ... }: {
-  home.username = "krapp";
-  home.homeDirectory = "/home/krapp";
   home.stateVersion = "25.05";
-
-  home.packages = [ ];
-
-  home.file = { };
-
-  home.sessionVariables = {
-    EDITOR = "kvim";
-    NIXOS_OZONE_WL = "1";
-  };
-
-  programs.home-manager.enable = true;
 
   imports = [
     ../../modules/home
   ];
-
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      "text/html" = "firefox.desktop";
-      "x-scheme-handler/http" = "firefox.desktop";
-      "x-scheme-handler/https" = "firefox.desktop";
-      "x-scheme-handler/about" = "firefox.desktop";
-      "x-scheme-handler/unknown" = "firefox.desktop";
-    };
-  };
 
   # --- Enabling or disabling apps --- #
 

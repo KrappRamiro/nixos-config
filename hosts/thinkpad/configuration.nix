@@ -1,7 +1,5 @@
 {
-  config,
   pkgs,
-  inputs,
   ...
 }:
 {
@@ -14,58 +12,9 @@
 
   networking.hostName = "thinkpad";
 
-  # Allow unfree packages
-  nixpkgs.config.allowUnfree = true;
-
-  # Enable Flakes and the new Nix command-line tool
-  nix.settings = {
-    experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
-    trusted-users = [
-      "root"
-      "krapp"
-    ];
-    # Raise substitution parallelism above the defaults (16 jobs / 25
-    # connections) to make better use of ample CPU/bandwidth when
-    # downloading pre-built packages from the binary cache.
-    max-substitution-jobs = 64;
-    http-connections = 128;
-  };
-
-  environment.systemPackages = with pkgs; [
-    wget
-    git
-    gcc
-  ];
-
-  # Force apps to use Wayland
-  environment.sessionVariables = {
-    NIXOS_OZONE_WL = "1";
-    ELECTRON_OZONE_PLATFORM_HINT = "auto";
-  };
-
   system.stateVersion = "25.05";
 
-  # --- Home Manager ---
-  home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    users.krapp = import ./home.nix;
-    # On file collisions (e.g. Claude Code writing into a Home-Manager-managed
-    # path like ~/.claude/skills/claude-code-home-manager while it's running
-    # during a switch), back up the conflicting file instead of hard-failing
-    # the whole activation.
-    backupFileExtension = "backup";
-    overwriteBackup = true;
-  };
-
-  programs.zsh.enable = true;
-  security.polkit.enable = true;
-
-  # Veila lock screen requires a PAM service for password authentication.
-  security.pam.services.veila = { };
+  home-manager.users.krapp = import ./home.nix;
 
   # Closing the lid while on external power (docked to the monitor) does
   # nothing: no suspend and no lock. On battery it still suspends.
@@ -76,23 +25,13 @@
   # ~4 s still forces a hard power-off in firmware.
   services.logind.settings.Login.HandlePowerKey = "suspend";
 
-  security.pam.loginLimits = [
-    {
-      domain = "*";
-      type = "soft";
-      item = "nofile";
-      value = "65536";
-    }
-    {
-      domain = "*";
-      type = "hard";
-      item = "nofile";
-      value = "65536";
-    }
-  ];
-
   core.nix-ld.enable = true;
   core.envfs.enable = true;
+
+  # Firmware updates (BIOS, dock, SSD) from LVFS. Nothing is flashed
+  # automatically: check with `fwupdmgr get-updates`, apply with
+  # `fwupdmgr update`.
+  services.fwupd.enable = true;
 
   # ThinkPad special keys (volume, brightness, mic mute)
   boot.kernelModules = [ "thinkpad_acpi" ];
@@ -137,9 +76,6 @@
       WIFI_PWR_ON_BAT = "off";
     };
   };
-
-  # Hardware clock (useful if dual-booting with Windows)
-  drivers.local-hardware-clock.enable = true;
 
   # Ryzen 5 PRO 7535U has AMD Radeon 660M (RDNA 2) integrated graphics
   drivers.amdgpu.enable = true;

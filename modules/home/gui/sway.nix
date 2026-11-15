@@ -70,9 +70,9 @@
         # Absolute store paths are required here: on non-NixOS (Ubuntu), GDM
         # does not source ~/.bashrc so sway's PATH lacks ~/.nix-profile/bin.
         # Bare command names like "mako" or "waybar" would silently fail.
-        startup =
-          lib.optional config.mako.enable { command = "${pkgs.mako}/bin/mako"; }
-          ++ [ { command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"; } ];
+        startup = lib.optional config.mako.enable { command = "${pkgs.mako}/bin/mako"; } ++ [
+          { command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"; }
+        ];
         # nm-applet lives in the waybar tray and is the actual Wi-Fi picker
         # (lists nearby networks, connects, prompts for passwords) — the
         # waybar network module is just a status readout, and

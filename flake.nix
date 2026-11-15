@@ -1,5 +1,5 @@
 {
-  description = "NixOS config for ramiro krapp's machines (desktop + thinkpad)";
+  description = "NixOS and Home Manager config for ramiro krapp's machines (desktop, thinkpad, ubuntu-gocloud)";
 
   # ============================================================
   # INPUTS — external code we depend on
@@ -17,10 +17,16 @@
     };
 
     # Nix User Repository — community-maintained packages outside nixpkgs.
-    nur.url = "github:nix-community/NUR";
+    nur = {
+      url = "github:nix-community/NUR";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # My personal Neovim flake.
-    krappvim.url = "github:KrappRamiro/krappvim";
+    krappvim = {
+      url = "github:KrappRamiro/krappvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # Claude Code plugin marketplace. flake = false because the repo is
     # plain JSON, not a Nix flake. See modules/home/cli/claude.nix.
@@ -96,11 +102,8 @@
   # ============================================================
   outputs =
     {
-      self,
       nixpkgs,
-      home-manager,
       krappvim,
-      nur,
       ...
     }@inputs:
     let
@@ -127,12 +130,10 @@
             # Shared configuration applied to every host: allowUnfree,
             # overlays, system packages, and the home-manager <-> flake bridge.
             (
-              { pkgs, ... }:
+              { ... }:
               {
                 # Pass `inputs` into home-manager modules too.
                 home-manager.extraSpecialArgs = { inherit inputs; };
-
-                nixpkgs.config.allowUnfree = true;
 
                 # System-wide packages (independent from home-manager).
                 environment.systemPackages = [
@@ -175,12 +176,14 @@
 
       # Esto es cuando uso home-manager standalone (como en un Ubuntu)
       # Built on its own by `just claude-mem-hash` to refresh its hash.
-      packages.${system}.claude-mem-node-modules =
-        import ./pkgs/claude-mem-node-modules.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit (nixpkgs) lib;
-          inherit (inputs) claude-mem;
-        };
+      # `nix fmt` formats every Nix file the same way on every machine.
+      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;
+
+      packages.${system}.claude-mem-node-modules = import ./pkgs/claude-mem-node-modules.nix {
+        pkgs = nixpkgs.legacyPackages.${system};
+        inherit (nixpkgs) lib;
+        inherit (inputs) claude-mem;
+      };
 
       homeConfigurations = {
         # este `krapp` tiene que coincidir con el #krapp que uso en home-manager switch

@@ -5,20 +5,11 @@
   ...
 }:
 {
-  home.username = "krapp";
-  home.homeDirectory = "/home/krapp";
   home.stateVersion = "25.05";
 
   home.packages = [
     inputs.krappvim.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
-
-  home.sessionVariables = {
-    EDITOR = "kvim";
-    NIXOS_OZONE_WL = "1";
-  };
-
-  programs.home-manager.enable = true;
 
   # On non-NixOS (Ubuntu), this adds ~/.nix-profile/share to XDG_DATA_DIRS
   # via ~/.profile so launchers can find .desktop files installed by HM.
@@ -84,17 +75,8 @@
 
   xdg.configFile."mimeapps.list".force = true;
   xdg.dataFile."applications/mimeapps.list".force = true;
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      "text/html" = "firefox.desktop";
-      "x-scheme-handler/http" = "firefox.desktop";
-      "x-scheme-handler/https" = "firefox.desktop";
-      "x-scheme-handler/about" = "firefox.desktop";
-      "x-scheme-handler/unknown" = "firefox.desktop";
-      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
-    };
-  };
+  # The browser defaults come from modules/home/base.nix.
+  xdg.mimeApps.defaultApplications."x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
 
   # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to
   # GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run sudo update-grub.

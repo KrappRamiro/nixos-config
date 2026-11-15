@@ -1,5 +1,6 @@
 { ... }: {
   imports = [
+    ./base.nix
     ./cli/aws-cli.nix
     ./cli/claude.nix
     ./cli/direnv.nix

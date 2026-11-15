@@ -1,6 +1,7 @@
 { ... }: {
   imports = [
     ./audio.nix
+    ./base.nix
     ./bluetooth.nix
     ./boot.nix
     ./coolercontrol.nix
@@ -9,11 +10,10 @@
     ./fonts.nix
     ./i18n.nix
     ./networking.nix
+    ./nix.nix
     ./oom.nix
     ./qmk-via.nix
-    ./reduce-disk-usage.nix
     ./services.nix
-    ./fstrim.nix
     ./unfree-firmware.nix
     ./users.nix
     ./nix-ld.nix

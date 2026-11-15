@@ -10,17 +10,17 @@ list:
 # Build and switch to the current machine's NixOS config (reads host from .machine-name)
 [group('nix')]
 deploy: claude-mem-hash
-    sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --impure
+    sudo nixos-rebuild switch --flake .#{{host}}
 
 # Same as deploy but with verbose output and stack traces, useful for debugging
 [group('nix')]
 debug: claude-mem-hash
-    sudo NIXPKGS_ALLOW_UNFREE=1 nixos-rebuild switch --flake .#{{host}} --show-trace --verbose
+    sudo nixos-rebuild switch --flake .#{{host}} --show-trace --verbose
 
 # Update all flake inputs to their latest commits
 [group('nix')]
 update:
-    NIXPKGS_ALLOW_UNFREE=1 nix flake update
+    nix flake update
     @just claude-mem-hash
 
 # Refresh the claude-mem npm dependencies hash after its bun.lock changes (runs automatically)
@@ -37,10 +37,24 @@ claude-mem-hash:
     nix build --no-link .#claude-mem-node-modules
     echo "claude-mem: updated $hash_file to $got (commit it with the flake.lock change)"
 
+# Evaluate every host and lint the Nix code, without building or switching anything
+[group('nix')]
+check:
+    nix eval --raw .#nixosConfigurations.desktop.config.system.build.toplevel.drvPath > /dev/null
+    nix eval --raw .#nixosConfigurations.thinkpad.config.system.build.toplevel.drvPath > /dev/null
+    nix eval --raw .#homeConfigurations.krapp.activationPackage.drvPath > /dev/null
+    nix run nixpkgs#deadnix -- --fail --exclude hosts/desktop/hardware-configuration.nix hosts/thinkpad/hardware-configuration.nix -- .
+    nix fmt -- --ci
+
+# Format every Nix file
+[group('nix')]
+fmt:
+    nix fmt
+
 # Apply Home Manager config standalone (Ubuntu or any non-NixOS machine)
 [group('nix')]
 home-switch: claude-mem-hash
-    NIXPKGS_ALLOW_UNFREE=1 home-manager switch --flake .#krapp --impure
+    home-manager switch --flake .#krapp
 
 # ---
 

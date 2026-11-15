@@ -5,7 +5,7 @@
 # From 1.2.4 the tarball no longer ships resources/app/node_modules/@vscode/
 # ripgrep/bin/rg, which buildVscode's patchPhase removes before replacing it
 # with nixpkgs' ripgrep. The placeholder keeps that rm from failing.
-final: prev: {
+_final: prev: {
   kiro = prev.kiro.overrideAttrs (old: {
     version = "1.2.4";
     src = prev.fetchurl {
