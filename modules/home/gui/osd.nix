@@ -182,7 +182,12 @@ in
     systemd.user.services.osd-capslock-watcher = {
       Unit = {
         Description = "Show the caps lock OSD when the caps lock LED changes";
-        After = [ "swayosd.service" ];
+        # Not After=swayosd.service: swayosd orders itself after
+        # graphical-session.target, and the target waits for every unit it
+        # wants, this one included, so that made an ordering cycle and
+        # systemd dropped this unit at login. The watcher only talks to the
+        # server when the LED changes, so start order doesn't matter.
+        After = [ "graphical-session.target" ];
         PartOf = [ "graphical-session.target" ];
       };
       Service = {

@@ -8,7 +8,9 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    # No jack.enable: nixpkgs deprecated it because it puts PipeWire's JACK
+    # libraries on a global LD_LIBRARY_PATH. Run JACK programs through
+    # `pw-jack <program>` instead.
     # Copypasted from ZaneyOS
     extraConfig.pipewire."92-low-latency" = {
       "context.properties" = {

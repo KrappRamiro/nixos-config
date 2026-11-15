@@ -17,6 +17,9 @@
     blueman.enable = false;
     tumbler.enable = true; # Image/video preview
     gnome.gnome-keyring.enable = true;
+    # Battery levels over D-Bus: WirePlumber reports Bluetooth headset
+    # battery through it, and Firefox queries it.
+    upower.enable = true;
 
     # storage S.M.A.R.T.
     smartd = {

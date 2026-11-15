@@ -15,8 +15,10 @@
       package = pkgs.mangohud;
     };
 
+    # Steam itself comes from `programs.steam.enable` in the host's
+    # configuration.nix (it needs system-level 32-bit graphics and udev
+    # rules); installing pkgs.steam here as well put a second copy on PATH.
     home.packages = [
-      pkgs.steam
       pkgs.protonup-qt
       # gamescope — Valve's nested Wayland compositor for games.
       # Useful on Sway (tiling WM) and for FSR upscaling to save battery.
