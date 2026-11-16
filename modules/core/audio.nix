@@ -21,18 +21,15 @@
       };
     };
 
-    # Bluetooth codecs and volume, in WirePlumber 0.5 syntax (the old
+    # Bluetooth codecs, in WirePlumber 0.5 syntax (the old
     # "bluez-monitor.conf" = { properties = ...; } form was 0.4 and is
-    # ignored). Hardware volume is off: in the HFP headset profile the
-    # soundcore Q30 hits a feedback loop (each set goes out as +VGS, comes
-    # back rescaled and is applied again) that drives the sink to 0 in
-    # calls. PipeWire scales the volume in software instead. Same fix as the
-    # wireplumber.conf.d file in hosts/ubuntu-gocloud/home.nix.
+    # ignored). Hardware volume stays on (the default): the headset volume
+    # dropping to 0 in calls came from Waybar's pulseaudio/slider, see
+    # docs/bluetooth-call-volume.md.
     wireplumber.extraConfig."51-bluez" = {
       "monitor.bluez.properties" = {
         "bluez5.enable-sbc-xq" = true;
         "bluez5.enable-msbc" = true;
-        "bluez5.enable-hw-volume" = false;
       };
     };
 

@@ -126,22 +126,6 @@
       Type=Application
       DesktopNames=sway;wlroots
     '';
-
-    # The soundcore Q30 ignores hardware volume (AT+VGS) in the HFP/HSP
-    # headset profile, which Meet switches to when it opens the mic: the sink
-    # sits at 0 and every change snaps back to 0. The debug log shows a
-    # feedback loop: each set goes out as +VGS, comes back rescaled and is
-    # applied again (0.125 -> 0.0156 -> 0.0022 -> ... -> 0 in ~200 ms).
-    # Restricting bluez5.hw-volume per role did not stop it, so hardware
-    # volume is off for every Bluetooth profile and PipeWire scales it in
-    # software. The headset's own volume buttons no longer sync with the PC.
-    # Read by Ubuntu's WirePlumber 0.5; takes effect after
-    # `systemctl --user restart wireplumber` (drops Bluetooth: reconnect).
-    configFile."wireplumber/wireplumber.conf.d/51-bluez-hfp-software-volume.conf".text = ''
-      monitor.bluez.properties = {
-        bluez5.enable-hw-volume = false
-      }
-    '';
   };
 
   # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to

@@ -364,3 +364,7 @@ just deploy   # build and switch to current machine's config
 just debug    # same with --show-trace --verbose
 just update   # update all flake inputs
 ```
+
+## Troubleshooting
+
+- [Bluetooth headset volume drops to 0 in calls](docs/bluetooth-call-volume.md)

@@ -63,6 +63,47 @@ let
       swayosd-client --custom-icon "$icon" --custom-message "$msg"
     '';
   };
+  # Volume keys: change the volume with wpctl and show a read-only popup.
+  # swayosd-client's own --output-volume goes through PulseAudio, which in a
+  # Bluetooth call reports a wrong volume: the headset profile is mono, but
+  # WirePlumber's loopback sink in front of it is stereo, and pipewire-pulse
+  # pads the missing channel with 0. SwayOSD averaged that to half the real
+  # volume, so the popup was wrong and its max_volume cap let the real
+  # volume go to twice the limit. wpctl reads the real value.
+  # Details: docs/bluetooth-call-volume.md.
+  maxVolume = 140; # percent
+  volume = pkgs.writeShellApplication {
+    name = "osd-volume";
+    runtimeInputs = [
+      swayosd
+      pkgs.wireplumber
+      pkgs.gawk
+    ];
+    text = ''
+      sink=@DEFAULT_AUDIO_SINK@
+      case "''${1:-}" in
+        raise) wpctl set-volume -l ${toString (maxVolume / 100.0)} "$sink" 5%+ ;;
+        lower) wpctl set-volume "$sink" 5%- ;;
+        mute-toggle) wpctl set-mute "$sink" toggle ;;
+        *) echo "usage: osd-volume raise|lower|mute-toggle" >&2; exit 2 ;;
+      esac
+      # "Volume: 0.75" or "Volume: 0.75 [MUTED]"
+      state=$(wpctl get-volume "$sink")
+      percent=$(awk '{ printf "%d", $2 * 100 + 0.5 }' <<< "$state")
+      progress=$(awk '{ v = $2 * 100 / ${toString maxVolume}; printf "%.2f", (v > 1 ? 1 : v) }' <<< "$state")
+      if [[ $state == *MUTED* ]]; then
+        swayosd-client --custom-icon audio-volume-muted-symbolic --custom-message "Silenciado"
+        exit
+      fi
+      if [ "$percent" -eq 0 ]; then icon=audio-volume-muted-symbolic
+      elif [ "$percent" -lt 34 ]; then icon=audio-volume-low-symbolic
+      elif [ "$percent" -lt 67 ]; then icon=audio-volume-medium-symbolic
+      else icon=audio-volume-high-symbolic
+      fi
+      swayosd-client --custom-icon "$icon" --custom-progress "$progress" \
+        --custom-progress-text "$percent%"
+    '';
+  };
 in
 {
   options.osd = {
@@ -144,9 +185,9 @@ in
       '';
     };
 
-    # Route the media keys through swayosd-client so each press shows the
-    # popup. These replace the plain wpctl/brightnessctl/playerctl bindings
-    # in sway.nix. Both sides use mkOptionDefault so the attribute sets merge
+    # Route the media keys through SwayOSD so each press shows the popup
+    # (the volume and mic keys through the wrappers above). These replace
+    # the plain wpctl/brightnessctl/playerctl bindings in sway.nix. Both sides use mkOptionDefault so the attribute sets merge
     # (a plain definition would win outright and drop every sway.nix binding),
     # and mkForce on each key wins the per-key conflict.
     wayland.windowManager.sway.config.keybindings =
@@ -155,9 +196,9 @@ in
       in
       lib.mkOptionDefault (
         lib.mapAttrs (_: lib.mkForce) {
-          "XF86AudioRaiseVolume" = "${osd} --output-volume raise";
-          "XF86AudioLowerVolume" = "${osd} --output-volume lower";
-          "XF86AudioMute" = "${osd} --output-volume mute-toggle";
+          "XF86AudioRaiseVolume" = "exec ${volume}/bin/osd-volume raise";
+          "XF86AudioLowerVolume" = "exec ${volume}/bin/osd-volume lower";
+          "XF86AudioMute" = "exec ${volume}/bin/osd-volume mute-toggle";
           "XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
           "XF86MonBrightnessUp" = "${osd} --brightness raise";
           "XF86MonBrightnessDown" = "${osd} --brightness lower";
@@ -173,7 +214,7 @@ in
       source = (pkgs.formats.toml { }).generate "swayosd-config.toml" {
         server = {
           show_percentage = true;
-          max_volume = 140; # same ceiling as the old wpctl -l 1.4 binding
+          max_volume = maxVolume;
           duration = 1500;
         };
       };

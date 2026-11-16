@@ -371,14 +371,19 @@ in
             on-click = config.nightLight.toggleCommand;
           };
 
-          # ---------- Audio: icon + %, hover shows slider and mic ----------
+          # ---------- Audio: icon + %, hover shows the mic ----------
+          # No "pulseaudio/slider" here: it drove Bluetooth headsets to
+          # volume 0 in calls. In the mono headset profile WirePlumber's
+          # stereo loopback sink reports [v, 0] through PulseAudio; the
+          # slider read the average (v/2) and wrote it back, halving the
+          # volume until it hit 0. Scroll on the icon changes the volume.
+          # Details: docs/bluetooth-call-volume.md.
           "group/audio" = {
             orientation = "inherit";
             inherit drawer;
             modules = [
               "wireplumber"
               "wireplumber#mic"
-              "pulseaudio/slider"
             ];
           };
           wireplumber = {
@@ -395,11 +400,6 @@ in
             tooltip-format = "Volumen: {volume}%";
             on-click = "${pwvucontrolToggle}/bin/toggle-pwvucontrol";
             on-click-right = "${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
-          };
-          "pulseaudio/slider" = {
-            min = 0;
-            max = 140; # same ceiling as wireplumber max-volume and SwayOSD
-            orientation = "vertical";
           };
           "wireplumber#mic" = {
             node-type = "Audio/Source";
@@ -650,10 +650,10 @@ in
         #wireplumber.mic.muted { color: @red; }
 
         /* ---- Vertical sliders (drawer children) ---- */
-        #pulseaudio-slider, #backlight-slider {
+        #backlight-slider {
           margin: 6px 0;
         }
-        #pulseaudio-slider slider, #backlight-slider slider {
+        #backlight-slider slider {
           min-height: 0;
           min-width: 0;
           opacity: 0;
@@ -661,13 +661,12 @@ in
           border: none;
           box-shadow: none;
         }
-        #pulseaudio-slider trough, #backlight-slider trough {
+        #backlight-slider trough {
           min-height: 90px;
           min-width: 8px;
           border-radius: 4px;
           background: @hover;
         }
-        #pulseaudio-slider highlight { min-width: 8px; border-radius: 4px; background: @yellow; }
         #backlight-slider highlight { min-width: 8px; border-radius: 4px; background: @orange; }
 
         /* ---- Display ---- */
