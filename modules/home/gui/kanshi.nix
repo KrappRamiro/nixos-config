@@ -21,6 +21,24 @@
       # connected, so "docked" only applies when the panel plus one other
       # monitor are present.
       settings = [
+        # The Samsung ultrawide's preferred EDID mode is not always 5120x1440
+        # (it can first report a different EDID on hotplug), so pin its mode.
+        {
+          profile = {
+            name = "docked-samsung-ultrawide";
+            outputs = [
+              {
+                criteria = config.kanshi.internalOutput;
+                status = "disable";
+              }
+              {
+                criteria = "Samsung Electric Company C49RG9x *";
+                status = "enable";
+                mode = "5120x1440@59.977Hz";
+              }
+            ];
+          };
+        }
         {
           profile = {
             name = "docked";
