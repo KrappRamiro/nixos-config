@@ -694,11 +694,12 @@ in
                 ${pkgs.jq}/bin/jq '
                   .installMethod = "nix"
                   | .autoUpdates = false
+                  | .copyOnSelect = false
                   | del(.mcpServers["aws-mcp"])
                 ' "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" \
                   && mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
               else
-                echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
+                echo '{"installMethod": "nix", "autoUpdates": false, "copyOnSelect": false}' > "$CLAUDE_CONFIG"
               fi
             done
           '';
