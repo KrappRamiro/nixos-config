@@ -309,11 +309,11 @@
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1794856058,
-        "narHash": "sha256-yWimfXPmA2U+Fw5Ut9Jkm807+iY8b6GR1x1EjNYBopA=",
+        "lastModified": 1794944697,
+        "narHash": "sha256-0orx11b4mGcsr09l2k3Xd8dNyMR6v4uH4FF80W/ToXk=",
         "owner": "KrappRamiro",
         "repo": "krappvim",
-        "rev": "7585d4d6dd0213edbe0abf83fe2c14a9a8ca3a57",
+        "rev": "6293ee34de030250c8fc2ce9e4c0c8b0ac53a14a",
         "type": "github"
       },
       "original": {
