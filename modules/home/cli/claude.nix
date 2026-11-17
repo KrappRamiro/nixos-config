@@ -442,15 +442,24 @@ in
           # Suppresses the "Claude-Session: https://..." trailer Claude Code
           # appends to commits and PR descriptions.
           attribution.sessionUrl = false;
-          permissions.defaultMode = "auto";
-          # claude-work's projects/ is a symlink into ~/.claude/projects, so
-          # the built-in memory-dir allow misses the resolved path and every
-          # memory write prompts. Allow the whole projects tree explicitly.
-          # Edit(path) rules cover every file-editing tool, Write included;
-          # a Write(path) rule is ignored and flagged in /status.
-          permissions.allow = [
-            "Edit(~/.claude/projects/**)"
-          ];
+          permissions = {
+            defaultMode = "auto";
+            # projects/ (transcripts and auto memory) really lives in
+            # ~/.local/share/claude-projects; ~/.claude/projects and
+            # ~/.claude-work/projects are symlinks to it (see the
+            # claudeProjectsDir activation). When a memory write resolves into
+            # another account's .claude* dir, Claude Code flags it as a
+            # sensitive file and prompts, and no allow rule or added directory
+            # overrides that. A resolved path outside .claude* only needs these
+            # two. Edit(path) rules cover every file-editing tool, Write
+            # included; a Write(path) rule is ignored and flagged in /status.
+            allow = [
+              "Edit(~/.local/share/claude-projects/**)"
+            ];
+            additionalDirectories = [
+              "~/.local/share/claude-projects"
+            ];
+          };
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
           # the pw plugin's own .mcp.json. Both crash on startup (they ship
           # TypeScript source with no vendored node_modules, so
@@ -692,6 +701,26 @@ in
                 echo '{"installMethod": "nix", "autoUpdates": false}' > "$CLAUDE_CONFIG"
               fi
             done
+          '';
+
+          # Moves projects/ out of ~/.claude once and leaves a symlink behind
+          # (why: see permissions.additionalDirectories). Same filesystem, so
+          # the mv is a rename and running sessions keep their open files.
+          claudeProjectsDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            real="$HOME/.local/share/claude-projects"
+            link="$HOME/.claude/projects"
+            if [ -d "$link" ] && [ ! -L "$link" ]; then
+              if [ -e "$real" ]; then
+                echo "claude: $real already exists, not moving $link" >&2
+              else
+                run mkdir -p "$(dirname "$real")"
+                run mv "$link" "$real"
+                run ln -s "$real" "$link"
+              fi
+            elif [ ! -e "$link" ]; then
+              run mkdir -p "$real" "$HOME/.claude"
+              run ln -s "$real" "$link"
+            fi
           '';
 
           # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
