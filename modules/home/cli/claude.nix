@@ -657,6 +657,7 @@ in
           no-em-dashes = ./claude_code_rules/no-em-dashes.md;
           caveman-by-default = ./claude_code_rules/caveman-by-default.md;
           git-accounts = ./claude_code_rules/git-accounts.md;
+          web-verification = ./claude_code_rules/web-verification.md;
           # Disabled plugins leave no trace in context, so without this rule
           # Claude can't know a disabled group would help with the task.
           # Generated from pluginGroups so it never drifts from what's off.
