@@ -1,0 +1,20 @@
+# AppArmor profile for Nix-built Chromium on Ubuntu (ubuntu-gocloud).
+#
+# Ubuntu sets kernel.apparmor_restrict_unprivileged_userns = 1, so a program
+# can create user namespaces only if an AppArmor profile grants `userns`.
+# Ubuntu's own /etc/apparmor.d/chromium covers /usr/lib/chromium only. Without
+# user namespaces Chromium falls back to its SUID sandbox helper, which can't
+# be setuid inside the read-only Nix store, and Chromium aborts. This affects
+# the Playwright and chrome-devtools MCP servers, which run pkgs.chromium.
+#
+# The glob matches every chromium-unwrapped store path, so it survives nixpkgs
+# updates. Install with `just apparmor-nix-chromium`.
+
+abi <abi/5.0>,
+include <tunables/global>
+
+profile nix-chromium /nix/store/*-chromium-unwrapped-*/libexec/chromium/chromium flags=(unconfined) {
+  userns,
+
+  include if exists <local/nix-chromium>
+}

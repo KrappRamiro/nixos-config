@@ -57,6 +57,12 @@ fmt:
 home-switch: claude-mem-hash
     home-manager switch --flake .#krapp
 
+# Let Nix-built Chromium create user namespaces on Ubuntu, so it keeps its sandbox (non-NixOS only)
+[group('nix')]
+apparmor-nix-chromium:
+    sudo install -m 644 hosts/ubuntu-gocloud/apparmor/nix-chromium /etc/apparmor.d/nix-chromium
+    sudo apparmor_parser -r /etc/apparmor.d/nix-chromium
+
 # ---
 
 # Exit the Sway session

@@ -289,6 +289,27 @@ Se aplica una sola vez por máquina; al ser un archivo propio en
 `/etc/apparmor.d/` (no una edición del perfil de Ubuntu) sobrevive updates
 del paquete `apparmor`.
 
+**Permitir que el Chromium del Nix store cree user namespaces (AppArmor):**
+
+Es la misma restricción, pero para Chromium. El perfil de Ubuntu
+(`/etc/apparmor.d/chromium`) cubre solo `/usr/lib/chromium`. Sin user
+namespaces, el Chromium de Nix cae a su sandbox SUID, que no puede ser setuid
+dentro del Nix store, y aborta con:
+
+> FATAL:setuid_sandbox_host.cc The SUID sandbox helper binary was found, but is not configured correctly.
+
+Lo usan los MCP de Playwright y chrome-devtools (`pkgs.chromium`). El perfil
+está versionado en `hosts/ubuntu-gocloud/apparmor/nix-chromium` y se instala
+con:
+
+```bash
+just apparmor-nix-chromium
+```
+
+Como el de bwrap, se aplica una sola vez por máquina, y el glob del perfil
+(`/nix/store/*-chromium-unwrapped-*/…`) sobrevive a las actualizaciones de
+nixpkgs.
+
 **Instalar TLP para que la batería no se descargue tan rápido:**
 
 Por defecto, Ubuntu gestiona la energía con `power-profiles-daemon`, que
