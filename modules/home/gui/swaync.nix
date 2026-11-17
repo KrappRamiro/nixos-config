@@ -13,10 +13,18 @@ let
   # Notification sound. SwayNC runs scripts even in do-not-disturb and only
   # runs the first matching one, so a single script decides: no sound for
   # low urgency, and in DND only critical notifications make a sound.
+  # Discord is raised to critical (see notification-visibility) only so its
+  # popups never time out; in DND its popup is hidden right away and it
+  # makes no sound, so it still lands silently in the panel. A script is
+  # needed because swaync has no per-app timeout and always lets critical
+  # popups through DND (hardcoded in notiDaemon.vala as of 0.12.6).
   notifySound = pkgs.writeShellScript "swaync-sound" ''
     [ "''${SWAYNC_URGENCY:-Normal}" = Low ] && exit 0
-    if [ "$(${client} --get-dnd 2>/dev/null)" = true ] && [ "''${SWAYNC_URGENCY:-}" != Critical ]; then
-      exit 0
+    if [ "$(${client} --get-dnd 2>/dev/null)" = true ]; then
+      case "''${SWAYNC_APP_NAME:-}" in
+        [Dd]iscord) exec ${client} --hide-latest ;;
+      esac
+      [ "''${SWAYNC_URGENCY:-}" != Critical ] && exit 0
     fi
     exec ${pkgs.pipewire}/bin/pw-play ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/dialog-warning.oga
   '';
@@ -64,7 +72,7 @@ in
         control-center-margin-left = 8;
         control-center-width = 440;
         fit-to-screen = true;
-        notification-window-width = 440;
+        notification-window-width = 640;
         layer = "overlay";
         control-center-layer = "top";
         layer-shell-cover-screen = true; # click outside the panel closes it
@@ -81,6 +89,15 @@ in
         hide-on-action = true;
         text-empty = "Sin notificaciones";
         script-fail-notify = false;
+
+        # Discord gets top priority: raised to critical, so its popups stay
+        # until dismissed (timeout-critical = 0). The sound script hides
+        # them in DND.
+        notification-visibility.discord = {
+          app-name = "[Dd]iscord";
+          state = "enabled";
+          override-urgency = "critical";
+        };
 
         scripts.sound = {
           app-name = ".*";
@@ -127,8 +144,8 @@ in
           --bg-selected: ${p.yellow};
           --border-radius: 14px;
           --notification-icon-size: 48px;
-          --font-size-body: 13px;
-          --font-size-summary: 14px;
+          --font-size-body: 16px;
+          --font-size-summary: 18px;
         }
 
         * {
