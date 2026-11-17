@@ -19,9 +19,18 @@
         font-family = "FiraCode Nerd Font";
         font-size = 14;
         mouse-scroll-multiplier = 5;
-        theme = "Gruvbox Dark Hard";
         font-feature = "calt";
+        # Colors come from Stylix (theme.nix). zsh sets the cursor shape per vi
+        # mode (zsh.nix), so Ghostty must not force a bar at the prompt.
+        shell-integration-features = "no-cursor";
+        # Long commands that finish while the window is unfocused send a
+        # desktop notification (SwayNC).
+        notify-on-command-finish = "unfocused";
+        notify-on-command-finish-after = "30s";
       };
+      # systemd.enable defaults to true on Linux: it installs the user service
+      # and D-Bus activation file, so `ghostty +new-window` (sway.nix) opens a
+      # window in the running instance, starting it first if needed.
     };
   };
 }

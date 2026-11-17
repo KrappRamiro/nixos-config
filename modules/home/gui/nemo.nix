@@ -58,7 +58,8 @@
       # directory. A bare `ghostty` hands the window to an already-running
       # instance, which ignores that directory; any CLI flag forces a new
       # process, and `inherit` makes it start in the folder Nemo passed.
-      "org/cinnamon/desktop/applications/terminal".exec = "ghostty --working-directory=inherit";
+      "org/cinnamon/desktop/applications/terminal".exec =
+        "${config.programs.ghostty.package}/bin/ghostty --working-directory=inherit";
 
       "org/nemo/preferences" = {
         default-folder-viewer = "list-view";

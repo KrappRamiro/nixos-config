@@ -32,6 +32,12 @@ in
       polarity = "dark";
       base16Scheme = "${pkgs.base16-schemes}/share/themes/gruvbox-dark-hard.yaml";
       targets.fzf.enable = true;
+      # Colors only: fonts stay in ghostty.nix, stylix.fonts is not set.
+      targets.ghostty = {
+        enable = true;
+        fonts.enable = false;
+        opacity.enable = false;
+      };
     };
 
     theme.palette = {

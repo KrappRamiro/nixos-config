@@ -205,7 +205,7 @@ in
 
         keybindings = lib.mkOptionDefault {
           # Launch programs
-          "${modifier}+Return" = "exec ${config.programs.ghostty.package}/bin/ghostty";
+          "${modifier}+Return" = "exec ${config.programs.ghostty.package}/bin/ghostty +new-window";
           "${modifier}+space" = "exec ${pkgs.rofi}/bin/rofi -show drun";
           "XF86Assistant" = "exec ${pkgs.rofi}/bin/rofi -show drun"; # Copilot key
           "${modifier}+y" = "exec ${config.programs.ghostty.package}/bin/ghostty -e yazi";

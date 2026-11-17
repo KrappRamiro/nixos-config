@@ -110,7 +110,7 @@ in
         modi = "drun,filebrowser";
         show-icons = true;
         hover-select = true;
-        terminal = "ghostty";
+        terminal = "${config.programs.ghostty.package}/bin/ghostty";
         kb-cancel = "Escape";
 
         # Papirus is not installed; use the GTK icon theme (gtk-theme.nix).
