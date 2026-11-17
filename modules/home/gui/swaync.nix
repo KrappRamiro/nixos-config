@@ -10,20 +10,58 @@ let
   swaync = config.services.swaync.package;
   client = "${swaync}/bin/swaync-client";
 
+  # Apps whose notifications get top priority: raised to critical (see
+  # notification-visibility), so their popups never time out. Each entry is
+  # a swaync matcher: every field is an unanchored regex and all must match.
+  # Firefox sends web notifications as app "Firefox" with no site origin, so
+  # web apps are told apart by their summary text.
+  priorityApps = {
+    discord.app-name = "[Dd]iscord";
+    slack-desktop.app-name = "^[Ss]lack$";
+    slack-web = {
+      app-name = "^Firefox$";
+      summary = "^New (message|reply|mention)";
+    };
+    # Google Calendar reminders: summary is the event title, body its time
+    # range, like "2:16pm – 2:31pm" (also fits 24-hour "14:16 – 14:31").
+    google-calendar = {
+      app-name = "^Firefox$";
+      body = "^[0-9]{1,2}(:[0-9]{2})? ?([ap]m)? – [0-9]";
+    };
+  };
+
+  # swaync matcher field -> env var swaync passes to scripts.
+  envVar = {
+    app-name = "SWAYNC_APP_NAME";
+    summary = "SWAYNC_SUMMARY";
+    body = "SWAYNC_BODY";
+  };
+
+  # Bash test for "this notification is from a priority app", same regexes
+  # as swaync (unanchored, all fields must match). Uses the script's `m`
+  # helper: a quoted regex after =~ would match literally.
+  isPriority = lib.concatMapStringsSep " || " (
+    rule:
+    "{ "
+    + lib.concatStringsSep " && " (
+      lib.mapAttrsToList (field: re: "m \"\${${envVar.${field}}:-}\" ${lib.escapeShellArg re}") rule
+    )
+    + "; }"
+  ) (lib.attrValues priorityApps);
+
   # Notification sound. SwayNC runs scripts even in do-not-disturb and only
   # runs the first matching one, so a single script decides: no sound for
   # low urgency, and in DND only critical notifications make a sound.
-  # Discord is raised to critical (see notification-visibility) only so its
-  # popups never time out; in DND its popup is hidden right away and it
-  # makes no sound, so it still lands silently in the panel. A script is
-  # needed because swaync has no per-app timeout and always lets critical
-  # popups through DND (hardcoded in notiDaemon.vala as of 0.12.6).
+  # Priority apps are raised to critical only so their popups never time
+  # out; in DND their popup is hidden right away and they make no sound, so
+  # they still land silently in the panel. A script is needed because swaync
+  # has no per-app timeout and always lets critical popups through DND
+  # (hardcoded in notiDaemon.vala as of 0.12.6).
   notifySound = pkgs.writeShellScript "swaync-sound" ''
+    m() { [[ $1 =~ $2 ]]; }
     [ "''${SWAYNC_URGENCY:-Normal}" = Low ] && exit 0
     if [ "$(${client} --get-dnd 2>/dev/null)" = true ]; then
-      case "''${SWAYNC_APP_NAME:-}" in
-        [Dd]iscord) exec ${client} --hide-latest ;;
-      esac
+      if ${isPriority}; then exec ${client} --hide-latest; fi
       [ "''${SWAYNC_URGENCY:-}" != Critical ] && exit 0
     fi
     exec ${pkgs.pipewire}/bin/pw-play ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/dialog-warning.oga
@@ -90,14 +128,17 @@ in
         text-empty = "Sin notificaciones";
         script-fail-notify = false;
 
-        # Discord gets top priority: raised to critical, so its popups stay
-        # until dismissed (timeout-critical = 0). The sound script hides
-        # them in DND.
-        notification-visibility.discord = {
-          app-name = "[Dd]iscord";
-          state = "enabled";
-          override-urgency = "critical";
-        };
+        # Priority apps (see priorityApps): raised to critical, so their
+        # popups stay until dismissed (timeout-critical = 0). The sound
+        # script hides them in DND.
+        notification-visibility = lib.mapAttrs (
+          _: rule:
+          rule
+          // {
+            state = "enabled";
+            override-urgency = "critical";
+          }
+        ) priorityApps;
 
         scripts.sound = {
           app-name = ".*";
