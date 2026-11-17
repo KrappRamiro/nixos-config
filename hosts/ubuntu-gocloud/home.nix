@@ -231,8 +231,10 @@
     assign [class="discord"] workspace 7
     assign [class="Slack"]   workspace 8
     assign [app_id="slack"]  workspace 8
+    assign [app_id="sone"]   workspace 9
 
     exec discord
+    exec sone
   '';
   waybar.enable = true;
   waybar.battery.enable = true;
