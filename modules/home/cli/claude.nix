@@ -314,7 +314,8 @@ in
       # back into ~/.claude, so settings, plugins, skills, rules, memory
       # and history are shared. Only per-account state stays separate:
       # the OAuth login, .claude.json, the auth-refreshing daemon, its
-      # jobs and sessions, and caches tied to the plan.
+      # jobs and sessions, caches tied to the plan, and the org's signed
+      # policy and remote-settings caches.
       claudePersonal = pkgs.writeShellScriptBin "claude-personal" ''
         unset CLAUDE_CONFIG_DIR
         exec claude "$@"
@@ -331,6 +332,7 @@ in
           name="''${entry##*/}"
           case "$name" in
             .credentials.json | .claude.json | .claude.json.* | backups | \
+              policy-limits.json* | remote-settings.json* | \
               daemon | daemon.log | sessions | jobs | telemetry | cache | \
               mcp-needs-auth-cache.json | .last-cleanup)
               continue
