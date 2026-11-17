@@ -248,22 +248,6 @@ in
         exit $STATUS
       '';
 
-      # mcp-proxy-for-aws needs SigV4 credentials, but ~/.aws/config is a
-      # read-only Nix store symlink and the "my-profile" profile
-      # defined there has `sso_session = my-sso` set. Botocore treats
-      # sso_session as authoritative for a profile: even when
-      # ~/.aws/credentials has static aws_access_key_id/secret/session_token
-      # for a profile of the same name (e.g. from `assume ... --export`,
-      # which only writes to ~/.aws/credentials since that file, unlike
-      # config, is writable), the SSO token provider is tried first and
-      # fails with "Error loading SSO Token: Token for my-sso does not
-      # exist" — the static credentials are never consulted.
-      # Environment variables bypass profile resolution entirely, so this
-      # wrapper reads the exported static credentials directly out of
-      # ~/.aws/credentials and exports them as AWS_ACCESS_KEY_ID /
-      # AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN before launching the
-      # proxy. Refresh credentials with:
-      #   assume my-profile --export
       # Context7 API key is read from ~/.config/context7/api-key at runtime,
       # kept out of the (world-readable) Nix store. Get a key from the
       # dashboard at https://context7.com/dashboard. Falls back to
@@ -288,6 +272,20 @@ in
         text = builtins.readFile ./claude_code_statusline.sh;
       };
 
+      # mcp-proxy-for-aws needs SigV4 credentials, but the "my-profile"
+      # profile in ~/.aws/config has `sso_session = my-sso` set. Botocore
+      # treats sso_session as authoritative for a profile: even when
+      # ~/.aws/credentials has static aws_access_key_id/secret/session_token
+      # for a profile of the same name (e.g. from `assume ... --export`,
+      # which only writes to ~/.aws/credentials), the SSO token provider is
+      # tried first and fails with "Error loading SSO Token: Token for
+      # my-sso does not exist", and the static credentials are never consulted.
+      # Environment variables bypass profile resolution entirely, so this
+      # wrapper reads the exported static credentials directly out of
+      # ~/.aws/credentials and exports them as AWS_ACCESS_KEY_ID /
+      # AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN before launching the
+      # proxy. Refresh credentials with:
+      #   assume my-profile --export
       mcpAwsWrapper = pkgs.writeShellScript "mcp-aws-wrapper" ''
         PROFILE="''${AWS_PROFILE:-default}"
         CREDS_FILE="$HOME/.aws/credentials"
