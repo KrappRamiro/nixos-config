@@ -161,6 +161,9 @@ in
           mpris = {
             autohide = true;
             show-album-art = "always";
+            # playerctld re-exports the active player under its own MPRIS
+            # name, so without this every track shows up twice.
+            blacklist = [ "playerctld" ];
           };
           notifications.vexpand = true;
         };
