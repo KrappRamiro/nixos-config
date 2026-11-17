@@ -307,26 +307,29 @@ in
           # Screenshot
           "${modifier}+Shift+s" = "exec screenshotin";
 
+          # Media keys use --locked so they keep working while Veila (or any
+          # ext-session-lock locker) holds the screen. osd.nix overrides the
+          # same keys, so it must use the same "--locked ..." names.
           # Volume
-          "XF86AudioRaiseVolume" = "exec wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+";
-          "XF86AudioLowerVolume" = "exec wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%-";
-          "XF86AudioMute" = "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+          "--locked XF86AudioRaiseVolume" = "exec wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+";
+          "--locked XF86AudioLowerVolume" = "exec wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%-";
+          "--locked XF86AudioMute" = "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
           # Toggles mic mute in PipeWire (wpctl), then syncs the ThinkPad mic mute LED
           # at /sys/class/leds/platform::micmute/brightness. Requires:
           #   1. thinkpad_acpi kernel module loaded (hosts/thinkpad/configuration.nix)
           #   2. udev rule chgrp+chmod on the LED sysfs for the video group (hosts/thinkpad/configuration.nix)
-          "XF86AudioMicMute" =
+          "--locked XF86AudioMicMute" =
             "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 > /sys/class/leds/platform::micmute/brightness || echo 0 > /sys/class/leds/platform::micmute/brightness";
 
           # Screen brightness
-          "XF86MonBrightnessUp" = "exec brightnessctl s 5%+";
-          "XF86MonBrightnessDown" = "exec brightnessctl s 5%-";
+          "--locked XF86MonBrightnessUp" = "exec brightnessctl s 5%+";
+          "--locked XF86MonBrightnessDown" = "exec brightnessctl s 5%-";
 
           # Media control
-          "XF86AudioPlay" = "exec playerctl play-pause";
-          "XF86AudioPause" = "exec playerctl play-pause";
-          "XF86AudioNext" = "exec playerctl next";
-          "XF86AudioPrev" = "exec playerctl previous";
+          "--locked XF86AudioPlay" = "exec playerctl play-pause";
+          "--locked XF86AudioPause" = "exec playerctl play-pause";
+          "--locked XF86AudioNext" = "exec playerctl next";
+          "--locked XF86AudioPrev" = "exec playerctl previous";
 
           # Resize mode
           "${modifier}+r" = "mode resize";

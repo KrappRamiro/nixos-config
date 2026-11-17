@@ -268,27 +268,27 @@ in
       lib.mkOptionDefault (
         lib.mapAttrs (_: lib.mkForce) (
           {
-            "XF86AudioRaiseVolume" = "exec ${volume}/bin/osd-volume raise";
-            "XF86AudioLowerVolume" = "exec ${volume}/bin/osd-volume lower";
-            "XF86AudioMute" = "exec ${volume}/bin/osd-volume mute-toggle";
-            "XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
-            "XF86MonBrightnessUp" = "${osd} --brightness raise";
-            "XF86MonBrightnessDown" = "${osd} --brightness lower";
+            "--locked XF86AudioRaiseVolume" = "exec ${volume}/bin/osd-volume raise";
+            "--locked XF86AudioLowerVolume" = "exec ${volume}/bin/osd-volume lower";
+            "--locked XF86AudioMute" = "exec ${volume}/bin/osd-volume mute-toggle";
+            "--locked XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
+            "--locked XF86MonBrightnessUp" = "${osd} --brightness raise";
+            "--locked XF86MonBrightnessDown" = "${osd} --brightness lower";
           }
           // (
             if cfg.media.backend == "swaync" then
               {
-                "XF86AudioPlay" = "exec ${media}/bin/osd-media play-pause";
-                "XF86AudioPause" = "exec ${media}/bin/osd-media play-pause";
-                "XF86AudioNext" = "exec ${media}/bin/osd-media next";
-                "XF86AudioPrev" = "exec ${media}/bin/osd-media previous";
+                "--locked XF86AudioPlay" = "exec ${media}/bin/osd-media play-pause";
+                "--locked XF86AudioPause" = "exec ${media}/bin/osd-media play-pause";
+                "--locked XF86AudioNext" = "exec ${media}/bin/osd-media next";
+                "--locked XF86AudioPrev" = "exec ${media}/bin/osd-media previous";
               }
             else
               {
-                "XF86AudioPlay" = "${osd} --playerctl play-pause";
-                "XF86AudioPause" = "${osd} --playerctl play-pause";
-                "XF86AudioNext" = "${osd} --playerctl next";
-                "XF86AudioPrev" = "${osd} --playerctl prev";
+                "--locked XF86AudioPlay" = "${osd} --playerctl play-pause";
+                "--locked XF86AudioPause" = "${osd} --playerctl play-pause";
+                "--locked XF86AudioNext" = "${osd} --playerctl next";
+                "--locked XF86AudioPrev" = "${osd} --playerctl prev";
               }
           )
         )
