@@ -104,10 +104,81 @@ let
         --custom-progress-text "$percent%"
     '';
   };
+  # Media keys: run playerctl, then show the track as a swaync notification
+  # with its cover. SwayOSD can only show an icon and one line of text.
+  # The notification is transient (kept out of the panel), low urgency (no
+  # sound, hidden in DND), and each press replaces the previous popup.
+  media = pkgs.writeShellApplication {
+    name = "osd-media";
+    runtimeInputs = [
+      pkgs.playerctl
+      pkgs.libnotify
+      pkgs.curl
+      pkgs.coreutils
+    ];
+    text = ''
+      action=''${1:-}
+      case "$action" in
+        play-pause | next | previous) ;;
+        *) echo "usage: osd-media play-pause|next|previous" >&2; exit 2 ;;
+      esac
+      meta() { playerctl metadata --format "$1" 2>/dev/null || true; }
+      before=$(meta '{{mpris:trackid}}{{xesam:title}}')
+      playerctl "$action" || exit 0
+      # Players update their metadata a moment after the command returns.
+      if [ "$action" != play-pause ]; then
+        for _ in $(seq 30); do
+          [ "$(meta '{{mpris:trackid}}{{xesam:title}}')" != "$before" ] && break
+          sleep 0.05
+        done
+      fi
+      title=$(meta '{{xesam:title}}')
+      [ -n "$title" ] || exit 0
+      artist=$(meta '{{xesam:artist}}')
+      album=$(meta '{{xesam:album}}')
+      art=$(meta '{{mpris:artUrl}}')
+      status=$(playerctl status 2>/dev/null || true)
+
+      # swaync renders Pango markup in the body.
+      esc() { local s=''${1//&/&amp;}; s=''${s//</&lt;}; printf '%s' "''${s//>/&gt;}"; }
+      body=$(esc "$artist")
+      [ -n "$album" ] && body+=$'\n'$(esc "$album")
+      [ "$status" = Paused ] && body="<i>En pausa</i>"$'\n'$body
+
+      icon=audio-x-generic
+      case "$art" in
+        file://*) icon=''${art#file://} ;;
+        http*://*)
+          cache=''${XDG_CACHE_HOME:-$HOME/.cache}/osd-media
+          mkdir -p "$cache"
+          file=$cache/$(printf '%s' "$art" | sha1sum | cut -d' ' -f1)
+          if [ -s "$file" ] || curl -sfm 2 -o "$file" "$art"; then icon=$file; fi
+          ;;
+      esac
+
+      idfile=''${XDG_RUNTIME_DIR:-/tmp}/osd-media.id
+      id=$(cat "$idfile" 2>/dev/null || echo 0)
+      notify-send -a "Música" -u low -t 3000 -i "$icon" \
+        -h boolean:transient:true -r "$id" -p "$title" "$body" > "$idfile"
+    '';
+  };
 in
 {
   options.osd = {
     enable = lib.mkEnableOption "on-screen popups for volume, brightness, mic, media and caps lock (SwayOSD)";
+
+    media.backend = lib.mkOption {
+      type = lib.types.enum [
+        "swayosd"
+        "swaync"
+      ];
+      default = "swayosd";
+      description = ''
+        Where the media keys show the track. "swayosd": the SwayOSD popup,
+        icon plus "artist - title" on one line. "swaync": a notification with
+        the cover, title, artist and album (osd-media).
+      '';
+    };
 
     topMargin = lib.mkOption {
       type = lib.types.numbers.between 0.0 1.0;
@@ -195,18 +266,32 @@ in
         osd = "exec ${swayosd}/bin/swayosd-client";
       in
       lib.mkOptionDefault (
-        lib.mapAttrs (_: lib.mkForce) {
-          "XF86AudioRaiseVolume" = "exec ${volume}/bin/osd-volume raise";
-          "XF86AudioLowerVolume" = "exec ${volume}/bin/osd-volume lower";
-          "XF86AudioMute" = "exec ${volume}/bin/osd-volume mute-toggle";
-          "XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
-          "XF86MonBrightnessUp" = "${osd} --brightness raise";
-          "XF86MonBrightnessDown" = "${osd} --brightness lower";
-          "XF86AudioPlay" = "${osd} --playerctl play-pause";
-          "XF86AudioPause" = "${osd} --playerctl play-pause";
-          "XF86AudioNext" = "${osd} --playerctl next";
-          "XF86AudioPrev" = "${osd} --playerctl prev";
-        }
+        lib.mapAttrs (_: lib.mkForce) (
+          {
+            "XF86AudioRaiseVolume" = "exec ${volume}/bin/osd-volume raise";
+            "XF86AudioLowerVolume" = "exec ${volume}/bin/osd-volume lower";
+            "XF86AudioMute" = "exec ${volume}/bin/osd-volume mute-toggle";
+            "XF86AudioMicMute" = "exec ${micToggle}/bin/osd-mic-toggle";
+            "XF86MonBrightnessUp" = "${osd} --brightness raise";
+            "XF86MonBrightnessDown" = "${osd} --brightness lower";
+          }
+          // (
+            if cfg.media.backend == "swaync" then
+              {
+                "XF86AudioPlay" = "exec ${media}/bin/osd-media play-pause";
+                "XF86AudioPause" = "exec ${media}/bin/osd-media play-pause";
+                "XF86AudioNext" = "exec ${media}/bin/osd-media next";
+                "XF86AudioPrev" = "exec ${media}/bin/osd-media previous";
+              }
+            else
+              {
+                "XF86AudioPlay" = "${osd} --playerctl play-pause";
+                "XF86AudioPause" = "${osd} --playerctl play-pause";
+                "XF86AudioNext" = "${osd} --playerctl next";
+                "XF86AudioPrev" = "${osd} --playerctl prev";
+              }
+          )
+        )
       );
 
     # Server-wide defaults; the server reads this file on start.

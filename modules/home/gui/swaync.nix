@@ -209,6 +209,17 @@ in
         .notification-row .notification-background .notification.low .body {
           color: ${p.dim};
         }
+        /* The default 4px margin leaves the image touching the text. */
+        .notification-row .notification-background .notification .notification-default-action .notification-content .image {
+          margin-right: 14px;
+        }
+        /* Square cover for the osd-media track popups. swaync (0.12.6) only
+           exposes the urgency as a CSS class, not the app or category, and
+           those popups are low urgency: so every low notification with an
+           image gets a square one. */
+        .notification-row .notification-background .notification.low .notification-default-action .notification-content .image {
+          border-radius: 4px;
+        }
         .widget-title > label {
           font-weight: bold;
           color: ${p.yellow};
