@@ -29,6 +29,8 @@ in
       zsh = {
         enable = true;
         enableCompletion = true;
+        # Vim keys. zsh already picks vi mode when $EDITOR contains "vi"; say it explicitly
+        defaultKeymap = "viins";
         history = {
           size = 100000; # entradas en memoria por sesión
           save = 100000; # entradas persistidas en ~/.zsh_history
@@ -47,11 +49,36 @@ in
           # the prompt tries to run "#" as a command → "zsh: command not found: #"
           setopt INTERACTIVE_COMMENTS
 
+          # Esc switches to normal mode after 10 ms instead of the default 400 ms
+          KEYTIMEOUT=1
+
           zmodload zsh/terminfo
-          bindkey "$terminfo[kcuu1]" history-substring-search-up
-          bindkey "$terminfo[kcud1]" history-substring-search-down
-          bindkey '^[[A' history-substring-search-up
-          bindkey '^[[B' history-substring-search-down
+          for km in viins vicmd; do
+            bindkey -M $km "$terminfo[kcuu1]" history-substring-search-up
+            bindkey -M $km "$terminfo[kcud1]" history-substring-search-down
+            bindkey -M $km '^[[A' history-substring-search-up
+            bindkey -M $km '^[[B' history-substring-search-down
+            # Arrows with any modifier combo (2 Shift, 3 Alt, 5 Ctrl, 6 Ctrl+Shift,
+            # and so on). Unbound, zsh reads "ESC [ 1 ; 3 D" key by key: ESC
+            # enters normal mode and D deletes to the end of the line.
+            for mod in {2..8}; do
+              bindkey -M $km "^[[1;''${mod}D" vi-backward-word
+              bindkey -M $km "^[[1;''${mod}C" vi-forward-word
+              bindkey -M $km "^[[1;''${mod}A" history-substring-search-up
+              bindkey -M $km "^[[1;''${mod}B" history-substring-search-down
+            done
+          done
+          # Cursor shape per vi mode, like Neovim: bar in insert, block in
+          # normal. add-zle-hook-widget keeps starship's keymap-select hook.
+          _cursor_shape() {
+            if [[ $KEYMAP == vicmd ]]; then printf '\e[2 q'; else printf '\e[6 q'; fi
+          }
+          autoload -Uz add-zle-hook-widget
+          add-zle-hook-widget keymap-select _cursor_shape
+          add-zle-hook-widget line-init _cursor_shape
+
+          bindkey -M vicmd 'k' history-substring-search-up
+          bindkey -M vicmd 'j' history-substring-search-down
 
           # Starship relee $STARSHIP_CONFIG en cada prompt: si la terminal es
           # angosta, usar la variante con line_break para escribir en la línea de abajo
