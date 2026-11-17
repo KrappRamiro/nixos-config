@@ -22,6 +22,7 @@
   grip.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
+  tidal.enable = true;
   sway = {
     enable = true;
     swayidle.enable = false;

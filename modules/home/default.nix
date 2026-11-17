@@ -35,6 +35,7 @@
     ./gui/bluetooth-files.nix
     ./gui/fonts.nix
     ./gui/slack.nix
+    ./gui/tidal.nix
     ./gui/veila.nix
     ./gui/kiro-ide.nix
     ./gui/nemo.nix

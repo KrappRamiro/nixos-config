@@ -107,6 +107,11 @@
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
+  tidal = {
+    enable = true;
+    noSandbox = true;
+    package = config.lib.nixGL.wrap pkgs.tidal-hifi;
+  };
   firefox.enable = true;
 
   xdg = {

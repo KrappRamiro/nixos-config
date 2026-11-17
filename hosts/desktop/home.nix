@@ -30,6 +30,7 @@
   alacritty.enable = true;
   ghostty.enable = true;
   chromium.enable = true;
+  tidal.enable = true;
   sway = {
     enable = true;
     # swayidle and swaylock disabled on desktop (no battery, no auto-lock needed)
