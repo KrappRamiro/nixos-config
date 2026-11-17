@@ -6,6 +6,50 @@
 }:
 let
   p = config.theme.palette;
+
+  # Drop-down terminal: a normal Ghostty window with its own app_id, kept in
+  # the scratchpad. Unlike Ghostty's quick terminal (a layer-shell surface),
+  # sway focuses it when shown, it stays below waybar, and clicking another
+  # window works as usual. Each time it is shown it is fitted to the focused
+  # workspace, so it follows between outputs of different sizes: 40% tall, at
+  # the top, full width but at most dropdownMaxWidth px, centered (the 5120 px
+  # wide CRG9 would otherwise get a 5120x576 strip).
+  dropdownId = "ghostty.dropdown";
+  dropdownMaxWidth = 2560;
+  # Gap to the workspace edges, so it reads as floating over the tiled windows
+  dropdownMargin = {
+    x = 32;
+    y = 16;
+  };
+  dropdown = pkgs.writeShellApplication {
+    name = "ghostty-dropdown";
+    runtimeInputs = [
+      pkgs.jq
+      config.wayland.windowManager.sway.package
+    ];
+    text = ''
+      win() { swaymsg -t get_tree | jq -e ".. | objects | select(.app_id? == \"${dropdownId}\") | $1" > /dev/null; }
+
+      if ! win '.'; then
+        # A lighter background and inner padding set it apart from the
+        # terminals underneath; regular Ghostty windows are not affected.
+        ${config.programs.ghostty.package}/bin/ghostty --class=${dropdownId} \
+          --background=${p.hover} --window-padding-x=12 --window-padding-y=8 \
+          > /dev/null 2>&1 &
+        # The window rule sends it straight to the scratchpad; wait for it.
+        for _ in $(seq 50); do win '.' && break; sleep 0.1; done
+      fi
+
+      swaymsg -q '[app_id="${dropdownId}"] scratchpad show'
+
+      if win 'select(.visible)'; then
+        read -r w h x < <(swaymsg -t get_workspaces | jq -r '.[] | select(.focused).rect
+          | ([.width - 2 * ${toString dropdownMargin.x}, ${toString dropdownMaxWidth}] | min) as $w
+          | "\($w) \(.height * 40 / 100 | floor) \((.width - $w) / 2 | floor)"')
+        swaymsg -q "[app_id=\"${dropdownId}\"] resize set $w px $h px, move position $x px ${toString dropdownMargin.y} px"
+      fi
+    '';
+  };
 in
 {
   options.sway = {
@@ -104,6 +148,11 @@ in
           {
             criteria.class = ".*";
             command = "inhibit_idle fullscreen";
+          }
+          {
+            # Drop-down terminal starts hidden; ghostty-dropdown shows and sizes it
+            criteria.app_id = dropdownId;
+            command = "floating enable, move scratchpad";
           }
           {
             criteria = {
@@ -206,6 +255,8 @@ in
         keybindings = lib.mkOptionDefault {
           # Launch programs
           "${modifier}+Return" = "exec ${config.programs.ghostty.package}/bin/ghostty +new-window";
+          # Drop-down terminal from the top of the screen (ghostty-dropdown above)
+          "${modifier}+grave" = "exec ${lib.getExe dropdown}";
           "${modifier}+space" = "exec ${pkgs.rofi}/bin/rofi -show drun";
           "XF86Assistant" = "exec ${pkgs.rofi}/bin/rofi -show drun"; # Copilot key
           "${modifier}+y" = "exec ${config.programs.ghostty.package}/bin/ghostty -e yazi";
