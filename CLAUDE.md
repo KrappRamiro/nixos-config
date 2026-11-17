@@ -2,20 +2,26 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Who does the work
+
+Claude manages this config: make the edits, run the checks, verify the result. The user is still learning Nix, so explain what changed and why in plain language, but do not hand the work back to them.
+
+This is a personal repo (owned by `KrappRamiro`) that is meant to become public. The global `git-accounts` rule applies: no work email, client names or client paths in files, commit messages or branch names. Work-only config goes in untracked machine-local files.
+
 ## Commands
 
 ```bash
-# Build and switch (uses .machine-name to pick the host: "desktop" or "thinkpad")
+# Build and switch a NixOS host (desktop or thinkpad, read from .machine-name). Needs sudo.
 just deploy
 
-# Build with verbose output for debugging
+# Same, with --show-trace and --verbose
 just debug
 
-# Update all flake inputs
-just update
-
-# Apply Home Manager standalone on a non-NixOS machine (currently: ubuntu-gocloud)
+# Apply Home Manager standalone on ubuntu-gocloud (no sudo)
 just home-switch
+
+# Update all flake inputs (also refreshes the claude-mem hash)
+just update
 ```
 
 ```bash
@@ -24,17 +30,26 @@ just check
 
 # Format every Nix file (nixfmt, through the flake's `formatter` output)
 just fmt
+
+# Everything else (battery, disk cleanup, AppArmor for Nix Chromium on Ubuntu, ...)
+just --list
 ```
 
-Unfree packages are allowed through `nixpkgs.config.allowUnfree` (in `modules/core/nix.nix` for NixOS, in `mkHome` in `flake.nix` for standalone Home Manager), so no `--impure` or `NIXPKGS_ALLOW_UNFREE` is needed. Run `just check` before committing.
+Run `just check` before every commit. It only evaluates; to build without switching, use `nix build .#homeConfigurations.krapp.activationPackage` (Home Manager) or `nixos-rebuild build --flake .#<host>` (NixOS).
+
+Apply changes yourself to test them: run `just home-switch` or `just deploy` after `just check` passes, without asking first, and say in the report what you applied. On `thinkpad`, `sudo nixos-rebuild` needs no password; on `desktop` it does, so ask the user to run `! just deploy`.
+
+The flake only sees files known to git: run `git add -N <file>` on new files before `just check` or a build, or they are silently ignored.
+
+Unfree packages are allowed through `nixpkgs.config.allowUnfree` (in `modules/core/nix.nix` for NixOS, in `mkHome` in `flake.nix` for standalone Home Manager), so no `--impure` or `NIXPKGS_ALLOW_UNFREE` is needed.
 
 ## Architecture
 
-NixOS flake config for two NixOS hosts, `desktop` and `thinkpad`, plus a Home-Manager-only host, `ubuntu-gocloud` (a non-NixOS Ubuntu machine — system packages are Ubuntu's, this repo only manages the user environment via `homeConfigurations.krapp` in `flake.nix`). All three are for user `krapp`. The justfile reads `.machine-name` (a one-line file at the repo root) to decide which NixOS host `just deploy` builds; `just home-switch` always targets `homeConfigurations.krapp` regardless of `.machine-name`, so it's the right command on `ubuntu-gocloud`.
+NixOS flake config for two NixOS hosts, `desktop` and `thinkpad`, plus a Home-Manager-only host, `ubuntu-gocloud`. That one is a non-NixOS Ubuntu laptop: system packages, kernel, GRUB, GDM and `/etc` belong to Ubuntu, and this repo only manages the user environment through `homeConfigurations.krapp` in `flake.nix`. GUI apps there need `config.lib.nixGL.wrap` to get OpenGL. All three hosts are for user `krapp`.
 
-**Flake inputs:** `nixpkgs` (tracking `nixos-unstable`), `home-manager`, the `krappvim` Neovim flake, `nur`, `veila` (lock screen), `nixgl` (GL wrapper for the Ubuntu host), and several non-flake Claude Code plugin marketplaces (`claude-plugins-official`, `superpowers`, `claude-mem`, `claude-skills`, and others). Every flake input that has its own `nixpkgs` follows the root one, so the lock file holds a single nixpkgs.
+`.machine-name` is a gitignored one-line file, one per machine. The `Justfile` reads it on every run, so it must exist. On NixOS hosts it holds the host name that `just deploy` builds; on `ubuntu-gocloud` it holds `ubuntu-gocloud` and only `just home-switch` applies (`just deploy` refuses to run on a non-NixOS machine). Use `hostname` to know which machine you are on.
 
-The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude_marketplace/plugins/interactive-book/tests`.
+**Flake inputs:** `nixpkgs` (tracking `nixos-unstable`), `home-manager`, the `krappvim` Neovim flake (`~/dev/krappvim`, see its own `CLAUDE.md`), `nur`, `stylix`, `nix-index-database`, `veila` (lock screen), `nixgl` (GL wrapper for the Ubuntu host), and several non-flake (`flake = false`) Claude Code plugin marketplaces. Every flake input that has its own `nixpkgs` follows the root one, so the lock file holds a single nixpkgs.
 
 ### Module hierarchy
 
@@ -42,26 +57,54 @@ The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and 
 hosts/
   desktop/
     configuration.nix   # System entrypoint: imports core, drivers, nix modules; host-specific settings only
-    home.nix            # Home Manager entrypoint — enables/disables all home modules via options
+    home.nix            # Home Manager entrypoint: enables/disables home modules via options
   thinkpad/
     configuration.nix   # ThinkPad-specific: TLP, fingerprint, mic LED udev, steam
     home.nix            # Same shape as desktop, with steam + swayidle/swaylock enabled
   ubuntu-gocloud/
-    home.nix            # No configuration.nix — non-NixOS host, Home Manager standalone only
+    home.nix            # No configuration.nix: non-NixOS host, Home Manager standalone only
+    apparmor/           # AppArmor profile for Nix Chromium (installed by `just apparmor-nix-chromium`)
 
 modules/
-  core/               # NixOS system config shared by every NixOS host (audio, boot, fonts, networking, users, wayland…)
+  core/               # NixOS system config shared by every NixOS host (audio, boot, fonts, networking, users, wayland...)
                       #   base.nix: system packages, Home Manager wiring, zsh, PAM limits
                       #   nix.nix:  nix settings, allowUnfree, weekly GC and store optimisation
   drivers/            # AMD GPU
-  nix/                # System-level programs: pgadmin, typst, doctl, vlc, calibre-kindle
+  nix/                # System-level programs: pgadmin, typst, doctl, vlc, calibre-kindle, nix-du
   home/               # Home Manager modules, all imported via home/default.nix
     base.nix          # Settings shared by all three hosts (username, EDITOR, default browser)
-    cli/              # CLI tools (git, zsh, docker, k8s, aws-cli, claude, direnv…)
-    gui/              # GUI apps (sway, waybar, alacritty, firefox, chromium, rofi, swaync…)
+    cli/              # CLI tools (git, zsh, docker, k8s, aws-cli, claude, direnv...)
+    gui/              # GUI apps (sway, waybar, ghostty, firefox, chromium, rofi, swaync...)
+
+pkgs/                 # Local derivations (claude-mem node_modules and its hash file)
+overlays/             # Package overrides (kiro-latest)
+assets/               # Wallpapers, lock screen image, avatar
+docs/superpowers/     # Specs and plans written with the superpowers skills
+.claude/skills/       # Project skills: install-claude-plugin, eset-antivirus-diagnosis (ubuntu-gocloud only)
 ```
 
-Modules are toggled in `hosts/<host>/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate.
+Modules are toggled in `hosts/<host>/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate. A new module needs an import there and an `enable` option.
+
+Look up packages and options with the `nixos` MCP server instead of from memory: nixpkgs unstable moves fast.
+
+`.github/workflows/release.yml` tags and releases every push to `main` (`vYYYY.MM.DD`, with a suffix for repeats). There is no CI check, so `just check` is the only gate.
+
+### Claude Code setup
+
+`modules/home/cli/claude.nix` configures Claude Code through Home Manager's `programs.claude-code`: settings (merged into a writable `settings.json` by `mutableSettings`), always-on plugins and per-host plugin groups, marketplaces, MCP servers, global rules (`claude_code_rules/`) and global skills (`claude_code_skills/`). The `personal-setup` skill (`claude_code_skills/personal-setup.md`) and the `personal-setup` rule (`claude_code_rules/personal-setup.md`) tell sessions outside this repo how this repo and krappvim work. Update them in the same commit when you change any of these:
+
+- a host (added, removed, renamed, or switched between NixOS and Home Manager standalone);
+- a `just` recipe they name (`deploy`, `home-switch`, `check`, `update`, `fmt`) or how it behaves;
+- the top-level layout (`hosts/`, `modules/*`, `pkgs/`, `overlays/`) or how modules are toggled;
+- a repo-wide convention (palette colors, devenv instead of global toolchains, unfree, `git add -N`);
+- how Claude Code is configured in `claude.nix`: `mutableSettings`, plugin groups, marketplace naming, which MCP servers exist, where rules and skills live, the two accounts;
+- how krappvim is built, checked, or released into this repo.
+
+Changes inside one module (a new sway keybinding, a package added to a list) don't need it. Keep the rule short: it loads in every session.
+
+Rules load in full in every session, so keep them short; situational guidance goes in skills. To add a plugin, use the `install-claude-plugin` skill. Changes take effect after a switch, in the next Claude Code session.
+
+The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude_marketplace/plugins/interactive-book/tests`.
 
 ### Colors
 
@@ -69,4 +112,8 @@ Stylix (`modules/home/gui/theme.nix`) holds the color scheme. Its automatic styl
 
 ### Rust development
 
-There are no system-wide or home-wide Rust modules. All Rust development is done per-project via `devenv` + `direnv`. If you ever need a global `rustup` for `cargo install <tool>`, add it back to `modules/home/cli/useful.nix` — but the default is "no global Rust toolchain."
+There are no system-wide or home-wide Rust modules. All Rust development is done per-project via `devenv` + `direnv`. If you ever need a global `rustup` for `cargo install <tool>`, add it back to `modules/home/cli/useful.nix`, but the default is "no global Rust toolchain."
+
+## Verifying changes
+
+A passing `just check` proves the config evaluates, not that it works. After a switch, check the result on the real system: the generated file under `~` (it is a symlink into `/nix/store`), `systemctl --user status <unit>` for services, `swaymsg reload` for sway config. Say in the report what you checked.

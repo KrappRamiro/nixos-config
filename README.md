@@ -13,7 +13,7 @@ sudo ln -sf /home/krapp/nixos-config /etc/nixos
 Create a `.machine-name` file with the host name (this file is gitignored, each machine has its own):
 
 ```bash
-echo "desktop" > .machine-name   # or "thinkpad"
+echo "desktop" > .machine-name   # or "thinkpad", or "ubuntu-gocloud" on the Ubuntu laptop
 ```
 
 Then run `just deploy`.

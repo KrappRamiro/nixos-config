@@ -9,13 +9,18 @@ list:
 
 # Build and switch to the current machine's NixOS config (reads host from .machine-name)
 [group('nix')]
-deploy: claude-mem-hash
+deploy: nixos-only claude-mem-hash
     sudo nixos-rebuild switch --flake .#{{host}}
 
 # Same as deploy but with verbose output and stack traces, useful for debugging
 [group('nix')]
-debug: claude-mem-hash
+debug: nixos-only claude-mem-hash
     sudo nixos-rebuild switch --flake .#{{host}} --show-trace --verbose
+
+# Stop deploy and debug on a non-NixOS machine, where home-switch is the right command
+[private]
+nixos-only:
+    @test -e /etc/NIXOS || { echo "Not a NixOS machine: use 'just home-switch'" >&2; exit 1; }
 
 # Update all flake inputs to their latest commits
 [group('nix')]
