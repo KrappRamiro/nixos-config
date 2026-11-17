@@ -2,6 +2,7 @@
   imports = [
     ./base.nix
     ./cli/aws-cli.nix
+    ./cli/google-cloud.nix
     ./cli/claude.nix
     ./cli/direnv.nix
     ./cli/docker.nix

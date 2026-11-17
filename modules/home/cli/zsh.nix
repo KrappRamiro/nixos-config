@@ -7,8 +7,6 @@
 let
   starshipSettings = {
     add_newline = false;
-    aws.disabled = true;
-    gcloud.disabled = true;
     line_break.disabled = true;
   };
   # Misma config pero con el input en la línea de abajo, para terminales angostas

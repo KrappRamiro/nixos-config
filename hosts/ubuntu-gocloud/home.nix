@@ -97,6 +97,7 @@
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;
+  google-cloud.enable = true;
   claude.enable = true;
   kiro-cli.enable = true;
   yazi.enable = true;
