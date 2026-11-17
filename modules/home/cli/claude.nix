@@ -444,8 +444,9 @@ in
           # claude-work's projects/ is a symlink into ~/.claude/projects, so
           # the built-in memory-dir allow misses the resolved path and every
           # memory write prompts. Allow the whole projects tree explicitly.
+          # Edit(path) rules cover every file-editing tool, Write included;
+          # a Write(path) rule is ignored and flagged in /status.
           permissions.allow = [
-            "Write(~/.claude/projects/**)"
             "Edit(~/.claude/projects/**)"
           ];
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
