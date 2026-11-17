@@ -63,6 +63,14 @@ in
       enable = true;
       xwayland = true;
 
+      # No primary selection: selecting text does not copy it and
+      # middle-click does not paste. Only explicit copy (Ctrl+C) fills the
+      # clipboard. Top-level, config-only command: it takes effect on the
+      # next sway start, not on reload.
+      extraConfig = ''
+        primary_selection disabled
+      '';
+
       config = rec {
         modifier = "Mod4";
         terminal = "${config.programs.ghostty.package}/bin/ghostty";
