@@ -221,6 +221,7 @@
 
     assign [class="discord"] workspace 7
     assign [class="Slack"]   workspace 8
+    assign [app_id="slack"]  workspace 8
 
     exec discord
   '';
