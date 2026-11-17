@@ -23,6 +23,7 @@
   ghostty.enable = true;
   chromium.enable = true;
   tidal.enable = true;
+  sone.enable = true;
   sway = {
     enable = true;
     swayidle.enable = false;

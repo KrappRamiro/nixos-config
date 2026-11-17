@@ -112,6 +112,10 @@
     noSandbox = true;
     package = config.lib.nixGL.wrap pkgs.tidal-hifi;
   };
+  sone = {
+    enable = true;
+    package = config.lib.nixGL.wrap pkgs.sone;
+  };
   firefox.enable = true;
 
   xdg = {

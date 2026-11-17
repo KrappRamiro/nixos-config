@@ -36,6 +36,7 @@
     ./gui/fonts.nix
     ./gui/slack.nix
     ./gui/tidal.nix
+    ./gui/sone.nix
     ./gui/veila.nix
     ./gui/kiro-ide.nix
     ./gui/nemo.nix
