@@ -23,6 +23,16 @@
     };
   };
 
+  # GTK 4 apps (swaync popups among them) read font settings from Ubuntu's
+  # settings portal, not ~/.config/gtk-4.0/settings.ini. Ubuntu's default
+  # "automatic" rendering turns hinting off, which looks blurry on this
+  # unscaled 1920x1200 panel; manual uses the hinting and subpixel values.
+  dconf.settings."org/gnome/desktop/interface" = {
+    font-rendering = "manual";
+    font-antialiasing = "rgba";
+    font-hinting = "slight";
+  };
+
   programs = {
     ghostty.package = config.lib.nixGL.wrap pkgs.ghostty;
 
