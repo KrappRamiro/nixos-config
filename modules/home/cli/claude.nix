@@ -656,6 +656,7 @@ in
         rules = {
           aws-agent-rules = ./claude_code_rules/aws-agent-rules.md;
           no-em-dashes = ./claude_code_rules/no-em-dashes.md;
+          no-latin-abbreviations = ./claude_code_rules/no-latin-abbreviations.md;
           caveman-by-default = ./claude_code_rules/caveman-by-default.md;
           git-accounts = ./claude_code_rules/git-accounts.md;
           web-verification = ./claude_code_rules/web-verification.md;
