@@ -1,0 +1,8 @@
+# ThinkBook 16 G7 ARP (21MW): the volume keys (scancodes b0 up, ae down) often lose their
+# key-release event when held, so the compositor keeps repeating them forever.
+# The "!" prefix asks atkbd to force a release right after each press.
+# Holding the key still repeats through the keyboard's own typematic presses.
+# Installed by `just hwdb-volume-fix` (non-NixOS only).
+evdev:atkbd:dmi:bvn*:bvr*:bd*:svnLENOVO:pn21MW*:*
+ KEYBOARD_KEY_b0=!volumeup
+ KEYBOARD_KEY_ae=!volumedown

@@ -68,6 +68,15 @@ apparmor-nix-chromium:
     sudo install -m 644 hosts/ubuntu-gocloud/apparmor/nix-chromium /etc/apparmor.d/nix-chromium
     sudo apparmor_parser -r /etc/apparmor.d/nix-chromium
 
+# Fix the ThinkBook volume keys that get stuck when held (non-NixOS only)
+[group('nix')]
+hwdb-volume-fix:
+    sudo rm -f /etc/udev/hwdb.d/61-thinkbook-volumeup.hwdb
+    sudo install -m 644 hosts/ubuntu-gocloud/hwdb/61-thinkbook-volume-keys.hwdb /etc/udev/hwdb.d/61-thinkbook-volume-keys.hwdb
+    sudo systemd-hwdb update
+    sudo udevadm trigger --sysname-match='event*'
+    cat /sys/bus/serio/devices/serio0/force_release
+
 # ---
 
 # Exit the Sway session
