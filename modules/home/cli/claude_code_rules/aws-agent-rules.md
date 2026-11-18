@@ -3,6 +3,9 @@
 - Prefer the AWS MCP Server for AWS interactions — it provides sandboxed
   execution, observability, and audit logging. If unavailable, use the
   AWS CLI directly.
+- Always pass `aws_profile` to AWS MCP tools. Use the profile the user
+  named or logged into this session; otherwise list the profiles in
+  `~/.aws/config` and ask which one.
 - Before starting a task, check whether a relevant AWS skill is available.
   Load the skill with `retrieve_skill` and prefer its guidance over
   general knowledge.

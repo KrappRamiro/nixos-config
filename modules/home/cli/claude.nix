@@ -272,38 +272,31 @@ in
         text = builtins.readFile ./claude_code_statusline.sh;
       };
 
-      # mcp-proxy-for-aws needs SigV4 credentials, but the "my-profile"
-      # profile in ~/.aws/config has `sso_session = my-sso` set. Botocore
-      # treats sso_session as authoritative for a profile: even when
-      # ~/.aws/credentials has static aws_access_key_id/secret/session_token
-      # for a profile of the same name (e.g. from `assume ... --export`,
-      # which only writes to ~/.aws/credentials), the SSO token provider is
-      # tried first and fails with "Error loading SSO Token: Token for
-      # my-sso does not exist", and the static credentials are never consulted.
-      # Environment variables bypass profile resolution entirely, so this
-      # wrapper reads the exported static credentials directly out of
-      # ~/.aws/credentials and exports them as AWS_ACCESS_KEY_ID /
-      # AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN before launching the
-      # proxy. Refresh credentials with:
-      #   assume my-profile --export
+      # mcp-proxy-for-aws signs requests with botocore, which resolves SSO
+      # profiles on its own (token from `aws sso login --profile X`).
+      # `--profile a b c` makes the first one the default and lets every
+      # tool call pick another through its `aws_profile` parameter.
+      # Profile names are read from ~/.aws/config at launch so no account
+      # names end up in this repo. $AWS_PROFILE, if set, goes first.
+      # With no ~/.aws/config, the proxy falls back to the default chain.
       mcpAwsWrapper = pkgs.writeShellScript "mcp-aws-wrapper" ''
-        PROFILE="''${AWS_PROFILE:-default}"
-        CREDS_FILE="$HOME/.aws/credentials"
-        section() {
-          awk -v p="[$PROFILE]" -v k="$1" \
-            '$0==p{f=1;next} /^\[/{f=0} f && $1==k{print $3}' "$CREDS_FILE"
-        }
-        export AWS_ACCESS_KEY_ID="$(section aws_access_key_id)"
-        export AWS_SECRET_ACCESS_KEY="$(section aws_secret_access_key)"
-        export AWS_SESSION_TOKEN="$(section aws_session_token)"
-        if [ -z "$AWS_ACCESS_KEY_ID" ]; then
-          echo "No credentials found for profile '$PROFILE' in $CREDS_FILE." >&2
-          echo "Run: assume $PROFILE --export" >&2
-          exit 1
+        profiles=()
+        if [ -n "''${AWS_PROFILE:-}" ]; then
+          profiles+=("$AWS_PROFILE")
+        fi
+        if [ -f "$HOME/.aws/config" ]; then
+          while read -r p; do
+            [ "$p" = "''${AWS_PROFILE:-}" ] || profiles+=("$p")
+          done < <(sed -n 's/^\[profile \(.*\)\]$/\1/p' "$HOME/.aws/config")
+        fi
+        args=()
+        if [ ''${#profiles[@]} -gt 0 ]; then
+          args=(--profile "''${profiles[@]}")
         fi
         exec ${pkgs.uv}/bin/uvx mcp-proxy-for-aws@latest \
           https://aws-mcp.us-east-1.api.aws/mcp \
-          --metadata INSTALL_SOURCE=aws-cli
+          --metadata INSTALL_SOURCE=aws-cli \
+          "''${args[@]}"
       '';
 
       # Two logged-in accounts side by side. claude-personal is plain
