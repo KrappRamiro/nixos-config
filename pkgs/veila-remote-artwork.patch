@@ -1,0 +1,189 @@
+diff --git a/crates/session/src/services/cache.rs b/crates/session/src/services/cache.rs
+index bc8fd42..e856f38 100644
+--- a/crates/session/src/services/cache.rs
++++ b/crates/session/src/services/cache.rs
+@@ -22,7 +22,7 @@ fn harden_existing_cache_root_at(root: &Path) -> io::Result<()> {
+         Err(error) => return Err(error),
+     }
+     secure_dir(root)?;
+-    for name in ["backgrounds", "source-images", "avatars", "weather"] {
++    for name in ["backgrounds", "source-images", "avatars", "weather", "artwork"] {
+         let child = root.join(name);
+         if child.exists() {
+             secure_dir(&child)?;
+diff --git a/crates/session/src/services/mpris.rs b/crates/session/src/services/mpris.rs
+index f79ee19..fa7a861 100644
+--- a/crates/session/src/services/mpris.rs
++++ b/crates/session/src/services/mpris.rs
+@@ -5,6 +5,7 @@ use veila_common::{NowPlayingConfig, NowPlayingSnapshot};
+ 
+ mod metadata;
+ mod query;
++mod remote_artwork;
+ mod signals;
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/session/src/services/mpris/query.rs b/crates/session/src/services/mpris/query.rs
+index 35f6f5a..78095a5 100644
+--- a/crates/session/src/services/mpris/query.rs
++++ b/crates/session/src/services/mpris/query.rs
+@@ -11,6 +11,7 @@ use super::{
+         metadata_artwork_url, metadata_string, metadata_string_list_first, normalize_string,
+         resolve_artwork_path,
+     },
++    remote_artwork::{is_remote_artwork_url, resolve_remote_artwork},
+ };
+ 
+ #[cfg(test)]
+@@ -125,7 +126,15 @@ async fn player_snapshot(
+     let snapshot = NowPlayingSnapshot {
+         title,
+         artist: metadata_string_list_first(&metadata, "xesam:artist"),
+-        artwork_path: metadata_artwork_url(&metadata).and_then(resolve_artwork_path),
++        artwork_path: match metadata_artwork_url(&metadata) {
++            Some(url) if is_remote_artwork_url(&url) => {
++                tokio::task::spawn_blocking(move || resolve_remote_artwork(&url))
++                    .await
++                    .ok()
++                    .flatten()
++            }
++            url => url.and_then(resolve_artwork_path),
++        },
+         fetched_at_unix: OffsetDateTime::now_utc().unix_timestamp(),
+     };
+ 
+diff --git a/crates/session/src/services/mpris/remote_artwork.rs b/crates/session/src/services/mpris/remote_artwork.rs
+new file mode 100644
+index 0000000..98785c9
+--- /dev/null
++++ b/crates/session/src/services/mpris/remote_artwork.rs
+@@ -0,0 +1,129 @@
++//! Remote MPRIS artwork (local patch, not upstream Veila).
++//!
++//! Players such as TIDAL clients publish `mpris:artUrl` as an `https://` URL.
++//! The curtain only reads local files, so the session fetches the image once,
++//! stores it in the private cache and hands the curtain that path.
++
++use std::{
++    collections::hash_map::DefaultHasher,
++    fs,
++    hash::{Hash, Hasher},
++    path::{Path, PathBuf},
++    time::Duration,
++};
++
++use anyhow::{Context, Result, bail};
++
++use crate::services::cache::write_private_file;
++
++const ARTWORK_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
++const MAX_ARTWORK_BYTES: u64 = 8 * 1024 * 1024;
++const MAX_CACHED_ARTWORKS: usize = 64;
++
++pub(super) fn is_remote_artwork_url(value: &str) -> bool {
++    value.starts_with("https://")
++}
++
++/// Returns the cached file for `url`, downloading it first when missing.
++/// Any failure yields `None`: the widget then shows no artwork, as before.
++pub(super) fn resolve_remote_artwork(url: &str) -> Option<PathBuf> {
++    let directory = veila_common::cache::resolve_root(None)?.join("artwork");
++    let path = directory.join(cache_file_name(url));
++    if path.is_file() {
++        return Some(path);
++    }
++
++    match download(url, &path) {
++        Ok(()) => {
++            prune(&directory, &path);
++            Some(path)
++        }
++        Err(error) => {
++            tracing::debug!(%error, "remote artwork fetch failed");
++            None
++        }
++    }
++}
++
++fn cache_file_name(url: &str) -> String {
++    let mut hasher = DefaultHasher::new();
++    url.hash(&mut hasher);
++    format!("{:016x}", hasher.finish())
++}
++
++fn download(url: &str, path: &Path) -> Result<()> {
++    let config = ureq::Agent::config_builder()
++        .timeout_global(Some(ARTWORK_REQUEST_TIMEOUT))
++        .build();
++    let mut response = ureq::Agent::new_with_config(config)
++        .get(url)
++        .header("User-Agent", "Veila/0.1 now playing widget")
++        .call()
++        .context("failed to fetch remote artwork")?;
++
++    let is_image = response
++        .headers()
++        .get("content-type")
++        .and_then(|value| value.to_str().ok())
++        .is_some_and(|value| value.trim_start().starts_with("image/"));
++    if !is_image {
++        bail!("remote artwork is not an image");
++    }
++
++    let bytes = response
++        .body_mut()
++        .with_config()
++        .limit(MAX_ARTWORK_BYTES)
++        .read_to_vec()
++        .context("failed to read remote artwork")?;
++
++    // write to a temporary name first so the curtain never sees a partial file
++    let partial = path.with_extension("part");
++    write_private_file(&partial, &bytes).context("failed to cache remote artwork")?;
++    fs::rename(&partial, path).context("failed to store remote artwork")?;
++    Ok(())
++}
++
++/// Keeps the newest `MAX_CACHED_ARTWORKS` files, never removing `keep`.
++fn prune(directory: &Path, keep: &Path) {
++    let Ok(entries) = fs::read_dir(directory) else {
++        return;
++    };
++    let mut files: Vec<_> = entries
++        .filter_map(|entry| {
++            let entry = entry.ok()?;
++            let modified = entry.metadata().ok()?.modified().ok()?;
++            Some((modified, entry.path()))
++        })
++        .filter(|(_, path)| path != keep)
++        .collect();
++    if files.len() < MAX_CACHED_ARTWORKS {
++        return;
++    }
++    files.sort();
++    let excess = files.len() + 1 - MAX_CACHED_ARTWORKS;
++    for (_, path) in files.into_iter().take(excess) {
++        let _ = fs::remove_file(path);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn only_https_urls_are_remote() {
++        assert!(is_remote_artwork_url("https://resources.tidal.com/a.jpg"));
++        assert!(!is_remote_artwork_url("http://example.invalid/a.jpg"));
++        assert!(!is_remote_artwork_url("file:///tmp/a.jpg"));
++        assert!(!is_remote_artwork_url("/tmp/a.jpg"));
++    }
++
++    #[test]
++    fn cache_names_are_stable_and_distinct() {
++        let a = cache_file_name("https://example.invalid/a.jpg");
++        assert_eq!(a, cache_file_name("https://example.invalid/a.jpg"));
++        assert_ne!(a, cache_file_name("https://example.invalid/b.jpg"));
++        assert_eq!(a.len(), 16);
++    }
++}

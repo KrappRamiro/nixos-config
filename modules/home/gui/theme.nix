@@ -56,6 +56,7 @@ in
       surface = "#282828"; # input fields, one step lighter than base
       muted = "#7c6f64"; # inactive icons
       dim = "#a89984"; # secondary text
+      mauve = "#cba6f7"; # accent of Veila's catppuccin theme (lock screen tint)
     };
   };
 }

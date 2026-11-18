@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   config,
   inputs,
   ...
@@ -8,10 +9,45 @@
   options.veila = {
     enable = lib.mkEnableOption "Veila lock screen (Wayland)";
 
+    theme = lib.mkOption {
+      type = lib.types.str;
+      default = "catppuccin";
+      description = ''
+        Bundled Veila theme (list them with `veila theme list`). catppuccin is
+        a grid of tiles: avatar, clock, keyboard, battery, weather, now
+        playing, and clickable suspend/reboot/poweroff buttons.
+      '';
+    };
+
     wallpaper = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      description = "Path to the wallpaper image for the lock screen background.";
+      description = ''
+        Path to the wallpaper image for the lock screen background. When null,
+        the theme's own background is used (a violet gradient for catppuccin).
+      '';
+    };
+
+    wallpaperEffects = {
+      blur = lib.mkOption {
+        type = lib.types.ints.between 0 100;
+        default = 8;
+        description = "Blur applied to the wallpaper, so the tiles stand out.";
+      };
+
+      dim = lib.mkOption {
+        type = lib.types.ints.between 0 100;
+        default = 30;
+        description = "How much the wallpaper is darkened (percent).";
+      };
+
+      tint = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        # 59 hex = 35% alpha: tints the photo with the theme's lilac accent.
+        default = "${config.theme.palette.mauve}59";
+        defaultText = lib.literalExpression ''"''${config.theme.palette.mauve}59"'';
+        description = "Color (#RRGGBBAA) laid over the wallpaper, or null for none.";
+      };
     };
 
     avatar = lib.mkOption {
@@ -103,14 +139,25 @@
   config = lib.mkIf config.veila.enable {
     programs.veila = {
       enable = true;
+      # Local patch: players like Sone (TIDAL) publish the album art as an
+      # https:// URL, which upstream Veila ignores. The patch downloads it to
+      # ~/.cache/veila/artwork so the now playing tile shows the cover.
+      package = inputs.veila.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ../../../pkgs/veila-remote-artwork.patch ];
+      });
       service.enable = true;
       settings = {
-        theme = "seceda";
+        inherit (config.veila) theme;
       }
       // lib.optionalAttrs (config.veila.wallpaper != null) {
         background = {
           mode = "file";
           path = "${config.veila.wallpaper}";
+          blur_strength = config.veila.wallpaperEffects.blur;
+          dim_strength = config.veila.wallpaperEffects.dim;
+        }
+        // lib.optionalAttrs (config.veila.wallpaperEffects.tint != null) {
+          inherit (config.veila.wallpaperEffects) tint;
         };
       }
       // lib.optionalAttrs (config.veila.avatar != null) {
