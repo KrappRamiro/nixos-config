@@ -75,7 +75,10 @@
   clipboard.enable = true; # clipboard history (text and images)
   nightLight.enable = true; # warm screen colors after sunset
   nixIndex.enable = true; # comma and "which package has this command"
-  osd.enable = true;
+  osd = {
+    enable = true;
+    media.backend = "swaync";
+  };
   voiceFilter.enable = true;
   claude.enable = true;
   claude.cloudflareMcp.enable = true;
