@@ -115,6 +115,13 @@
     # ThinkPad special keys (volume, brightness, mic mute)
     kernelModules = [ "thinkpad_acpi" ];
 
+    # acpi_tad registers the firmware's ACPI alarm clock as rtc0, and the
+    # kernel's wake alarm (used by suspend-then-hibernate's timer) always
+    # takes rtc0. That alarm fires but does not wake the machine from
+    # s2idle, so the laptop never woke to hibernate. Without acpi_tad,
+    # rtc_cmos becomes rtc0, and it can wake from s2idle.
+    blacklistedKernelModules = [ "acpi_tad" ];
+
     # Hibernation: swap is a dedicated partition (not a btrfs swapfile), so no
     # resume_offset is needed, just point the kernel at it directly.
     resumeDevice = "/dev/disk/by-uuid/0e6cf613-889b-4ef1-9746-deacab50f53a";
