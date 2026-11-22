@@ -653,6 +653,9 @@ in
           caveman-by-default = ./claude_code_rules/caveman-by-default.md;
           git-accounts = ./claude_code_rules/git-accounts.md;
           web-verification = ./claude_code_rules/web-verification.md;
+          # Bash tool traps (hung TUIs, orphaned processes, pkill killing
+          # its own shell) learned the hard way; shared by every host.
+          shell-hygiene = ./claude_code_rules/shell-hygiene.md;
           # Short on purpose: points every session at nixos-config and
           # krappvim; the detail lives in the personal-setup skill.
           personal-setup = ./claude_code_rules/personal-setup.md;
