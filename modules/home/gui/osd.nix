@@ -188,6 +188,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Without playerctld, a bare `playerctl` controls the first player on the
+    # bus, which can be a paused browser tab (WhatsApp Web) instead of the
+    # music app that is playing. playerctld tracks the last active player and
+    # playerctl picks it first.
+    services.playerctld.enable = true;
+
     services.swayosd = {
       enable = true;
       inherit (cfg) topMargin;
