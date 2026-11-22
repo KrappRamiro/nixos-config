@@ -130,15 +130,30 @@
   };
 
   # Ryzen 5 PRO 7535U has AMD Radeon 660M (RDNA 2) integrated graphics
-  drivers.amdgpu.enable = true;
+  drivers.amdgpu = {
+    enable = true;
+    lact.enable = true;
+  };
   fonts.dpi = 162; # 14" 1920x1200
 
   programs = {
-    steam.enable = true;
+    steam = {
+      enable = true;
+      remotePlay.openFirewall = true;
+      # Proton GE as a Steam compatibility tool, updated with `just update`
+      # instead of downloaded by hand.
+      extraCompatPackages = [ pkgs.proton-ge-bin ];
+    };
 
-    steam.remotePlay.openFirewall = true;
-
+    # CPU governor and priority boost while a game runs: `gamemoderun %command%`.
     gamemode.enable = true;
+
+    # gamescope at system level so it can get cap_sys_nice and renice itself.
+    # Launch option examples are in modules/home/gui/steam.nix.
+    gamescope = {
+      enable = true;
+      capSysNice = true;
+    };
   };
 
   fingerprint-scanner.enable = true;

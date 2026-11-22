@@ -35,7 +35,11 @@
 
     coolercontrol.enable = true;
   };
-  drivers.amdgpu.enable = true;
+  drivers.amdgpu = {
+    enable = true;
+    lact.enable = true;
+    overdrive.enable = true; # RX 9070: lets LACT change clocks and power limit
+  };
   fonts.dpi = 109; # Samsung Odyssey CRG9
 
   # Motherboard: Gigabyte B650 AORUS ELITE AX. Its CPU/chassis fans are
