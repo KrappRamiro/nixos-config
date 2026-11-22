@@ -386,7 +386,9 @@ just debug    # same with --show-trace --verbose
 just update   # update all flake inputs
 ```
 
-## Gaming (thinkpad)
+## Gaming
+
+Steam, Proton GE, gamemode, gamescope y Bottles: por ahora solo en thinkpad. LACT: thinkpad y desktop.
 
 Proton GE, gamemode, gamescope y MangoHud vienen de la config, pero Steam no usa nada de eso solo. Pasos manuales:
 
