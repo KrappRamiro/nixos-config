@@ -20,6 +20,7 @@ Traps hit in past sessions, in the Bash tool on these machines:
   command: if that command is killed, the file is never written.
 - Read a file with the Read tool before editing it, even after `cat`.
 - Give `rm` literal absolute paths (`rm -f /tmp/claude-1000/.../out/*`), never `cd "$VAR"; rm out/*`: auto mode cannot resolve the target and stops to ask.
+- Never open GUI windows on the user's sway session: they land on the workspace the user is on and rearrange the tiling. Browser MCP servers run headless. To capture another GUI app, start a separate compositor (`WLR_BACKENDS=headless sway -c <conf>`, launched with `WAYLAND_DISPLAY` unset), point the app at its socket, capture with `grim`, and stop it by PID afterwards.
 
 When debugging, reproduce against the old build, shrink to a minimal
 config, and trace the code until the cause is concrete instead of guessing.

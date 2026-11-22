@@ -521,6 +521,9 @@ in
               "chrome-devtools-mcp@latest"
               "--executablePath"
               "${pkgs.chromium}/bin/chromium"
+              # No window: a headed browser opened on the active sway
+              # workspace and rearranged the user's tiling layout.
+              "--headless"
             ];
           };
           # Upstash Context7: up-to-date library/API docs lookup.
@@ -539,6 +542,9 @@ in
               "@playwright/mcp@latest"
               "--executable-path"
               "${pkgs.chromium}/bin/chromium"
+              # Headless for the same reason as chrome-devtools above.
+              # Screenshots and console checks work the same way.
+              "--headless"
             ];
           };
           # Notion's official remote MCP server, configured directly here
