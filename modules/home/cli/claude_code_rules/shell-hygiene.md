@@ -6,9 +6,12 @@ Traps hit in past sessions, in the Bash tool on these machines:
 - Never start a TUI program (`kvim`, `nvim`, `htop`) without `--headless`
   or a pseudo-terminal: it waits for a terminal and hangs the shell.
 - `timeout N script -qfc "prog"` kills only `script`; `prog` and its
-  children (LSP servers) survive as orphans. Put `timeout` inside:
-  `script -qfc "timeout N prog"`. After any test that starts processes,
-  check `ps` for leftovers and kill them by PID before reporting done.
+  children (LSP servers) survive as orphans. Put it inside, with
+  `--foreground` or the TUI cannot read the terminal and does nothing:
+  `script -qfc "timeout --foreground N prog"`. Start test editors with
+  `-n`: a killed one leaves a swap file whose prompt blocks the next run.
+  After any test that starts processes, check `ps` for leftovers and kill
+  them by PID before reporting done.
 - `pkill -f <pattern>` also matches the Bash tool's own shell when the
   pattern appears in the command, and kills it. Kill by PID from `pgrep`.
 - zsh does not word-split `$VAR`: `kill $PIDS` with spaces fails. Write the
