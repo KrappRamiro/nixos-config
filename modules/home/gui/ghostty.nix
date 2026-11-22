@@ -27,6 +27,9 @@
         # desktop notification (SwayNC).
         notify-on-command-finish = "unfocused";
         notify-on-command-finish-after = "30s";
+        # Ghostty binds ctrl+enter to fullscreen by default, which swallows it
+        # before TUIs like Claude Code see it. Sway's F11 does fullscreen.
+        keybind = [ "ctrl+enter=unbind" ];
       };
       # systemd.enable defaults to true on Linux: it installs the user service
       # and D-Bus activation file, so `ghostty +new-window` (sway.nix) opens a
