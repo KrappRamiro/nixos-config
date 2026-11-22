@@ -446,11 +446,24 @@ in
             # included; a Write(path) rule is ignored and flagged in /status.
             allow = [
               "Edit(~/.local/share/claude-projects/**)"
+              # The session scratchpad (/tmp/claude-<uid>/...) is throwaway
+              # space Claude Code gives each session; deleting in it should
+              # never prompt.
+              "Bash(rm /tmp/claude-1000/*)"
+              "Bash(rm -f /tmp/claude-1000/*)"
+              "Bash(rm -rf /tmp/claude-1000/*)"
             ];
             additionalDirectories = [
               "~/.local/share/claude-projects"
             ];
           };
+          # Auto mode's classifier flags `rm` on targets it cannot resolve
+          # (for example `cd "$DIR"; rm out/*`) and asks. Deleting inside the
+          # session scratchpad is always safe.
+          autoMode.allow = [
+            "$defaults"
+            "Deleting files or folders inside Claude's session scratchpad under /tmp/claude-1000/ is allowed, including with rm -rf and globs."
+          ];
           # pw-browserstack and pw-testrail are two MCP servers bundled inside
           # the pw plugin's own .mcp.json. Both crash on startup (they ship
           # TypeScript source with no vendored node_modules, so
