@@ -386,6 +386,22 @@ just debug    # same with --show-trace --verbose
 just update   # update all flake inputs
 ```
 
+## Gaming (thinkpad)
+
+Proton GE, gamemode, gamescope y MangoHud vienen de la config, pero Steam no usa nada de eso solo. Pasos manuales:
+
+1. Después de un deploy que cambie Proton GE, reiniciá Steam para que vea la versión nueva.
+2. Para todos los juegos: Steam → Settings → Compatibility → "Default compatibility tool" → `GE-Proton` (así se llama la que trae `proton-ge-bin`, sin número de versión). Para un solo juego: Propiedades del juego → Compatibilidad.
+3. Por juego, en Propiedades → General → Opciones de lanzamiento, poné por ejemplo:
+
+   ```
+   gamescope -f -- gamemoderun %command%
+   ```
+
+   Más variantes (FSR, límite de FPS, MangoHud) en `modules/home/gui/steam.nix`.
+
+Para programas de Windows que no vienen de Steam: Bottles. Para la GPU (perfil de energía y, en desktop, overclock y ventiladores): `lact`. En desktop, el overdrive necesita reiniciar después del primer deploy.
+
 ## Troubleshooting
 
 - [Bluetooth headset volume drops to 0 in calls](docs/bluetooth-call-volume.md)

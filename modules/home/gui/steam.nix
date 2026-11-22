@@ -15,6 +15,14 @@
       package = pkgs.mangohud;
     };
 
+    # REMINDER, manual steps in Steam (also in README.md, "Gaming"):
+    #   1. Restart Steam after a deploy that changes Proton GE.
+    #   2. Steam > Settings > Compatibility > Default compatibility tool:
+    #      pick "GE-Proton" (proton-ge-bin, no version number in the name).
+    #      Per game instead: game Properties > Compatibility.
+    #   3. Per game, launch options, for example:
+    #        gamescope -f -- gamemoderun %command%
+    #
     # Steam, Proton GE, gamemode and gamescope come from `programs.*` in the
     # host's configuration.nix: they need system-level 32-bit graphics, udev
     # rules or capabilities, and a copy here would be a second one on PATH.
