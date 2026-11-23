@@ -8,7 +8,10 @@
   home.stateVersion = "25.05";
 
   home.packages = [
-    inputs.krappvim.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # Same dashboard as the NixOS hosts (flake.nix).
+    (inputs.krappvim.packages.${pkgs.stdenv.hostPlatform.system}.default.wrap {
+      settings.dashboard.preset = "advanced";
+    })
   ];
 
   # On non-NixOS (Ubuntu), this adds ~/.nix-profile/share to XDG_DATA_DIRS

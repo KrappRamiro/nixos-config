@@ -297,9 +297,11 @@
     },
     "krappvim": {
       "inputs": {
+        "milli-splashes": "milli-splashes",
         "nixpkgs": [
           "nixpkgs"
         ],
+        "plugins-drop": "plugins-drop",
         "plugins-lze": "plugins-lze",
         "plugins-lzextras": "plugins-lzextras",
         "plugins-milli": "plugins-milli",
@@ -309,16 +311,32 @@
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1795373555,
-        "narHash": "sha256-KsyA1K5eBFwh+jaFNtCC6Y3SssDSmyix0eb4mV5YVhQ=",
+        "lastModified": 1795395531,
+        "narHash": "sha256-AP70CkqAr6aph5FPODf8QrzuFlnA/tAh/t8OGk8fYzM=",
         "owner": "KrappRamiro",
         "repo": "krappvim",
-        "rev": "07bf95d7995f47691fe54d2ee74dfbb16791b5db",
+        "rev": "eeca1c1b8afd03ca8aa0ed33062bdc81bc2ecfda",
         "type": "github"
       },
       "original": {
         "owner": "KrappRamiro",
         "repo": "krappvim",
+        "type": "github"
+      }
+    },
+    "milli-splashes": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790407214,
+        "narHash": "sha256-myaIihwSUxoxGN5zyONJHJ7rwZABwfv9/D8IlSd11pI=",
+        "owner": "amansingh-afk",
+        "repo": "milli-splashes",
+        "rev": "fdc14c7908378262fc8ef1eef08e4d9d4b1367f9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "amansingh-afk",
+        "repo": "milli-splashes",
         "type": "github"
       }
     },
@@ -423,6 +441,22 @@
       "original": {
         "owner": "nix-community",
         "repo": "NUR",
+        "type": "github"
+      }
+    },
+    "plugins-drop": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1761664494,
+        "narHash": "sha256-rIOivAUJ328nWnckCnwv+pNdxZUmBZJterxh1kjXm70=",
+        "owner": "folke",
+        "repo": "drop.nvim",
+        "rev": "f27c147af59c41712dd3d513cb03f4fae7aec46d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "folke",
+        "repo": "drop.nvim",
         "type": "github"
       }
     },

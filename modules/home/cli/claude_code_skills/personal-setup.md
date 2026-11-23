@@ -134,6 +134,9 @@ lze. The binary is `kvim`, also `$EDITOR`.
   statix, deadnix, headless smoke test). A passing build does not prove
   behavior: test it in the built editor.
 - Pinned plugin sources: `result/kvim-packdir/pack/myNeovimPackages/`.
+- The startup dashboard is chosen from Nix with `settings.dashboard`
+  (presets and pieces, in `nix/dashboard/`). Guide with every option:
+  `docs/dashboard/README.md`.
 
 ### Release into the system
 

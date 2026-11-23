@@ -149,8 +149,12 @@
               home-manager.extraSpecialArgs = { inherit inputs; };
 
               # System-wide packages (independent from home-manager).
+              # kvim with the startup dashboard chosen here. Options and
+              # screenshots: docs/dashboard/README.md in krappvim.
               environment.systemPackages = [
-                krappvim.packages.${system}.default
+                (krappvim.packages.${system}.default.wrap {
+                  settings.dashboard.preset = "advanced";
+                })
               ];
 
               # Overlays add or override packages in `pkgs`.
