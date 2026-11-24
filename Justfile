@@ -74,6 +74,14 @@ apparmor-nix-chromium:
     sudo install -m 644 hosts/ubuntu-gocloud/apparmor/nix-chromium /etc/apparmor.d/nix-chromium
     sudo apparmor_parser -r /etc/apparmor.d/nix-chromium
 
+# Let Chrome (WebHID) reach Keychron keyboards for launcher.keychron.com (non-NixOS only)
+[group('nix')]
+udev-keychron:
+    sudo install -m 644 hosts/ubuntu-gocloud/udev/70-keychron.rules /etc/udev/rules.d/70-keychron.rules
+    sudo udevadm control --reload-rules
+    sudo udevadm trigger --subsystem-match=hidraw
+    getfacl -p /dev/hidraw* 2>/dev/null | grep -B3 "user:$USER" || true
+
 # Fix the ThinkBook volume keys that get stuck when held (non-NixOS only)
 [group('nix')]
 hwdb-volume-fix:

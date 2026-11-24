@@ -1,0 +1,4 @@
+# Let the logged-in user open Keychron HID devices (vendor 3434) through
+# WebHID, so launcher.keychron.com can configure them from Chrome.
+# uaccess gives the active seat session an ACL; no world-writable mode.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", TAG+="uaccess"
