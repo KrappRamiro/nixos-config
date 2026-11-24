@@ -75,7 +75,9 @@ to get OpenGL.
 - `just update` updates all flake inputs (and the claude-mem hash).
 - `just update-claude` updates only Claude Code: it comes from a separate
   `nixpkgs-claude` input, and the recipe then runs `just deploy` on NixOS or
-  `just home-switch` elsewhere.
+  `just home-switch` elsewhere. A daily user timer (`claude-update`,
+  `claude.autoUpdate.enable`) runs it on every host and leaves `flake.lock`
+  modified to commit; it skips when the repo has other uncommitted changes.
 
 ## Claude Code setup
 

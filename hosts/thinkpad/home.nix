@@ -80,8 +80,11 @@
     media.backend = "swaync";
   };
   voiceFilter.enable = true;
-  claude.enable = true;
-  claude.cloudflareMcp.enable = true;
+  claude = {
+    enable = true;
+    autoUpdate.enable = true;
+    cloudflareMcp.enable = true;
+  };
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;

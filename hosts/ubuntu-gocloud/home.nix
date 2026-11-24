@@ -101,7 +101,10 @@
   npm.enable = true;
   awscli.enable = true;
   google-cloud.enable = true;
-  claude.enable = true;
+  claude = {
+    enable = true;
+    autoUpdate.enable = true;
+  };
   kiro-cli.enable = true;
   yazi.enable = true;
 
