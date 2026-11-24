@@ -245,6 +245,7 @@
   waybar.enable = true;
   waybar.battery.enable = true;
   rofi.enable = true;
+  swayr.enable = true; # sway window tree in rofi (F13)
   swaync.enable = true; # notification center
   clipboard.enable = true; # clipboard history (text and images)
   nightLight.enable = true; # warm screen colors after sunset

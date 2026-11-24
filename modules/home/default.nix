@@ -48,6 +48,7 @@
     ./gui/swaync.nix
     ./gui/theme.nix
     ./gui/clipboard.nix
+    ./gui/swayr.nix
     ./gui/night-light.nix
   ];
 }

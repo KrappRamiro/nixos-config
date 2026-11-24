@@ -60,6 +60,7 @@
     };
   };
   rofi.enable = true;
+  swayr.enable = true; # sway window tree in rofi (F13)
   tealdeer.enable = true;
   screenshotin.enable = true;
   docker.enable = true;
