@@ -149,10 +149,15 @@ disk-clean-safe:
     pip cache purge 2>/dev/null || true
     @echo "Done. Run 'df -h /' to verify."
 
-# Run nix garbage collection and delete all old system generations (requires sudo)
+# Run nix garbage collection and delete all old generations, without a password.
+# Your own run drops the Home Manager generations; the store GC goes through the
+# nix daemon, so no root needed. On NixOS, `sudo` also drops system generations
+# (passwordless through the rule in modules/core/users.nix). On Ubuntu, sudo has
+# no nix on its PATH and no such rule, so it is skipped.
 [group('disk')]
 disk-clean-nix:
-    sudo nix-collect-garbage -d
+    nix-collect-garbage -d
+    if [ -e /etc/NIXOS ]; then sudo nix-collect-garbage -d; fi
 
 # Full cleanup: safe caches + nix GC
 [group('disk')]
