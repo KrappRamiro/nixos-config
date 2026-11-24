@@ -5,6 +5,7 @@
     ./bluetooth.nix
     ./boot.nix
     ./coolercontrol.nix
+    ./ddc.nix
     ./envfs.nix
     ./fingerprint-scanner.nix
     ./fonts.nix

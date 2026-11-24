@@ -74,13 +74,16 @@ apparmor-nix-chromium:
     sudo install -m 644 hosts/ubuntu-gocloud/apparmor/nix-chromium /etc/apparmor.d/nix-chromium
     sudo apparmor_parser -r /etc/apparmor.d/nix-chromium
 
-# Let Chrome (WebHID) reach Keychron keyboards for launcher.keychron.com (non-NixOS only)
+# Install the udev rules that Ubuntu lacks (non-NixOS only): Keychron keyboards
+# for Chrome WebHID (launcher.keychron.com), and ddcutil's rule so the
+# monitor-brightness keys can reach external monitors over I2C (DDC/CI)
 [group('nix')]
-udev-keychron:
+udev-rules:
     sudo install -m 644 hosts/ubuntu-gocloud/udev/70-keychron.rules /etc/udev/rules.d/70-keychron.rules
+    sudo install -m 644 "$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#ddcutil)/lib/udev/rules.d/60-ddcutil-i2c.rules" /etc/udev/rules.d/60-ddcutil-i2c.rules
     sudo udevadm control --reload-rules
-    sudo udevadm trigger --subsystem-match=hidraw
-    getfacl -p /dev/hidraw* 2>/dev/null | grep -B3 "user:$USER" || true
+    sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=i2c-dev
+    getfacl -p /dev/hidraw* /dev/i2c-* 2>/dev/null | grep -B3 "user:$USER" | grep '^# file' || true
 
 # Fix the ThinkBook volume keys that get stuck when held (non-NixOS only)
 [group('nix')]
