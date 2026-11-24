@@ -38,6 +38,10 @@ let
           > /dev/null 2>&1 &
         # The window rule sends it straight to the scratchpad; wait for it.
         for _ in $(seq 50); do win '.' && break; sleep 0.1; done
+      elif win 'select((.scratchpad_state // "none") == "none")'; then
+        # Taken out of the scratchpad (for example tiled with Mod+f): put it
+        # back, or `scratchpad show` below fails and the key does nothing.
+        swaymsg -q '[app_id="${dropdownId}"] floating enable, move scratchpad'
       fi
 
       swaymsg -q '[app_id="${dropdownId}"] scratchpad show'
@@ -332,6 +336,8 @@ in
           "${modifier}+j" = "focus down";
           "${modifier}+k" = "focus up";
           "${modifier}+l" = "focus right";
+          # Undo Mod+a (focus parent): back down one level. Sway has no default key.
+          "${modifier}+Shift+a" = "focus child";
 
           # Move windows (vim-style)
           "${modifier}+Shift+h" = "move left";
@@ -341,6 +347,10 @@ in
 
           # Floating toggle
           "${modifier}+f" = "floating toggle";
+          # Switch focus between tiled and floating windows. Sway's default for
+          # this is Mod+space (taken by rofi above); this key was a duplicate
+          # of Mod+f.
+          "${modifier}+Shift+space" = "focus mode_toggle";
 
           # Scratchpad without the drop-down terminal (scratchShow above)
           "${modifier}+Shift+minus" = "exec ${lib.getExe scratchStore}";
