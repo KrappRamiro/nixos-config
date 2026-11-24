@@ -6,6 +6,14 @@
   ...
 }:
 let
+  # Claude Code comes from the nixpkgs-claude input instead of the main
+  # nixpkgs, so `just update-claude` can update it alone, often, without a
+  # full system update. claude-code is unfree, hence allowUnfree here too.
+  claudePkgs = import inputs.nixpkgs-claude {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
+
   # Every enabled plugin puts its skill and subagent descriptions into the
   # context of every session, so only general-purpose plugins stay always
   # on. Domain plugins are grouped by use case and turned on per host via
@@ -371,13 +379,13 @@ in
         # session started before that change never picks it up.
         package = pkgs.symlinkJoin {
           name = "claude-code";
-          paths = [ pkgs.claude-code ];
+          paths = [ claudePkgs.claude-code ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postBuild = ''
             wrapProgram $out/bin/claude \
               --run 'export PATH="$HOME/.local/bin:$PATH"'
           '';
-          inherit (pkgs.claude-code) meta version;
+          inherit (claudePkgs.claude-code) meta version;
         };
 
         # Claude Code writes to settings.json at runtime (/effort, /model,

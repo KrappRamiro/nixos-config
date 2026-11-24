@@ -9,6 +9,11 @@
     # latest packages. Most things in this repo use packages from here.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # Second copy of nixos-unstable used only for Claude Code. It gets its
+    # own lock entry, so `just update-claude` can bump Claude Code without
+    # updating the rest of the system. See modules/home/cli/claude.nix.
+    nixpkgs-claude.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     # home-manager: lets us declare per-user config (dotfiles, shell, etc.)
     # alongside the system config.
     home-manager = {

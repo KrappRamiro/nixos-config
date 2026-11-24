@@ -22,6 +22,9 @@ just home-switch
 
 # Update all flake inputs (also refreshes the claude-mem hash)
 just update
+
+# Update only Claude Code (the nixpkgs-claude input), then deploy or home-switch depending on the host
+just update-claude
 ```
 
 ```bash

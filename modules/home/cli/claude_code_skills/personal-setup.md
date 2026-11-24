@@ -73,6 +73,9 @@ to get OpenGL.
   `thinkpad`, otherwise ask the user to run `! just deploy`). Say in the
   report what you applied.
 - `just update` updates all flake inputs (and the claude-mem hash).
+- `just update-claude` updates only Claude Code: it comes from a separate
+  `nixpkgs-claude` input, and the recipe then runs `just deploy` on NixOS or
+  `just home-switch` elsewhere.
 
 ## Claude Code setup
 

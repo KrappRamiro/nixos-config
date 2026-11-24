@@ -28,6 +28,12 @@ update:
     nix flake update
     @just claude-mem-hash
 
+# Update only Claude Code (the nixpkgs-claude input) and apply it on this machine
+[group('nix')]
+update-claude:
+    nix flake update nixpkgs-claude
+    @if [ -e /etc/NIXOS ]; then just deploy; else just home-switch; fi
+
 # Refresh the claude-mem npm dependencies hash after its bun.lock changes (runs automatically)
 [group('nix')]
 claude-mem-hash:
