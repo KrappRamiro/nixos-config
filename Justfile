@@ -85,6 +85,29 @@ udev-rules:
     sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=i2c-dev
     getfacl -p /dev/hidraw* /dev/i2c-* 2>/dev/null | grep -B3 "user:$USER" | grep '^# file' || true
 
+# keyd comes from this flake's nixpkgs; a GC root keeps that store path alive.
+# Copilot key acts as Super while held, through keyd (non-NixOS only)
+[group('nix')]
+keyd-copilot:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    keyd=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#keyd)
+    sudo ln -sfn "$keyd" /nix/var/nix/gcroots/keyd
+    sudo install -d /etc/keyd
+    sudo install -m 644 hosts/ubuntu-gocloud/keyd/default.conf /etc/keyd/default.conf
+    sed "s|@keyd@|$keyd|" hosts/ubuntu-gocloud/keyd/keyd.service | sudo install -m 644 /dev/stdin /etc/systemd/system/keyd.service
+    sudo systemctl daemon-reload
+    sudo systemctl enable keyd
+    sudo systemctl restart keyd
+    systemctl --no-pager status keyd | head -n 5
+
+# Undo keyd-copilot: stop keyd and remove its service, config and GC root
+[group('nix')]
+keyd-copilot-remove:
+    sudo systemctl disable --now keyd || true
+    sudo rm -f /etc/systemd/system/keyd.service /etc/keyd/default.conf /nix/var/nix/gcroots/keyd
+    sudo systemctl daemon-reload
+
 # Fix the ThinkBook volume keys that get stuck when held (non-NixOS only)
 [group('nix')]
 hwdb-volume-fix:

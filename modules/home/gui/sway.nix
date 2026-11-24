@@ -364,7 +364,6 @@ in
           # Drop-down terminal from the top of the screen (ghostty-dropdown above)
           "${modifier}+grave" = "exec ${lib.getExe dropdown}";
           "${modifier}+space" = "exec ${pkgs.rofi}/bin/rofi -show drun";
-          "XF86Assistant" = "exec ${pkgs.rofi}/bin/rofi -show drun"; # Copilot key
           "${modifier}+y" = "exec ${config.programs.ghostty.package}/bin/ghostty -e yazi";
           # Fullscreen the focused window, whatever the app. Sway eats the key,
           # so apps never see F11 themselves.

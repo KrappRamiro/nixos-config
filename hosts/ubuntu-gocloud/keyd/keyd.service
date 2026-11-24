@@ -1,0 +1,15 @@
+# keyd key remapping daemon (system service). `just keyd-copilot` replaces
+# @keyd@ with the Nix store path of keyd and registers it as a GC root, so
+# nix-collect-garbage does not delete the binary the service runs.
+[Unit]
+Description=keyd key remapping daemon
+Documentation=https://github.com/rvaiya/keyd
+Requires=local-fs.target
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=@keyd@/bin/keyd
+
+[Install]
+WantedBy=multi-user.target
