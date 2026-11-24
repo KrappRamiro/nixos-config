@@ -50,6 +50,66 @@ let
       fi
     '';
   };
+
+  # Scratchpad limited to windows the user stored with Mod+Shift+minus. The
+  # drop-down terminal also lives in the scratchpad, and a plain
+  # `scratchpad show` cycles through every scratchpad window, so Mod+minus
+  # alternated between it and the stored windows. Stored windows get a mark
+  # scratch_<n> (sway marks are unique, so each one needs its own number) and
+  # Mod+minus only looks at those.
+  scratchRuntime = [
+    pkgs.jq
+    pkgs.gawk
+    pkgs.gnugrep
+    config.wayland.windowManager.sway.package
+  ];
+  scratchStore = pkgs.writeShellApplication {
+    name = "sway-scratch-store";
+    runtimeInputs = scratchRuntime;
+    text = ''
+      # A window stored before keeps its mark; give the rest the lowest free number
+      if swaymsg -t get_tree | jq -e '.. | objects | select(.focused? == true)
+           | any(.marks[]?; startswith("scratch_"))' > /dev/null; then
+        swaymsg -q 'move scratchpad'
+        exit 0
+      fi
+      marks=$(swaymsg -t get_marks | jq -r '.[]')
+      n=1
+      while grep -qx "scratch_$n" <<< "$marks"; do n=$((n + 1)); done
+      swaymsg -q "mark --add scratch_$n, move scratchpad"
+    '';
+  };
+  scratchShow = pkgs.writeShellApplication {
+    name = "sway-scratch-show";
+    runtimeInputs = scratchRuntime;
+    text = ''
+      state="''${XDG_RUNTIME_DIR:-/tmp}/sway-scratch-last"
+      ws=$(swaymsg -t get_workspaces | jq -r '.[] | select(.focused).name')
+      # "<n> <con_id> <1 if on the focused workspace>" for every marked window
+      # still in the scratchpad (hidden ones sit in the __i3_scratch workspace)
+      list=$(swaymsg -t get_tree | jq -r --arg ws "$ws" '
+        .. | objects | select(.type? == "workspace") | .name as $name
+        | .. | objects | select((.scratchpad_state // "none") != "none")
+        | (.marks[]? | select(startswith("scratch_")) | ltrimstr("scratch_")) as $n
+        | "\($n) \(.id) \(if $name == $ws then 1 else 0 end)"' | sort -n)
+      [ -n "$list" ] || exit 0
+
+      # One is showing here: hide it, like a plain `scratchpad show` does
+      here=$(awk '$3 == 1 { print $2 }' <<< "$list")
+      if [ -n "$here" ]; then
+        for id in $here; do swaymsg -q "[con_id=$id] scratchpad show"; done
+        exit 0
+      fi
+
+      # Otherwise show the next one after the last shown, wrapping around
+      last=$(cat "$state" 2> /dev/null || echo 0)
+      read -r n id < <(awk -v l="$last" '$1 > l { print $1, $2; f = 1; exit }
+        END { if (!f) print "" }' <<< "$list")
+      [ -n "''${id:-}" ] || read -r n id _ <<< "$(head -n 1 <<< "$list")"
+      echo "$n" > "$state"
+      swaymsg -q "[con_id=$id] scratchpad show"
+    '';
+  };
 in
 {
   options.sway = {
@@ -281,6 +341,10 @@ in
 
           # Floating toggle
           "${modifier}+f" = "floating toggle";
+
+          # Scratchpad without the drop-down terminal (scratchShow above)
+          "${modifier}+Shift+minus" = "exec ${lib.getExe scratchStore}";
+          "${modifier}+minus" = "exec ${lib.getExe scratchShow}";
 
           # Workspaces
           "${modifier}+Tab" = "workspace back_and_forth";
