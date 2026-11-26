@@ -17,7 +17,16 @@
   home-manager.users.krapp = import ./home.nix;
 
   # Suspend-then-hibernate: how long to stay suspended before hibernating.
-  systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
+  systemd.sleep.settings.Sleep = {
+    HibernateDelaySec = "2h";
+
+    # Hibernate powers off like `poweroff` (ACPI S5) instead of entering the
+    # firmware's S4 state. In S4 the USB controllers (XHC0-4) and GPP9 are
+    # armed as wake sources, and the laptop woke itself about 30 s after
+    # every hibernation, so the low-battery hibernate loop drained it to 0%.
+    # The power button still resumes the saved image.
+    HibernateMode = "shutdown";
+  };
 
   # btrbk does not create its snapshot directory.
   systemd.tmpfiles.rules = [ "d /home/.snapshots 0755 root root -" ];
