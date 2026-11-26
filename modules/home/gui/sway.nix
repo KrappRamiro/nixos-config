@@ -115,45 +115,20 @@ let
     '';
   };
 
-  # External monitor brightness over DDC/CI. brightnessctl only reaches the
-  # laptop panel. Moves every monitor that answers DDC by the same step, then
-  # shows the first one's level in SwayOSD when it is installed. ddcutil takes
-  # about half a second per call, so presses that arrive while one is still
-  # running are dropped instead of queued.
+  # External monitor brightness over DDC/CI (brightnessctl only reaches the
+  # laptop panel). How it copes with slow and flaky DDC links is explained at
+  # the top of the script.
   monitorBrightness = pkgs.writeShellApplication {
     name = "monitor-brightness";
     runtimeInputs = [
+      pkgs.coreutils
       pkgs.ddcutil
+      pkgs.findutils
       pkgs.gawk
+      pkgs.libnotify
       pkgs.util-linux
     ];
-    text = ''
-      case "''${1:-}" in
-        up) op="+" ;;
-        down) op="-" ;;
-        *) echo "usage: monitor-brightness up|down" >&2; exit 2 ;;
-      esac
-      exec 9> "''${XDG_RUNTIME_DIR:-/tmp}/monitor-brightness.lock"
-      flock -n 9 || exit 0
-
-      # Only "Display <n>" blocks: panels without DDC/CI (the laptop's eDP)
-      # show up as "Invalid display" and are skipped
-      mapfile -t buses < <(ddcutil detect --terse 2> /dev/null \
-        | awk '/^Display/ { ok = 1 } /^Invalid display/ { ok = 0 }
-               ok && /I2C bus:/ { sub("/dev/i2c-", "", $3); print $3 }')
-      [ "''${#buses[@]}" -gt 0 ] || exit 0
-
-      for b in "''${buses[@]}"; do
-        ddcutil --bus "$b" --noverify setvcp 10 "$op" 10 &
-      done
-      wait
-
-      # "VCP 10 C <current> <max>"
-      level=$(ddcutil --bus "''${buses[0]}" getvcp 10 --terse | awk '{ printf "%.2f", $4 / $5 }') || exit 0
-      if [ -n "$level" ] && command -v swayosd-client > /dev/null; then
-        swayosd-client --custom-progress "$level" --custom-icon display-brightness-symbolic
-      fi
-    '';
+    text = builtins.readFile ./monitor-brightness.sh;
   };
 in
 {
@@ -443,9 +418,12 @@ in
           "--locked XF86MonBrightnessUp" = "exec brightnessctl s 5%+";
           "--locked XF86MonBrightnessDown" = "exec brightnessctl s 5%-";
           # External monitors (DDC/CI). On the Keychron, Fn+F5/F6 are remapped
-          # to F15/F16 in launcher.keychron.com.
-          "F15" = "exec ${lib.getExe monitorBrightness} down";
-          "F16" = "exec ${lib.getExe monitorBrightness} up";
+          # to F15/F16 in launcher.keychron.com. xkb gives those keys the
+          # keysyms XF86Launch6/XF86Launch7, so a bindsym on F15/F16 never fires
+          # (<FK15>/<FK16> in
+          # https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/blob/master/symbols/inet).
+          "XF86Launch6" = "exec ${lib.getExe monitorBrightness} down";
+          "XF86Launch7" = "exec ${lib.getExe monitorBrightness} up";
 
           # Media control
           "--locked XF86AudioPlay" = "exec playerctl play-pause";

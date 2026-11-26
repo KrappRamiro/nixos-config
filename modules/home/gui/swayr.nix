@@ -112,7 +112,10 @@ in
     # mkOptionDefault keeps sway.nix's bindings (a plain definition would
     # replace them all)
     wayland.windowManager.sway.config.keybindings = lib.mkOptionDefault {
-      "F13" = "exec ${lib.getExe sway-windows}";
+      # xkb gives the F13 key (evdev KEY_F13) the keysym XF86Tools, not F13
+      # (<FK13> in
+      # https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/blob/master/symbols/inet)
+      "XF86Tools" = "exec ${lib.getExe sway-windows}";
     };
   };
 }

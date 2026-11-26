@@ -1,5 +1,6 @@
 # DDC/CI: control external monitors (brightness, input) over I2C with
 # ddcutil, used by the monitor-brightness keys in sway.nix.
+# Permissions: https://www.ddcutil.com/i2c_permissions/
 { pkgs, ... }:
 {
   # Loads i2c-dev, so /dev/i2c-* exist
