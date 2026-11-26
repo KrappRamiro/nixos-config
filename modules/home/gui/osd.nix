@@ -44,14 +44,27 @@ let
   # Mic mute key: toggle with wpctl (synchronous, so the ThinkPad mic LED
   # read sees the new state), then show a read-only popup. swayosd-client's
   # own --input-volume changes state asynchronously and races the LED.
+  # Debounced: on the ubuntu-gocloud Lenovo the key comes from "Ideapad extra
+  # buttons", which sends XF86AudioMicMute twice per press, so a second run
+  # within 400 ms is ignored (otherwise it unmutes right away).
   micToggle = pkgs.writeShellApplication {
     name = "osd-mic-toggle";
     runtimeInputs = [
       swayosd
       pkgs.wireplumber
       pkgs.gnugrep
+      pkgs.coreutils
+      pkgs.util-linux
     ];
     text = ''
+      stamp="''${XDG_RUNTIME_DIR:-/tmp}/osd-mic-toggle.stamp"
+      exec 9>"$stamp.lock"
+      flock 9
+      now=$(date +%s%N)
+      last=$(cat "$stamp" 2>/dev/null || echo 0)
+      if (( now - last < 400000000 )); then exit 0; fi
+      echo "$now" > "$stamp"
+
       wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
       if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then
         muted=1 icon=microphone-sensitivity-muted-symbolic msg="Micrófono silenciado"
