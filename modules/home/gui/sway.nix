@@ -153,6 +153,15 @@ in
       };
     };
 
+    inhibitIdleWhileMicInUse =
+      lib.mkEnableOption ''
+        no idle (no screen lock, no screen off) while any app records from the
+        microphone, for example a Google Meet call in the browser
+      ''
+      // {
+        default = true;
+      };
+
     wallpapers = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
@@ -483,6 +492,47 @@ in
       events = lib.mkIf config.sway.swaylock.enable {
         before-sleep = "${pkgs.swaylock}/bin/swaylock -f";
       };
+    };
+
+    # Browsers don't ask for an idle inhibitor during a call (Firefox in
+    # Google Meet doesn't), so Veila locked mid-meeting. This watches the
+    # microphone instead: while a capture stream runs, every window gets
+    # `inhibit_idle open`; when it stops, they go back to the `fullscreen`
+    # mode set by the for_window rules above.
+    # A separate inhibitor process (wlinhibit, sway-audio-idle-inhibit in
+    # normal mode) does not work: sway 1.12 ignores inhibitors whose surface
+    # is not a window.
+    systemd.user.services.mic-idle-inhibit = lib.mkIf config.sway.inhibitIdleWhileMicInUse {
+      Unit = {
+        Description = "Inhibit idle while the microphone is in use";
+        PartOf = [ "sway-session.target" ];
+        After = [ "sway-session.target" ];
+      };
+      Service = {
+        ExecStart = lib.getExe (
+          pkgs.writeShellApplication {
+            name = "mic-idle-inhibit";
+            runtimeInputs = [
+              pkgs.sway
+              pkgs.sway-audio-idle-inhibit
+            ];
+            # --dry-print-source prints RUNNING / NOT RUNNING on every change
+            # of the capture streams, without inhibiting anything itself.
+            text = ''
+              sway-audio-idle-inhibit --dry-print-source | while read -r state; do
+                if [ "$state" = RUNNING ]; then
+                  swaymsg -q '[all] inhibit_idle open'
+                else
+                  swaymsg -q '[all] inhibit_idle fullscreen'
+                fi
+              done
+            '';
+          }
+        );
+        ExecStopPost = "-${pkgs.sway}/bin/swaymsg -q '[all] inhibit_idle fullscreen'";
+        Restart = "on-failure";
+      };
+      Install.WantedBy = [ "sway-session.target" ];
     };
   };
 }
