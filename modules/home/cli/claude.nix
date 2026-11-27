@@ -587,6 +587,28 @@ in
             url = "https://mcp.espressif.com/docs";
           };
         }
+        # Oracle's recommended OCI server (github.com/oracle/mcp): a thin
+        # wrapper over the OCI Python SDK, so it can call any OCI API. It
+        # reads ~/.oci/config with the profile from oci.profile and its
+        # session token. It needs Python 3.13 or newer, so uvx gets
+        # the Nix one instead of downloading its own. Only where oci.enable
+        # is set (see oci-cli.nix).
+        // lib.optionalAttrs config.oci.enable {
+          oci = {
+            type = "stdio";
+            command = "${pkgs.uv}/bin/uvx";
+            args = [
+              "--python"
+              "${pkgs.python313}/bin/python3"
+              "oracle.oci-cloud-mcp-server@latest"
+            ];
+            env = {
+              FASTMCP_LOG_LEVEL = "ERROR";
+              OCI_CONFIG_PROFILE = config.oci.profile;
+              OCI_MCP_AUTH_TYPE = "security_token";
+            };
+          };
+        }
         # Only on desktop/thinkpad (see claude.cloudflareMcp.enable).
         // lib.optionalAttrs config.claude.cloudflareMcp.enable {
           # Cloudflare's official remote MCP servers. All use Streamable
@@ -671,6 +693,7 @@ in
         skills = {
           google-dev-style = ./claude_code_skills/google-dev-style.md;
           runbook-writing-style = ./claude_code_skills/runbook-writing-style.md;
+          oracle-cloud = ./claude_code_skills/oracle-cloud.md;
           skill-selection-guide = ./claude_code_skills/skill-selection-guide.md;
           personal-setup = ./claude_code_skills/personal-setup.md;
         };

@@ -248,6 +248,9 @@ not for routine engineering tasks in this repo.
 - **nixos** — any NixOS/Home Manager/nixpkgs option or package question.
 - **redmine** — Redmine ticket lookups/updates.
 - **aws-mcp** — AWS account operations via the AWS MCP proxy.
+- **oci**: Oracle Cloud (OCI) operations through the OCI Python SDK,
+  with the profile in `~/.oci/config`. Load the `oracle-cloud` skill
+  first. Only on desktop and thinkpad (`oci.enable`).
 - **context7** — need current, version-accurate library/framework API
   docs instead of relying on training data.
 - **espressif-docs**: Espressif datasheets, Technical Reference Manuals

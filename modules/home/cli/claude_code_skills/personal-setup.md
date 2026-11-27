@@ -100,7 +100,8 @@ Everything lives in `modules/home/cli/claude.nix`, through Home Manager's
   To add a plugin, use the repo's `install-claude-plugin` skill.
 - MCP servers are declared in `mcpServers` (nixos, context7, playwright and
   chrome-devtools pointed at Nix chromium, redmine, aws, notion, espressif;
-  Cloudflare servers only where `claude.cloudflareMcp.enable` is set).
+  Cloudflare servers only where `claude.cloudflareMcp.enable` is set, the
+  Oracle `oci` server only where `oci.enable` is set).
 - Global rules: `modules/home/cli/claude_code_rules/*.md`, listed under
   `rules`. They load in full in every session, so keep them short.
 - Global skills: `modules/home/cli/claude_code_skills/*.md`, listed under
