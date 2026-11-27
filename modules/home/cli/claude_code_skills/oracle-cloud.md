@@ -20,17 +20,16 @@ Limits change: re-read that page before quoting a number as current.
   `find_oci_api`, `list_client_operations`, `describe_oci_operation`,
   `invoke_oci_api`. Call shape: `client_fqn='oci.core.ComputeClient'`,
   `operation='list_instances'`, `params={...}`.
-- Both read `~/.oci/config`, profile `krappramiro` (option
-  `oci.profile`), with a session token from `oci session authenticate`.
-  The CLI gets `OCI_CLI_PROFILE` and `OCI_CLI_AUTH=security_token` as
-  session variables, so plain `oci ...` works in a new shell. If the
-  shell predates the switch, pass `--profile krappramiro --auth
-  security_token`.
-- The session token expires (about an hour, refreshable up to a day). On
-  an auth error, ask the user to run `! oci session refresh`, or, once
-  that fails, `! oci session authenticate --region sa-valparaiso-1
-  --profile-name krappramiro`. For long-lived access the user can switch
-  to an API key (`oci setup config`).
+- Both read `~/.oci/config`, profile `DEFAULT` (option `oci.profile`),
+  with an API key (`~/.oci/oci_api_key.pem`, no passphrase, public key
+  uploaded in the Console). It never expires, so unattended use works.
+  The CLI gets `OCI_CLI_PROFILE` and `OCI_CLI_AUTH=api_key` as session
+  variables, so plain `oci ...` works in a new shell; in an older shell
+  pass `--profile DEFAULT --auth api_key`.
+- `~/.oci/config` also has a `krappramiro` profile with a browser
+  session token (expires daily). Don't use it.
+- On a 401 "NotAuthenticated", the key was probably deleted or rotated
+  in the Console: ask the user, don't generate new keys yourself.
 - Never read or print the private key or token files under `~/.oci/`.
 
 ## Cost safety (hard rule)

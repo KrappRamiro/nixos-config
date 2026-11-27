@@ -589,8 +589,8 @@ in
         }
         # Oracle's recommended OCI server (github.com/oracle/mcp): a thin
         # wrapper over the OCI Python SDK, so it can call any OCI API. It
-        # reads ~/.oci/config with the profile from oci.profile and its
-        # session token. It needs Python 3.13 or newer, so uvx gets
+        # reads ~/.oci/config with the profile from oci.profile and its API
+        # key. It needs Python 3.13 or newer, so uvx gets
         # the Nix one instead of downloading its own. Only where oci.enable
         # is set (see oci-cli.nix).
         // lib.optionalAttrs config.oci.enable {
@@ -605,7 +605,7 @@ in
             env = {
               FASTMCP_LOG_LEVEL = "ERROR";
               OCI_CONFIG_PROFILE = config.oci.profile;
-              OCI_MCP_AUTH_TYPE = "security_token";
+              OCI_MCP_AUTH_TYPE = "api_key";
             };
           };
         }
