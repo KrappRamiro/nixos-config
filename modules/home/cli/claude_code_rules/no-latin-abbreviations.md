@@ -1,1 +1,1 @@
-Do not use Latin abbreviations (e.g., i.e., etc., vs., via, cf.) in any output: prose, code comments, commit messages, or docs. Write the English words instead, as a separate sentence when it reads better: "For example: `CFG_WIFI_SSID`.", "that is", "and so on", "versus".
+Do not use Latin abbreviations (e.g., i.e., vs., via, cf.) in any output: prose, code comments, commit messages, or docs. Write the English words instead, as a separate sentence when it reads better: "For example: `CFG_WIFI_SSID`.", "that is", "versus". "etc." is allowed.
