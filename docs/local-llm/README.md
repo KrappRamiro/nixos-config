@@ -212,43 +212,64 @@ To debug a template:
 
 ## Evaluation
 
-`docs/local-llm/eval/` holds three tasks taken from this repository:
+> **Status:** the suite below replaced the earlier `run.sh` and three loose
+> briefs. The graders were checked against known runs, but no full
+> `suite.sh` run has finished yet. Results in
+> [Models and measured results](#models-and-measured-results) come from the
+> earlier, manual method (one run per task, graded by hand).
 
-- `t1.md` (execution): add the `idleMinutes` option (default 30) to
-  `modules/nix/local-llm.nix` and derive `globalTTL` from it. Correct when the
-  patch passes `just check`. Apply it in a separate clone, never in the
-  working repository.
-- `t2.md` (research): how `just deploy` picks the host. Correct answer: it
-  reads `.machine-name`, and on a machine without `/etc/NIXOS` the
-  `nixos-only` recipe stops it with "Not a NixOS machine: use 'just
-  home-switch'". Check against the `Justfile`.
-- `t3.md` (research): modules enabled on one host but not the other.
-  Correct answer: only on desktop, `alacritty`; only on thinkpad, `kanshi`,
-  `steam` and `batteryAlarm`; sub-options that differ: veila
-  `lockOnLidClose`, waybar `battery`, `hibernate` and `chargeProfiles`, and
-  `localLlm` `url` and `apiKeyFile`. Check against both `home.nix` files;
-  this task catches the tool result order bug.
+How it works, modeled on public benchmarks such as SWE-bench: many tasks,
+each run several times, each graded by a script, results in one CSV.
 
-Run them in the background (a full run of one model takes 15 to 60
-minutes), with the monitor next to it:
+- `docs/local-llm/eval/tasks/<id>/` holds one task: `brief.md` (what the
+  agent gets) and `task.json` (`kind` exec or research, the `base` commit it
+  starts from, the `grader` and its expected values). Tasks pin a commit,
+  so later changes to the repository do not change them.
+- Graders (`grade.sh`): `facts` (regexes the report must contain), `json`
+  (the report ends with a JSON block compared exactly), `check` (the patch
+  passes `just check`), `drv` (the patch produces exactly the same Nix
+  derivations as the real commit), and `tests` (the real commit's tests,
+  put on top of the patch, pass).
+- `mktask.sh COMMIT` turns a commit of this repository into a `drv` task:
+  the agent starts from the parent with the commit message as the brief.
+  It refuses commits that change `flake.lock` or no derivation. Avoid
+  commits that are mostly prose (rules, skills): matching text exactly is
+  not a fair test.
+- `mktask-tests.sh PROFILE COMMIT` does the same for any repository with
+  tests, using a profile (`$EVAL_TASKS/profiles/PROFILE.json`: repository,
+  setup and test commands, environment). It keeps the task only if the
+  commit's tests fail on the parent and pass on the commit.
+- Tasks for code that must stay private live outside this repository: set
+  `EVAL_TASKS` (tasks and profiles) and `EVAL_CACHE` (results) to local
+  folders. Never commit those tasks here.
+- `suite.sh -m MODEL [-m MODEL] -r REPS [-t ID] -l LABEL` runs everything,
+  grades each run and appends a row to `$EVAL_CACHE/results.csv`.
+  `report.sh` prints the pass rate per model and label with a 95% Wilson
+  interval, and per task. Three repetitions per task is the minimum to see
+  variance; intervals that overlap mean no proven difference.
+
+Hand-written tasks and their expected answers:
+
+- `idle-minutes` (exec, `check`): add the `idleMinutes` option (default 30)
+  to `modules/nix/local-llm.nix` and derive `globalTTL` from it.
+- `deploy-host` (research, `facts`): `just deploy` reads `.machine-name`,
+  and on a machine without `/etc/NIXOS` the `nixos-only` recipe stops it
+  and points to `just home-switch`.
+- `host-diff` (research, `json`): only on desktop, `alacritty`; only on
+  thinkpad, `kanshi`, `steam` and `batteryAlarm`. This task catches the
+  tool result order bug.
+
+Run it in the background, with the monitor next to it (one task run takes
+4 to 15 minutes on the 27B):
 
 ```bash
-export OUT=~/.cache/local-llm-eval/$(date +%Y%m%d-%H%M)
-docs/local-llm/eval/monitor.sh &
-docs/local-llm/eval/run.sh qwen3.8-27b qwen3.6-35b-a3b
+docs/local-llm/eval/suite.sh -m qwen3.8-27b -r 3 -l q4-96k-medium
+OUT=~/.cache/local-llm-eval docs/local-llm/eval/monitor.sh &  # stop it by PID when done
+docs/local-llm/eval/report.sh
 ```
 
-Then, for each run, read the `out-*.txt` file. Get the time, turns and
-output tokens from the run's `agent.json` (`duration_ms`, `num_turns`,
-`usage.output_tokens`), and check the answer, not only the exit code: every
-run in the tables above exited 0, including the wrong ones. To check a T1
-patch:
-
-```bash
-git clone -q ~/nixos-config /tmp/check && cp ~/nixos-config/.machine-name /tmp/check/
-git -C /tmp/check apply ~/.cache/claude-local-task/RUN/changes.patch
-(cd /tmp/check && just check)
-```
+Exit codes say nothing about correctness: every run in the tables above
+exited 0, including the wrong ones. Only the grader's verdict counts.
 
 The first request of each run processes the whole Claude Code prompt (about
 22k tokens, about 55 seconds on the 27B). Later requests reuse the cached
@@ -256,6 +277,12 @@ prefix, so a run's time is mostly generation.
 
 ## Speed benchmark
 
+For raw speed use `speed.sh MODEL.gguf [DEPTH] [llama-bench args]`: it runs
+`llama-bench` with the server's layer placement, 5 repetitions, at an empty
+context and at DEPTH tokens of context, and reports mean and standard
+deviation. (Written, not yet run to completion.)
+
+For speculative decoding, which `llama-bench` does not measure,
 `docs/local-llm/eval/bench.sh` starts its own `llama-server` on port 5899
 with the flags you give, sends two prompts, and records tokens per second
 and draft acceptance. Unload the model llama-swap is serving first:

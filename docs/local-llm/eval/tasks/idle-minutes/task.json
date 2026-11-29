@@ -1,0 +1,10 @@
+{
+  "id": "idle-minutes",
+  "kind": "exec",
+  "base": "d9307d76f3a3609aad0dd5c9d573c63f7020cf66",
+  "grader": "check",
+  "patch_facts": [
+    "idleMinutes",
+    "\\* *60"
+  ]
+}

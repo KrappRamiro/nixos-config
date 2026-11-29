@@ -1,0 +1,16 @@
+{
+  "id": "host-diff",
+  "kind": "research",
+  "base": "d9307d76f3a3609aad0dd5c9d573c63f7020cf66",
+  "grader": "json",
+  "expect_json": {
+    "desktop_only": [
+      "alacritty"
+    ],
+    "thinkpad_only": [
+      "batteryAlarm",
+      "kanshi",
+      "steam"
+    ]
+  }
+}

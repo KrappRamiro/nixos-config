@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Samples GPU, CPU and RAM use every 5 seconds into $OUT/res.csv until
-# $OUT/done.txt contains ALLDONE (written by run.sh), or until killed.
+# $OUT/done.txt contains ALLDONE, or until killed (suite.sh does not
+# write it: stop the monitor by PID when the suite ends).
 #
 #   OUT=~/.cache/local-llm-eval/x docs/local-llm/eval/monitor.sh &
 #

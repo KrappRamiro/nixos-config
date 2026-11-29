@@ -1,0 +1,12 @@
+{
+  "id": "deploy-host",
+  "kind": "research",
+  "base": "d9307d76f3a3609aad0dd5c9d573c63f7020cf66",
+  "grader": "facts",
+  "facts": [
+    "\\.machine-name",
+    "/etc/NIXOS",
+    "nixos-only",
+    "home-switch"
+  ]
+}
