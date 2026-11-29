@@ -705,6 +705,9 @@ in
           caveman-by-default = ./claude_code_rules/caveman-by-default.md;
           git-accounts = ./claude_code_rules/git-accounts.md;
           web-verification = ./claude_code_rules/web-verification.md;
+          # Turns "go deeper" requests into a sharper task instead of a
+          # bigger one: expert view, raw material, methods, external check.
+          deeper-not-bigger = ./claude_code_rules/deeper-not-bigger.md;
           # Bash tool traps (hung TUIs, orphaned processes, pkill killing
           # its own shell) learned the hard way; shared by every host.
           shell-hygiene = ./claude_code_rules/shell-hygiene.md;
