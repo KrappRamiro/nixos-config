@@ -11,6 +11,48 @@
 let
   cfg = config.localLlm;
 
+  # Passed with --settings, so it sits on top of ~/.claude-local/settings.json
+  # (still writable for your own allow rules).
+  # - Auto mode's safety check runs on Anthropic's servers and never reaches
+  #   llama-swap, so in auto mode every action asks. Turn auto mode off and
+  #   start in acceptEdits: edits and file commands in the project run
+  #   without asking, anything else still asks.
+  # - Read-only commands and builds are allowed so they do not ask either.
+  settingsFile = pkgs.writeText "claude-local-settings.json" (
+    builtins.toJSON {
+      permissions = {
+        defaultMode = "acceptEdits";
+        disableAutoMode = "disable";
+        allow = cfg.allowedTools;
+      };
+    }
+  );
+
+  # Context window per model, as a shell `case`. Claude Code does not know
+  # these model names and assumes 1M tokens, so it never compacts and the
+  # session dies with "Prompt is too long" once llama.cpp's window is full.
+  # Claude Code accepts no window under 100k and keeps 20k of it for the
+  # reply, so a smaller model gets a 100k window and a compaction
+  # percentage that fires at (size - 20k): 44k for a 64k model, leaving
+  # room for the next turn and the summary.
+  contextCases = lib.concatStrings (
+    lib.mapAttrsToList (
+      name: size:
+      let
+        small = size < 100000;
+        window = if small then 100000 else size;
+        pct = if small then toString ((size - 20000) * 100 / 80000) else "''";
+        # Compaction runs between turns, so one turn that reads several
+        # big files can still overflow: cap each Read at a sixth of the
+        # window and let the model page through bigger files.
+        read = toString (size / 6);
+      in
+      ''
+        ${lib.escapeShellArg name}) window=${toString window} pct=${pct} read=${read} ;;
+      ''
+    ) cfg.contextWindows
+  );
+
   claudeLocal = pkgs.writeShellApplication {
     name = "claude-local";
     runtimeInputs = [ pkgs.coreutils ];
@@ -41,6 +83,21 @@ let
       export ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
       export ANTHROPIC_DEFAULT_HAIKU_MODEL="$model"
       export CLAUDE_CODE_SUBAGENT_MODEL="$model"
+      # Compact before the server's context window fills up.
+      window=""
+      pct=""
+      read=""
+      case "$model" in
+      ${contextCases}esac
+      if [ -n "$read" ] && [ -z "''${CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS:-}" ]; then
+        export CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS="$read"
+      fi
+      if [ -n "$window" ] && [ -z "''${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" ]; then
+        export CLAUDE_CODE_AUTO_COMPACT_WINDOW="$window"
+        if [ -n "$pct" ]; then
+          export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="$pct"
+        fi
+      fi
       # The attribution header changes on every request and invalidates the
       # server's prompt cache, which makes each turn much slower (Unsloth).
       export CLAUDE_CODE_ATTRIBUTION_HEADER=0
@@ -51,7 +108,7 @@ let
       export ENABLE_TOOL_SEARCH=false
       # Local generation is slower than the API: allow long responses.
       export API_TIMEOUT_MS=1800000
-      exec claude "$@"
+      exec claude --settings ${settingsFile} "$@"
     '';
   };
 
@@ -76,6 +133,24 @@ let
       key_file=${lib.escapeShellArg cfg.apiKeyFile}
     ''
     + builtins.readFile ./local-llm/claude-local-task.sh;
+  };
+
+  # One prompt in, one answer out, straight to llama-swap: no Claude Code
+  # agent, for small text chores (summarize, reword, name, classify).
+  askLocal = pkgs.writeShellApplication {
+    name = "ask-local";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.gnugrep
+      pkgs.jq
+    ];
+    text = ''
+      url=${lib.escapeShellArg cfg.url}
+      key_file=${lib.escapeShellArg cfg.apiKeyFile}
+      default_model=${lib.escapeShellArg cfg.askModel}
+    ''
+    + builtins.readFile ./local-llm/ask-local.sh;
   };
 in
 {
@@ -106,12 +181,65 @@ in
         `claude-local-task -m` override it, for example with `qwen-fast`.
       '';
     };
+
+    askModel = lib.mkOption {
+      type = lib.types.str;
+      default = "qwen-fast";
+      description = "Default model of `ask-local` (fast, for short text chores).";
+    };
+
+    contextWindows = lib.mkOption {
+      type = lib.types.attrsOf lib.types.ints.positive;
+      # Same sizes as `contextSize` in hosts/desktop/configuration.nix.
+      default = {
+        "qwen3.6-35b-a3b" = 204800;
+        qwen-fast = 204800;
+        "qwen3.6-27b" = 204800;
+        qwen = 204800;
+        qwen-27b = 204800;
+        "gemma-4-26b-a4b" = 65536;
+        gemma = 65536;
+        "deepseek-r1-0528-qwen3-8b" = 32768;
+        deepseek = 32768;
+      };
+      description = ''
+        Context window (tokens) of each model name, matching the
+        server's `contextSize`. claude-local exports it as
+        CLAUDE_CODE_AUTO_COMPACT_WINDOW so Claude Code compacts in time.
+      '';
+    };
+
+    allowedTools = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "Bash(git status:*)"
+        "Bash(git diff:*)"
+        "Bash(git log:*)"
+        "Bash(git show:*)"
+        "Bash(ls:*)"
+        "Bash(cat:*)"
+        "Bash(head:*)"
+        "Bash(tail:*)"
+        "Bash(wc:*)"
+        "Bash(grep:*)"
+        "Bash(rg:*)"
+        "Bash(find:*)"
+        "Bash(cargo check:*)"
+        "Bash(cargo build:*)"
+        "Bash(cargo clippy:*)"
+        "Bash(cargo fmt:*)"
+        "Bash(cargo test:*)"
+        "Bash(cargo tree:*)"
+      ];
+      description = "Permission allow rules for claude-local sessions.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     home.packages = [
       claudeLocal
       claudeLocalTask
+      askLocal
     ];
 
     # Every Claude session on this host considers handing mechanical edits to

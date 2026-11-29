@@ -70,12 +70,13 @@
     models = {
       # Fast coding model. MoE with 3B active parameters: llama.cpp keeps the
       # attention layers on the GPU and moves the experts that do not fit
-      # into RAM (--fit, on by default). About 60 tokens/s. Got one of three
+      # into RAM (--fit, on by default). About 47 tokens/s with the 200k
+      # context (60 with 128k). Got one of three
       # test questions wrong where the 27B was right.
       "qwen3.6-35b-a3b" = {
         repo = "unsloth/Qwen3.6-35B-A3B-GGUF";
         file = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
-        contextSize = 131072;
+        contextSize = 204800;
         aliases = [ "qwen-fast" ];
         extraArgs = [
           "--temp 0.6"
@@ -90,12 +91,14 @@
       };
       # Default (best quality). Dense: all 27B parameters work on every token.
       # Better than the MoE on coding-agent benchmarks and in our own tests,
-      # but about 10 tokens/s because ~2 GB do not fit in VRAM. A 3-bit
-      # version fit better (21 tokens/s) but made the same mistake as the MoE.
+      # but slow because the weights do not fit in VRAM: about 7 tokens/s
+      # with the 200k context (10 with 64k, where the smaller KV cache left
+      # more layers on the GPU). A 3-bit version fit better (21 tokens/s at
+      # 64k) but made the same mistake as the MoE.
       "qwen3.6-27b" = {
         repo = "unsloth/Qwen3.6-27B-GGUF";
         file = "Qwen3.6-27B-UD-Q4_K_XL.gguf";
-        contextSize = 65536;
+        contextSize = 204800;
         aliases = [
           "qwen"
           "qwen-27b"

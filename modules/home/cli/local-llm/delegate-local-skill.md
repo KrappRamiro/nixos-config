@@ -1,6 +1,6 @@
 ---
 name: delegate-local
-description: Use when work can be split into self-contained pieces that a capable but weaker model can do on its own, before doing them yourself. Covers research (investigate the codebase, answer a question with evidence) and execution (apply a planned change, write tests or docs to a spec, fix lint). Hands each piece to the self-hosted model on the user's desktop through claude-local-task, which does not use Claude usage. You stay the planner, router and reviewer.
+description: Use when work can be split into self-contained pieces that a capable but weaker model can do on its own, before doing them yourself. Covers research (investigate the codebase, answer a question with evidence) and execution (apply a planned change, write tests or docs to a spec, fix lint). Hands each piece to the self-hosted model on the user's desktop through claude-local-task (agent runs) or ask-local (one-shot text chores), which do not use Claude usage. You stay the planner, router and reviewer.
 ---
 
 # Delegate work to the local model
@@ -34,7 +34,26 @@ Keep for yourself:
   test it read a README and wrongly reported that a documented feature did
   not exist). Do web research yourself.
 
-If `claude-local-task` exits 3 (server unreachable, for example away from
+## Small text chores: `ask-local`
+
+For text in, text out with no repository context, skip the agent:
+`ask-local` sends one prompt straight to the model and prints the answer
+in seconds. Good for summarizing pasted text or logs, rewording,
+translating, turning prose into a list, suggesting names, classifying
+lines. Not for code edits or anything that needs the codebase.
+
+```bash
+printf 'Three user-facing bullets from this changelog:\n%s\n' "$text" | ask-local
+ask-local -s "Answer with one word." "Is this line an error or a warning? ..."
+```
+
+- Default model `qwen-fast` (~47 tokens/s). `-m qwen` for harder text.
+- Thinking is off: with it on, Qwen can spend the whole token budget
+  thinking and return no answer. `-T` turns it on, with a bigger `-n`.
+- Read the answer critically before using it; say it came from the local
+  model.
+
+If `claude-local-task` or `ask-local` exits 3 (server unreachable, for example away from
 home), say so in one line and do the work yourself.
 
 ## Pick the model (`-m`)
@@ -44,8 +63,8 @@ switching costs about 10 to 30 seconds, so group runs by model.
 
 | `-m` | Model | Speed | Use for |
 |------|-------|-------|---------|
-| (default) `qwen` | Qwen3.6-27B dense, Q4 | ~10 tokens/s | Anything where correctness matters: research, multi-file edits. Got all three test tasks right. |
-| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4 | ~60 tokens/s | Simple, easily checked edits (the patch or `just check` will catch mistakes). Got a research question wrong. |
+| (default) `qwen` | Qwen3.6-27B dense, Q4 | ~7 tokens/s | Anything where correctness matters: research, multi-file edits. Got all three test tasks right. |
+| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4 | ~47 tokens/s | Simple, easily checked edits (the patch or `just check` will catch mistakes). Got a research question wrong. |
 | `gemma` | Gemma 4 26B-A4B, IQ4_XS | ~115 tokens/s | Fast second opinion; not evaluated on agent tasks. |
 
 A typical research run on the default model takes 2 to 4 minutes, an

@@ -45,6 +45,8 @@
     wallpaper = ../../assets/veila-lock.jpg;
 
     avatar = ../../assets/avatar.png;
+
+    idleLock = false; # no automatic lock after inactivity on this machine
   };
   waybar.enable = true;
   firefox.enable = true;

@@ -111,8 +111,9 @@ Everything lives in `modules/home/cli/claude.nix`, through Home Manager's
 - Local LLMs: `modules/nix/local-llm.nix` (NixOS, desktop) serves
   self-hosted models with llama-swap + llama.cpp on port 8091, LAN only.
   `modules/home/cli/local-llm.nix` adds `claude-local` (Claude Code
-  against them, own config dir `~/.claude-local`) and `claude-local-task`
-  (one task in a throwaway worktree, returns a patch), and declares the
+  against them, own config dir `~/.claude-local`), `claude-local-task`
+  (one task in a throwaway worktree, returns a patch) and `ask-local` (one
+  prompt in, one answer out, for small text chores), and declares the
   `delegate-local` rule and skill itself, next to those commands.
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
