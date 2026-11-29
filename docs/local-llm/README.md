@@ -102,6 +102,73 @@ keeps headroom.
 | Q3 instead of Q4 (Qwen3.6-27B) | 21 tokens/s at 64k, but one wrong answer | Not applied. Untested on Qwen3.8, see [Pending](#pending). |
 | KV cache `q8_0` | Half the memory of f16 | Applied to every model in the module. |
 
+## Choosing model size, quantization and KV precision
+
+### Model size versus context
+
+More context does not help when tasks do not use it: the largest agent
+request so far was 62.6k tokens, and the context window is 96k. A larger
+window only takes VRAM for the KV cache and slows generation (see the table
+in [Models and measured results](#models-and-measured-results)).
+
+A smaller model that fits entirely in VRAM is worth testing for speed, not
+for context. For agent work, correctness costs more than waiting: a wrong
+patch or a swapped host costs more than a slow answer. Small models fail
+first at what agents need: following long instructions, calling tools
+correctly and reasoning over several steps. All models also get worse as
+the context grows, small ones sooner.
+
+Rule: use the largest model that fits with the context you actually use
+(64k to 96k here) as the default, plus a fast model for easily checked
+work. Confirm any replacement with the three tasks in
+[Evaluation](#evaluation).
+
+### Quantization
+
+Quantization stores each weight in fewer bits: less memory and faster
+generation, more error.
+
+| Bits per weight | Examples | Quality, roughly |
+|-----------------|----------|------------------|
+| 8 | Q8_0 | Almost the same as the original |
+| 5 to 6 | Q5_K_M, Q6_K | Very small loss |
+| About 4.5 | Q4_K_M, UD-Q4_K_XL (current default) | Small loss; the usual best trade-off |
+| About 3.5 | Q3_K_M, UD-Q3_K_XL | Noticeable loss: the 3-bit Qwen3.6-27B lost one task |
+| 2.5 or less | Q2_K, IQ2 | Breaks on hard tasks |
+
+To choose:
+
+1. Work out the budget: free VRAM (about 15 GB) minus the KV cache minus
+   about 1 GB of compute buffers is what the weights can use with every
+   layer on the GPU.
+2. A larger model at fewer bits usually beats a smaller one at more bits,
+   down to about 3.5 bits. For example, a 27B at Q4 beats a 14B at Q8.
+3. Prefer unsloth "UD" (dynamic) quants: they keep the most sensitive
+   layers at more bits, so they beat a plain quant of the same size.
+4. Validate on real tasks. For a faster but weaker signal, measure the KL
+   divergence against a Q8 reference with `llama-perplexity
+   --kl-divergence`.
+
+### KV cache precision
+
+The KV cache holds the attention state of every token in the context, so
+it grows with the context size.
+
+| Type | Memory | Quality |
+|------|--------|---------|
+| f16 | 100% | Reference |
+| q8_0 (current, set for every model in `modules/nix/local-llm.nix`) | 50% | Practically no loss |
+| q4_0 | 25% | Measurable loss, larger at long context |
+
+Keys are more sensitive to quantization than values, so a mixed setting
+(`--cache-type-k q8_0 --cache-type-v q4_0`) saves memory with less risk than
+q4_0 for both. On this GPU, memory freed from the KV cache becomes layers
+on the GPU, which is the main speed lever (see
+[Why the speed is what it is](#why-the-speed-is-what-it-is)). runthisllm.com
+estimates the Qwen3.8-27B KV cache at about 3 GB at 96k in q8_0, so q4_0
+values could free about 0.8 GB (about 3 layers) and q4_0 for both about
+1.5 GB (about 5 layers). These are estimates; see [Pending](#pending).
+
 ## Chat templates
 
 The GGUF files carry a Jinja chat template, and llama.cpp runs it with
@@ -280,5 +347,11 @@ including the local model's, run as this user.
     it leaves room for a larger context.
   - Smaller dense or MoE models that fit with their KV cache, compared on
     the same tasks.
+- **Test KV cache precision.** Compare `q8_0/q8_0` (current), `q8_0/q4_0`
+  and `q4_0/q4_0` (K/V) on Qwen3.8-27B at 96k: speed with `bench.sh` (pass
+  `--cache-type-k`/`--cache-type-v` as extra args; later flags override the
+  base ones), and quality with the three tasks. The cache type is set for
+  every model in `modules/nix/local-llm.nix`, so a per-model setting needs a
+  module option first.
 - After a quant change, rerun `bench.sh` at 96k and compare with the tables
   above.
