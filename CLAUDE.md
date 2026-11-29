@@ -83,6 +83,7 @@ pkgs/                 # Local derivations (claude-mem node_modules and its hash 
 overlays/             # Package overrides (kiro-latest)
 assets/               # Wallpapers, lock screen image, avatar
 docs/superpowers/     # Specs and plans written with the superpowers skills
+docs/local-llm/       # Local LLM notes: hardware, measured results, tuning, eval and benchmark scripts
 .claude/skills/       # Project skills: install-claude-plugin, eset-antivirus-diagnosis (ubuntu-gocloud only)
 ```
 
@@ -108,6 +109,10 @@ Changes inside one module (a new sway keybinding, a package added to a list) don
 Rules load in full in every session, so keep them short; situational guidance goes in skills. To add a plugin, use the `install-claude-plugin` skill. Changes take effect after a switch, in the next Claude Code session.
 
 The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude_marketplace/plugins/interactive-book/tests`.
+
+### Local LLMs
+
+Before changing a local model, a llama-server flag or a chat template (`modules/nix/local-llm.nix`, the `local-llm.models` list in `hosts/desktop/configuration.nix`, `hosts/desktop/*-chat-template.jinja`, `modules/home/cli/local-llm.nix`), or before testing or comparing models, read `docs/local-llm/README.md`. It holds the desktop's hardware, what limits speed, every setting already measured, the template bugs, how to run the evaluation and benchmark scripts, what to monitor, and the pending tests. Add new measurements and lessons there.
 
 ### Colors
 

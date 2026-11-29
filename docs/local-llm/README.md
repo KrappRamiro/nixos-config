@@ -1,0 +1,256 @@
+# Local LLMs on the desktop: notes, tests and tuning
+
+This guide collects what was measured and learned while setting up the
+self-hosted models on the `desktop` host. Read it before you change a model,
+a llama-server flag or a chat template, and before you run a new comparison.
+
+The configuration itself lives in:
+
+- `modules/nix/local-llm.nix`: the NixOS module (llama-swap and llama.cpp,
+  the model download service, the common llama-server flags).
+- `hosts/desktop/configuration.nix`: the model list, with per-model flags
+  and comments that explain each choice.
+- `hosts/desktop/qwen3.8-chat-template.jinja` and
+  `hosts/desktop/qwen3.6-chat-template.jinja`: fixed chat templates (see
+  [Chat templates](#chat-templates)).
+- `modules/home/cli/local-llm.nix`: `claude-local`, `claude-local-task`,
+  `ask-local`, and the context window each model reports to Claude Code
+  (`localLlm.contextWindows`).
+- `modules/home/cli/local-llm/delegate-local-skill.md`: the model table that
+  Claude sessions use to pick a model.
+- `docs/local-llm/eval/`: the test tasks and the scripts described below.
+
+## Hardware
+
+| Part | Details |
+|------|---------|
+| GPU | AMD Radeon RX 9070 (Navi 48, RDNA4), 16 GB GDDR6, about 640 GB/s, power cap up to 245 W. sysfs: `/sys/class/drm/card1/device`. |
+| iGPU | Radeon 610M in the CPU (Raphael), shown by Vulkan as a second device (`Vulkan1`). It shares system RAM, so it adds no memory bandwidth. |
+| CPU | AMD Ryzen 5 7600X, 6 cores, 12 threads. llama.cpp uses 6 threads. |
+| RAM | 2 x 16 GB DDR5-6000 CL30 (ADATA XPG, `AX5U6000C3016G`), dual channel, EXPO on: about 96 GB/s in theory, about 70 GB/s in practice. Already at full speed. |
+| Board | Gigabyte B650 AORUS ELITE AX. |
+| Disk | NVMe. Weights live in `/var/lib/llama-models` (about 17 GB per 27B Q4 model). |
+
+The desktop session uses about 1.2 GB of VRAM, so llama.cpp sees about
+15 GB free out of 16.3 GB.
+
+## Why the speed is what it is
+
+Generating each token reads every weight of the model once, so generation
+speed is set by memory bandwidth, not by compute. Prompt processing works in
+batches and is limited by compute, which is why it runs at hundreds of
+tokens per second while generation runs at single digits.
+
+Qwen3.8-27B in Q4 is 17.6 GB, which does not fit in 16 GB of VRAM with the
+KV cache. llama.cpp (`--fit`, on by default) puts 48 of the 65 layers on the
+GPU and runs the rest on the CPU from RAM:
+
+| Where | Weights | Bandwidth | Time per token |
+|-------|---------|-----------|----------------|
+| 48 layers on the GPU | about 13 GB | about 640 GB/s | about 20 ms |
+| 17 layers in RAM | about 4.6 GB | about 70 GB/s | about 65 ms |
+| Total | | | about 85 ms, so at most about 11 tokens/s |
+
+The layers in RAM are a quarter of the weights but take three quarters of
+the time. With everything in VRAM the ceiling would be about 35 tokens/s.
+This is also why the GPU shows only about 20% busy during generation: it
+waits for the CPU part, and no flag makes that wait go away.
+
+MoE models read only their active parameters per token, so
+Qwen3.6-35B-A3B (3B active) generates at about 47 tokens/s even though most
+of its experts are in RAM.
+
+## Models and measured results
+
+Agent tasks, through `claude-local-task` (see [Evaluation](#evaluation)):
+
+| Model and settings | T1 | T2 | T3 | Correct |
+|--------------------|----|----|----|---------|
+| Qwen3.6-27B Q4, 200k, old template | 253 s | 389 s | 516 s | 2 of 3 |
+| Qwen3.8-27B Q4, 200k, effort xhigh, old template | 330 s | 1086 s | 2278 s | 2 of 3 |
+| Qwen3.8-27B Q4, 200k, effort xhigh, fixed template, ngram | 345 s | not run | 835 s | 2 of 2 |
+| **Qwen3.8-27B Q4, 96k, effort medium, fixed template, ngram** (current default) | 261 s | 415 s | 255 s | 3 of 3 |
+
+Both 27B models got T3 wrong for the same reason, a chat template bug, not a
+model limit. Earlier tests (before this guide) found that Qwen3.6-35B-A3B
+and a 3-bit Qwen3.6-27B each got one research question wrong that the Q4
+27B got right.
+
+Generation speed of Qwen3.8-27B Q4 by context size (`bench.sh`, P2 prompt):
+
+| Context | Tokens/s | Prompt tokens/s |
+|---------|----------|-----------------|
+| 200k | 6.7 | 404 |
+| 128k | 7.9 | 448 |
+| 96k | 8.9 | 470 |
+| 64k | 9.6 | 482 |
+
+A smaller context leaves more VRAM for layers. Across 262 agent requests in
+one day, the largest prompt was 62.6k tokens (p99 56k, median 23k), so 96k
+keeps headroom.
+
+## Settings learned
+
+| Setting | Result | Decision |
+|---------|--------|----------|
+| Context 200k to 96k | +33% generation speed | Applied to Qwen3.8-27B. Keep `contextWindows` in `modules/home/cli/local-llm.nix` equal to `contextSize`, so Claude Code compacts before the server runs out. |
+| `--reasoning-effort medium` (Qwen3.8 template default is xhigh) | 2 to 4 times fewer thinking tokens, same answers | Applied. |
+| `--spec-type ngram-mod` | About 5 times faster when the output repeats the context (P1: 6.6 to 31.9 tokens/s). In real agent runs only about 7% of tokens were accepted, because most output is new reasoning. No cost to prompt speed. | Applied. |
+| `--spec-type draft-mtp` (Qwen3.8 has an MTP layer, `blk.64.nextn.*`) | P1 12.2 tokens/s alone, 41.1 with ngram-mod, no gain on P2, prompt speed down from about 410 to 364 tokens/s (226 together with `--fit-target 256`) | Not applied: the prompt cost outweighs the gain for agents, whose requests start with about 22k prompt tokens. |
+| `--fit-target 256` (VRAM margin left free, default 1024 MiB) | +4% | Not applied: risks running out of VRAM when the desktop needs more. |
+| `--batch-size 2048 --ubatch-size 2048` on the MoE | About twice the prompt speed | Applied to Qwen3.6-35B-A3B. |
+| Q3 instead of Q4 (Qwen3.6-27B) | 21 tokens/s at 64k, but one wrong answer | Not applied. Untested on Qwen3.8, see [Pending](#pending). |
+| KV cache `q8_0` | Half the memory of f16 | Applied to every model in the module. |
+
+## Chat templates
+
+The GGUF files carry a Jinja chat template, and llama.cpp runs it with
+`--jinja`. Two bugs in the Qwen templates broke Claude Code; the fixed
+copies in `hosts/desktop/` explain the changes in a comment at the end.
+
+1. **Late system message.** The Qwen3.8 template raises
+   `System message must be at the beginning.` when a `system` message comes
+   after the first turn, which Claude Code requests can contain. Every
+   request failed with HTTP 500 at once and the GPU stayed idle. The fix
+   renders it as a normal `<|im_start|>system` turn.
+2. **Parallel tool results out of order.** When the agent calls two tools at
+   once (for example, two `Read` calls), Claude Code may return the results
+   in completion order. The template renders `<tool_response>` blocks with no
+   id, so the model pairs each result with the call in the same position.
+   In T3 both 27B models swapped the two hosts because of this. The fix
+   renders the results in the order of the calls, matched by
+   `tool_call_id`.
+
+To debug a template:
+
+- Errors show in `journalctl -u llama-swap`, as `Jinja Exception: ...`.
+- Get the template a model uses (this loads the model):
+
+  ```bash
+  curl -s -H "Authorization: Bearer $(cat /var/lib/llama-models/api-key)" \
+    127.0.0.1:8091/upstream/MODEL/props | jq -r .chat_template
+  ```
+
+- See the prompt the template produces for given messages, with the real
+  llama.cpp Jinja engine: `POST /upstream/MODEL/apply-template` with an
+  OpenAI-style `{"messages": [...], "tools": [...]}` body. It returns
+  `.prompt`.
+- Test offline with Python's jinja2 (define `raise_exception`). jinja2 and
+  llama.cpp's engine agree for these templates, but confirm with
+  `apply-template`. Jinja scoping trap: a `set` inside a `for` loop does not
+  leave the loop, so use a `namespace`.
+- The agent transcripts are in
+  `~/.claude-local/projects/<run directory>/<session>.jsonl`. Compare each
+  `tool_use` id with the `tool_use_id` of the results to see their order.
+
+## Evaluation
+
+`docs/local-llm/eval/` holds three tasks taken from this repository:
+
+- `t1.md` (execution): add the `idleMinutes` option (default 30) to
+  `modules/nix/local-llm.nix` and derive `globalTTL` from it. Correct when the
+  patch passes `just check`. Apply it in a separate clone, never in the
+  working repository.
+- `t2.md` (research): how `just deploy` picks the host. Correct answer: it
+  reads `.machine-name`, and on a machine without `/etc/NIXOS` the
+  `nixos-only` recipe stops it with "Not a NixOS machine: use 'just
+  home-switch'". Check against the `Justfile`.
+- `t3.md` (research): modules enabled on one host but not the other.
+  Correct answer: only on desktop, `alacritty`; only on thinkpad, `kanshi`,
+  `steam` and `batteryAlarm`; sub-options that differ: veila
+  `lockOnLidClose`, waybar `battery`, `hibernate` and `chargeProfiles`, and
+  `localLlm` `url` and `apiKeyFile`. Check against both `home.nix` files;
+  this task catches the tool result order bug.
+
+Run them in the background (a full run of one model takes 15 to 60
+minutes), with the monitor next to it:
+
+```bash
+export OUT=~/.cache/local-llm-eval/$(date +%Y%m%d-%H%M)
+docs/local-llm/eval/monitor.sh &
+docs/local-llm/eval/run.sh qwen3.8-27b qwen3.6-35b-a3b
+```
+
+Then, for each run, read the `out-*.txt` file. Get the time, turns and
+output tokens from the run's `agent.json` (`duration_ms`, `num_turns`,
+`usage.output_tokens`), and check the answer, not only the exit code: every
+run in the tables above exited 0, including the wrong ones. To check a T1
+patch:
+
+```bash
+git clone -q ~/nixos-config /tmp/check && cp ~/nixos-config/.machine-name /tmp/check/
+git -C /tmp/check apply ~/.cache/claude-local-task/RUN/changes.patch
+(cd /tmp/check && just check)
+```
+
+The first request of each run processes the whole Claude Code prompt (about
+22k tokens, about 55 seconds on the 27B). Later requests reuse the cached
+prefix, so a run's time is mostly generation.
+
+## Speed benchmark
+
+`docs/local-llm/eval/bench.sh` starts its own `llama-server` on port 5899
+with the flags you give, sends two prompts, and records tokens per second
+and draft acceptance. Unload the model llama-swap is serving first:
+
+```bash
+curl -s -H "Authorization: Bearer $(cat /var/lib/llama-models/api-key)" 127.0.0.1:8091/unload
+docs/local-llm/eval/bench.sh /var/lib/llama-models/Qwen3.8-27B-UD-Q4_K_XL.gguf \
+  hosts/desktop/qwen3.8-chat-template.jinja \
+  "base=--ctx-size 98304" "ngram=--ctx-size 98304 --spec-type ngram-mod"
+```
+
+P1 measures output that repeats the context, the best case for speculative
+decoding; P2 measures new text with thinking on, the common case for
+agents. Report both. Do not run a benchmark while an evaluation runs: they
+share the GPU and both results are wrong.
+
+## Monitoring
+
+`monitor.sh` samples these every 5 seconds. What each one tells you:
+
+| Signal | Source | What it means here |
+|--------|--------|--------------------|
+| GPU busy % | `card1/device/gpu_busy_percent` | About 20% during 27B generation: the GPU waits for the layers in RAM. 60 to 85% during prompt processing. |
+| VRAM used | `mem_info_vram_used` | Near 15.5 GB when a 27B model is loaded. Close to full is expected with `--fit`. |
+| GPU power | `hwmon*/power1_average` | About 75 W during generation out of 245 W, another sign it waits. |
+| llama-server CPU % | `ps -o %cpu` | About 460% (6 threads, spinning on memory). |
+| iowait | `/proc/stat` | **Misleading here.** Ghostty threads wait in `io_cqring_wait` (io_uring), which the kernel counts as iowait. Check real disk reads with `vmstat` (`bi` column) and `/proc/pressure/io` per cgroup before blaming the disk. |
+| RAM used | `free -m` | llama-server keeps the CPU layers in RAM through mmap. |
+
+The llama-swap journal has the most useful numbers:
+
+- `print_timing` lines: `prompt eval time` (prompt tokens per second) and
+  `eval time` (generation tokens per second) for each request, and
+  `draft acceptance` when speculative decoding is on.
+- `selected slot by LCP similarity` means the prompt cache was reused;
+  `selected slot by LRU` with a large prompt means it was processed again
+  from scratch.
+- `stop processing: n_tokens = N` is the context size of each request. Use
+  it to choose `contextSize`.
+- Layer placement is not logged by default. Start `llama-server` by hand
+  with `-lv 4` and look for `common_params_fit_impl` lines: free VRAM, the
+  margin target, and `n_layer` (how many layers went to the GPU).
+
+## Privileges
+
+`sudo nixos-rebuild` and `sudo dmidecode` need no password
+(`modules/core/users.nix`). `dmidecode -t memory` shows RAM speed and part
+numbers. Add other commands one rule at a time, for a specific command,
+rather than giving passwordless sudo for everything: Claude sessions,
+including the local model's, run as this user.
+
+## Pending
+
+- **Try models that fit entirely in VRAM.** With every layer on the GPU the
+  27B could generate at about 25 to 30 tokens/s instead of 9. Candidates:
+  - Qwen3.8-27B in a 3-bit unsloth "UD" quant (about 13 GB). Run the three
+    tasks and compare with the Q4: the 3-bit Qwen3.6 lost one answer, but
+    3.8 may hold up better.
+  - Move the monitor to the motherboard's video output (the iGPU), which
+    frees about 1.2 GB of the RX 9070's VRAM. Combined with a 3-bit quant
+    it leaves room for a larger context.
+  - Smaller dense or MoE models that fit with their KV cache, compared on
+    the same tasks.
+- After a quant change, rerun `bench.sh` at 96k and compare with the tables
+  above.
