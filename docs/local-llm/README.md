@@ -232,6 +232,34 @@ The llama-swap journal has the most useful numbers:
   with `-lv 4` and look for `common_params_fit_impl` lines: free VRAM, the
   margin target, and `n_layer` (how many layers went to the GPU).
 
+## Common mistakes
+
+Each of these happened at least once while tuning this setup.
+
+| Mistake | What happens | How to avoid it |
+|---------|--------------|-----------------|
+| Trusting the exit code of an eval run | Every run exited 0, including the wrong answers. | Check each answer against the expected one in [Evaluation](#evaluation), and apply T1 patches in a clone. |
+| Blaming the model for a wrong answer | Both 27B models swapped the hosts in T3; the cause was the chat template. | Before you drop a model, read the agent transcript and check what the tools returned and in which order. |
+| Reading iowait as disk load | Up to 40% iowait with no disk reads, caused by Ghostty's io_uring threads. | Check `vmstat` `bi` and `/proc/pressure/io` per cgroup first. |
+| Reading low GPU busy as wasted GPU | About 20% busy is the GPU waiting for the layers in RAM. | Compare generation and prompt speed in the journal; only fitting more layers in VRAM helps. |
+| Benchmarking while llama-swap serves a model, or during an eval | Both compete for VRAM and GPU; numbers are wrong or the server fails to load. | `curl .../unload` first, and run one test at a time. |
+| Changing two variables in one comparison without saying so | You cannot tell which one changed the result. | Change one setting per run. If you must combine (for example, context and reasoning effort), say which one affects quality and which only speed. |
+| Judging speculative decoding on one prompt type | MTP and ngram look like 5x on file rewrites and do nothing on new text. | Run both P1 and P2, and check `draft acceptance` in the journal during a real agent run. |
+| Looking only at generation speed | MTP raised generation but nearly halved prompt speed, which matters for 22k-token agent prompts. | Record prompt tokens/s too (`pp_tps` in `bench.jsonl`). |
+| Parsing journal numbers with a quick `awk` | A wrong field index reported "0 of 0" draft tokens accepted when there were hundreds. | Print the matching lines first, then sum them. |
+| `contextSize` and `contextWindows` out of sync | Claude Code compacts too late and requests fail, or too early and wastes context. | Change both in the same commit, for the model and every alias. |
+| New template or file not known to git | The flake ignores it and the build fails or uses the old one. | `git add -N <file>` before `just check`. |
+| Fetching `/props` without warning | It loads the model, which takes VRAM and about a minute. | Do it only when the GPU is free, and say so first. |
+| Assuming llama.cpp logs layer placement | The default log level shows no `offloaded` or `fit` lines. | Start `llama-server` with `-lv 4` (see [Monitoring](#monitoring)). |
+| Grepping the llama-swap YAML for a flag value | Long values wrap to the next line, so a grep shows an empty argument. | Use `grep -A1`, or read the config with a YAML-aware tool. |
+| Letting a local agent edit the real repository | An early `git worktree` setup let the agent write outside its copy. | `claude-local-task` now uses a shared clone inside a bubblewrap sandbox; keep it that way and check `git status` after runs. |
+| Worrying that a deploy breaks a running eval | `just deploy` restarts llama-swap only when its config changes. | Deploying unrelated changes during an eval is safe; a change to `local-llm` models is not. |
+
+Harmless messages you can ignore: `[claude-code:unrecognized_model]` from
+`claude-local` (Claude Code does not know the local model name), `radv is
+not a conformant Vulkan implementation`, and `model has unused tensor
+blk.64.nextn...` (the MTP layer, used only with `--spec-type draft-mtp`).
+
 ## Privileges
 
 `sudo nixos-rebuild` and `sudo dmidecode` need no password
