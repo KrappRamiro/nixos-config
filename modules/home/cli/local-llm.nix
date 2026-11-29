@@ -18,12 +18,20 @@ let
   #   start in acceptEdits: edits and file commands in the project run
   #   without asking, anything else still asks.
   # - Read-only commands and builds are allowed so they do not ask either.
+  # - ~/.claude (rules, skills, settings of the normal Claude config) is
+  #   outside the project, so reading it asked every time. Allow reads
+  #   there and in /nix/store, where those rules and skills point, but not
+  #   the login credentials.
   settingsFile = pkgs.writeText "claude-local-settings.json" (
     builtins.toJSON {
       permissions = {
         defaultMode = "acceptEdits";
         disableAutoMode = "disable";
-        allow = cfg.allowedTools;
+        allow = cfg.allowedTools ++ [
+          "Read(~/.claude/**)"
+          "Read(//nix/store/**)"
+        ];
+        deny = [ "Read(~/.claude/.credentials.json)" ];
       };
     }
   );
@@ -175,7 +183,7 @@ in
 
     model = lib.mkOption {
       type = lib.types.str;
-      default = "qwen3.6-27b";
+      default = "qwen3.8-27b";
       description = ''
         Default model (best quality, slow). CLAUDE_LOCAL_MODEL or
         `claude-local-task -m` override it, for example with `qwen-fast`.
@@ -194,9 +202,9 @@ in
       default = {
         "qwen3.6-35b-a3b" = 204800;
         qwen-fast = 204800;
-        "qwen3.6-27b" = 204800;
-        qwen = 204800;
-        qwen-27b = 204800;
+        "qwen3.8-27b" = 98304;
+        qwen = 98304;
+        qwen-27b = 98304;
         "gemma-4-26b-a4b" = 65536;
         gemma = 65536;
         "deepseek-r1-0528-qwen3-8b" = 32768;

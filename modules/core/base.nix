@@ -3,6 +3,7 @@
     wget
     git
     gcc
+    dmidecode # RAM, BIOS and board details (needs root)
   ];
 
   # Force apps to use Wayland

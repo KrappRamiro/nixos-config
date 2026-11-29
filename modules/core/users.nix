@@ -59,6 +59,12 @@
             command = "${bin}/tee /sys/class/power_supply/BAT0/charge_behaviour";
             options = [ "NOPASSWD" ];
           }
+          # Read-only hardware report (RAM speed, BIOS), for tuning the
+          # local models.
+          {
+            command = "${bin}/dmidecode";
+            options = [ "NOPASSWD" ];
+          }
         ];
       }
     ];

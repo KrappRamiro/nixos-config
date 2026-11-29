@@ -63,7 +63,7 @@ hosts/
     home.nix            # Home Manager entrypoint: enables/disables home modules via options
   thinkpad/
     configuration.nix   # ThinkPad-specific: TLP, fingerprint, mic LED udev, steam
-    home.nix            # Same shape as desktop, with steam + swayidle/swaylock enabled
+    home.nix            # Same shape as desktop, with steam, kanshi and the battery modules enabled
   ubuntu-gocloud/
     home.nix            # No configuration.nix: non-NixOS host, Home Manager standalone only
     apparmor/           # AppArmor profile for Nix Chromium (installed by `just apparmor-nix-chromium`)

@@ -63,12 +63,11 @@ switching costs about 10 to 30 seconds, so group runs by model.
 
 | `-m` | Model | Speed | Use for |
 |------|-------|-------|---------|
-| (default) `qwen` | Qwen3.6-27B dense, Q4 | ~7 tokens/s | Anything where correctness matters: research, multi-file edits. Got all three test tasks right. |
+| (default) `qwen` | Qwen3.8-27B dense, Q4, 96k context | ~9 tokens/s (faster when the output repeats the context) | Anything where correctness matters: research, multi-file edits. Got all three test tasks right. |
 | `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4 | ~47 tokens/s | Simple, easily checked edits (the patch or `just check` will catch mistakes). Got a research question wrong. |
 | `gemma` | Gemma 4 26B-A4B, IQ4_XS | ~115 tokens/s | Fast second opinion; not evaluated on agent tasks. |
 
-A typical research run on the default model takes 2 to 4 minutes, an
-execution run 3 to 5 minutes, so start runs in the background.
+A typical run on the default model takes 4 to 7 minutes, so start runs in the background.
 
 ## Write the brief
 

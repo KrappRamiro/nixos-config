@@ -87,27 +87,46 @@
           # once per batch, so prompt processing is about twice as fast.
           "--batch-size 2048"
           "--ubatch-size 2048"
+          # Results of parallel tool calls in call order (see the comment at
+          # the end of the file).
+          "--chat-template-file ${./qwen3.6-chat-template.jinja}"
         ];
       };
       # Default (best quality). Dense: all 27B parameters work on every token.
-      # Better than the MoE on coding-agent benchmarks and in our own tests,
-      # but slow because the weights do not fit in VRAM: about 7 tokens/s
-      # with the 200k context (10 with 64k, where the smaller KV cache left
-      # more layers on the GPU). A 3-bit version fit better (21 tokens/s at
-      # 64k) but made the same mistake as the MoE.
-      "qwen3.6-27b" = {
-        repo = "unsloth/Qwen3.6-27B-GGUF";
-        file = "Qwen3.6-27B-UD-Q4_K_XL.gguf";
-        contextSize = 204800;
+      # Got all three of our test tasks right, where the 3.6 27B it replaced
+      # and the MoE missed one. Slow because the weights do not fit in VRAM:
+      # 48 of 65 layers are on the GPU and the rest read from RAM, which is
+      # the limit (DDR5-6000 is already at full speed). Generation is about
+      # 9 tokens/s with this 96k context, 7 with 200k; no agent request has
+      # gone over 63k. Thinking-mode sampling from the model card.
+      "qwen3.8-27b" = {
+        repo = "unsloth/Qwen3.8-27B-GGUF";
+        file = "Qwen3.8-27B-UD-Q4_K_XL.gguf";
+        contextSize = 98304;
         aliases = [
           "qwen"
           "qwen-27b"
         ];
         extraArgs = [
-          "--temp 0.6"
+          "--temp 1.0"
           "--top-p 0.95"
           "--top-k 20"
           "--min-p 0"
+          # The template defaults to xhigh, which thought 2 to 4 times longer
+          # on our tasks than medium did, for the same answers.
+          "--reasoning-effort medium"
+          # Fixed copy of the upstream template, see the comments at the end
+          # of the file: a system message after the first turn no longer
+          # throws (every claude-local request failed with HTTP 500), and
+          # results of parallel tool calls are given in the order of the
+          # calls (the model mixed them up when they came back reordered).
+          "--chat-template-file ${./qwen3.8-chat-template.jinja}"
+          # Speculative decoding from n-grams already in the context: when
+          # the output repeats it (edits, rewritten files) generation is
+          # about 5x faster, and prompt processing does not slow down. MTP
+          # (--spec-type draft-mtp) added little on top and halved prompt
+          # speed in our benchmark.
+          "--spec-type ngram-mod"
         ];
       };
       # MoE with 4B active parameters. This quant fits in VRAM.
