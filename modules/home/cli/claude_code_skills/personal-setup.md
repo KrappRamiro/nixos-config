@@ -69,9 +69,10 @@ to get OpenGL.
 - `just check`: evaluates all three hosts, runs deadnix, statix and the
   formatter check. Run it before every commit. `just fmt` formats.
 - Apply changes yourself to test them, without asking first: `just
-  home-switch` (no sudo) or `just deploy` (sudo; passwordless on
-  `thinkpad`, otherwise ask the user to run `! just deploy`). Say in the
-  report what you applied.
+  home-switch` (no sudo) or `just deploy` (`sudo nixos-rebuild` is
+  passwordless on both NixOS hosts; other sudo commands prompt, so ask the
+  user to run those with `! <command>`). Say in the report what you
+  applied.
 - `just update` updates all flake inputs (and the claude-mem hash).
 - `just update-claude` updates only Claude Code: it comes from a separate
   `nixpkgs-claude` input, and the recipe then runs `just deploy` on NixOS or
@@ -107,6 +108,12 @@ Everything lives in `modules/home/cli/claude.nix`, through Home Manager's
 - Global skills: `modules/home/cli/claude_code_skills/*.md`, listed under
   `skills`. Only the description is in context until invoked, so put
   situational guidance here, not in rules.
+- Local LLMs: `modules/nix/local-llm.nix` (NixOS, desktop) serves
+  self-hosted models with llama-swap + llama.cpp on port 8091, LAN only.
+  `modules/home/cli/local-llm.nix` adds `claude-local` (Claude Code
+  against them, own config dir `~/.claude-local`) and `claude-local-task`
+  (one task in a throwaway worktree, returns a patch), and declares the
+  `delegate-local` rule and skill itself, next to those commands.
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
 - Two accounts: `claude-personal` (plain `~/.claude`) and `claude-work`

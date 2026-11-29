@@ -78,6 +78,11 @@
     autoUpdate.enable = true;
     cloudflareMcp.enable = true;
   };
+  # claude-local: Claude Code against the local LLMs served by this machine.
+  localLlm = {
+    enable = true;
+    apiKeyFile = "/var/lib/llama-models/api-key";
+  };
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;

@@ -40,7 +40,7 @@ just --list
 
 Run `just check` before every commit. It only evaluates; to build without switching, use `nix build .#homeConfigurations.krapp.activationPackage` (Home Manager) or `nixos-rebuild build --flake .#<host>` (NixOS).
 
-Apply changes yourself to test them: run `just home-switch` or `just deploy` after `just check` passes, without asking first, and say in the report what you applied. On `thinkpad`, `sudo nixos-rebuild` needs no password; on `desktop` it does, so ask the user to run `! just deploy`.
+Apply changes yourself to test them: run `just home-switch` or `just deploy` after `just check` passes, without asking first, and say in the report what you applied. `sudo nixos-rebuild` needs no password on either NixOS host (the NOPASSWD rules in `modules/core/users.nix`), so run `just deploy` yourself. Other `sudo` commands still prompt; for those, ask the user to run `! <command>`.
 
 The flake only sees files known to git: run `git add -N <file>` on new files before `just check` or a build, or they are silently ignored.
 
@@ -73,7 +73,7 @@ modules/
                       #   base.nix: system packages, Home Manager wiring, zsh, PAM limits
                       #   nix.nix:  nix settings, allowUnfree, weekly GC and store optimisation
   drivers/            # AMD GPU
-  nix/                # System-level programs: pgadmin, typst, doctl, vlc, calibre-kindle, nix-du
+  nix/                # System-level programs: pgadmin, typst, doctl, vlc, calibre-kindle, nix-du, local-llm (llama-swap + llama.cpp)
   home/               # Home Manager modules, all imported via home/default.nix
     base.nix          # Settings shared by all three hosts (username, EDITOR, default browser)
     cli/              # CLI tools (git, zsh, docker, k8s, aws-cli, claude, direnv...)

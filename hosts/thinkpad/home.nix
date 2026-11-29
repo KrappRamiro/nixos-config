@@ -86,6 +86,13 @@
     autoUpdate.enable = true;
     cloudflareMcp.enable = true;
   };
+  # claude-local: Claude Code against the LLMs served by desktop (on the home
+  # LAN). Copy desktop's /var/lib/llama-models/api-key to
+  # ~/.config/local-llm/api-key first.
+  localLlm = {
+    enable = true;
+    url = "http://192.168.1.47:8091";
+  };
   direnv.enable = true;
   npm.enable = true;
   awscli.enable = true;

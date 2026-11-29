@@ -6,5 +6,6 @@
     ./vlc.nix
     ./calibre-kindle.nix
     ./nix-du.nix
+    ./local-llm.nix
   ];
 }

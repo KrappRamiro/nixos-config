@@ -23,6 +23,7 @@
     ./cli/yazi.nix
     ./cli/grip.nix
     ./cli/kiro.nix
+    ./cli/local-llm.nix
     ./gui/alacritty.nix
     ./gui/chromium.nix
     ./gui/firefox.nix

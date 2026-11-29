@@ -58,4 +58,78 @@
   vlc.enable = true;
   calibre-kindle.enable = true;
   nix-du.enable = true;
+
+  # Self-hosted LLMs for coding agents (llama-swap + llama.cpp on the RX 9070).
+  # API on port 8091, reachable from the home LAN only. Weights (about 41 GB)
+  # are downloaded to /var/lib/llama-models by the llama-models service.
+  local-llm = {
+    enable = true;
+    backend = "vulkan";
+    lanSubnet = "192.168.1.0/24";
+    models = {
+      # Fast coding model. MoE with 3B active parameters: llama.cpp keeps the
+      # attention layers on the GPU and moves the experts that do not fit
+      # into RAM (--fit, on by default). About 60 tokens/s. Got one of three
+      # test questions wrong where the 27B was right.
+      "qwen3.6-35b-a3b" = {
+        repo = "unsloth/Qwen3.6-35B-A3B-GGUF";
+        file = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
+        contextSize = 131072;
+        aliases = [ "qwen-fast" ];
+        extraArgs = [
+          "--temp 0.6"
+          "--top-p 0.95"
+          "--top-k 20"
+          "--min-p 0"
+          # Bigger batches: the experts kept in RAM are copied to the GPU
+          # once per batch, so prompt processing is about twice as fast.
+          "--batch-size 2048"
+          "--ubatch-size 2048"
+        ];
+      };
+      # Default (best quality). Dense: all 27B parameters work on every token.
+      # Better than the MoE on coding-agent benchmarks and in our own tests,
+      # but about 10 tokens/s because ~2 GB do not fit in VRAM. A 3-bit
+      # version fit better (21 tokens/s) but made the same mistake as the MoE.
+      "qwen3.6-27b" = {
+        repo = "unsloth/Qwen3.6-27B-GGUF";
+        file = "Qwen3.6-27B-UD-Q4_K_XL.gguf";
+        contextSize = 65536;
+        aliases = [
+          "qwen"
+          "qwen-27b"
+        ];
+        extraArgs = [
+          "--temp 0.6"
+          "--top-p 0.95"
+          "--top-k 20"
+          "--min-p 0"
+        ];
+      };
+      # MoE with 4B active parameters. This quant fits in VRAM.
+      "gemma-4-26b-a4b" = {
+        repo = "unsloth/gemma-4-26B-A4B-it-GGUF";
+        file = "gemma-4-26B-A4B-it-UD-IQ4_XS.gguf";
+        contextSize = 65536;
+        aliases = [ "gemma" ];
+        extraArgs = [
+          "--temp 1.0"
+          "--top-p 0.95"
+          "--top-k 64"
+        ];
+      };
+      # The only current DeepSeek model that fits this machine: every
+      # DeepSeek V4 build is over 200 GB. Reasoning model, weak at tools.
+      "deepseek-r1-0528-qwen3-8b" = {
+        repo = "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF";
+        file = "DeepSeek-R1-0528-Qwen3-8B-UD-Q4_K_XL.gguf";
+        contextSize = 32768;
+        aliases = [ "deepseek" ];
+        extraArgs = [
+          "--temp 0.6"
+          "--top-p 0.95"
+        ];
+      };
+    };
+  };
 }

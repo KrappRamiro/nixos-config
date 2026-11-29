@@ -11,6 +11,11 @@
     "write-a-skill@claude-skills-nix": true,
     "fable-goal@claude-skills-nix": true,
     "claude-coach@claude-skills-nix": true,
-    "collab-proof@claude-skills-nix": true
+    "collab-proof@claude-skills-nix": true,
+    "deep-research@claude-skills-nix": true,
+    "research-orchestrator@claude-skills-nix": true,
+    "research-summarizer@claude-skills-nix": true,
+    "llm-wiki@claude-skills-nix": true,
+    "markdown-html-skills@claude-skills-nix": true
   }
 }
