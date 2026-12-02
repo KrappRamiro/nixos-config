@@ -1,0 +1,36 @@
+#!/bin/sh
+# Keeps "abr" after "systemd" in /etc/nsswitch.conf (passwd, group, initgroups).
+# The postinst of Admin By Request's abr-nss-plugin puts "abr" before "systemd"
+# (it always rewrites initgroups), which breaks GDM's dynamic greeter users:
+# black screen at boot. See the admin-by-request Claude skill in this repo.
+# Called by dpkg after every run (post-invoke, /etc/dpkg/dpkg.cfg.d/zz-abr-nss-order).
+# Writes nothing when the order is already right. Always exits 0 so dpkg never fails.
+# Install: just abr-nss-order. Revert: rm /etc/dpkg/dpkg.cfg.d/zz-abr-nss-order /usr/local/sbin/abr-nss-order
+F="${1:-/etc/nsswitch.conf}"
+[ -f "$F" ] || exit 0
+T="$(mktemp "${F}.abrfix.XXXXXX")" || exit 0
+if ! awk '
+/^(passwd|group|initgroups):/ {
+  match($0, /^[a-z]+:[ \t]+/); pre = substr($0, 1, RLENGTH)
+  n = split(substr($0, RLENGTH + 1), w, /[ \t]+/)
+  ia = 0; is = 0
+  for (i = 1; i <= n; i++) { if (w[i] == "abr") ia = i; if (w[i] == "systemd") is = i }
+  if (ia && is && ia < is) {
+    out = ""
+    for (i = 1; i <= n; i++) {
+      if (i == ia) continue
+      out = out (out == "" ? "" : " ") w[i]
+      if (i == is) out = out " abr"
+    }
+    print pre out; next
+  }
+}
+{ print }' "$F" > "$T"; then
+  unlink "$T"; exit 0
+fi
+if cmp -s "$F" "$T"; then unlink "$T"; exit 0; fi
+chmod --reference="$F" "$T"; chown --reference="$F" "$T"
+cp -p "$F" "/var/backups/nsswitch.conf.before-abr-nss-order.$(date +%Y%m%d%H%M%S)" 2>/dev/null
+mv -f "$T" "$F"
+logger -t abr-nss-order "moved abr after systemd in $F" 2>/dev/null
+exit 0

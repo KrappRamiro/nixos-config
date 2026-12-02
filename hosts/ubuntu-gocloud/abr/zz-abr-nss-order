@@ -1,0 +1,3 @@
+# Admin By Request: put "abr" back after "systemd" in /etc/nsswitch.conf after
+# every dpkg run. Revert: remove this file and /usr/local/sbin/abr-nss-order
+post-invoke=/usr/local/sbin/abr-nss-order

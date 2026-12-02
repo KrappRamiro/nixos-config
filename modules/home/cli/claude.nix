@@ -157,6 +157,10 @@ in
 
       autoUpdate.enable = lib.mkEnableOption "a daily user timer that runs `just update-claude` in ~/nixos-config";
 
+      adminByRequest.enable = lib.mkEnableOption "the admin-by-request rule and skill, for machines that run the Admin By Request privilege manager (the work laptop)";
+
+      esetAntivirus.enable = lib.mkEnableOption "the eset-antivirus-diagnosis skill, for machines that run ESET Endpoint Antivirus (the work laptop)";
+
       pluginGroups = lib.mkOption {
         type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
         # "engineering" is left out on purpose: its two packs put about a
@@ -696,6 +700,15 @@ in
           oracle-cloud = ./claude_code_skills/oracle-cloud.md;
           skill-selection-guide = ./claude_code_skills/skill-selection-guide.md;
           personal-setup = ./claude_code_skills/personal-setup.md;
+        }
+        # Global, not a project skill: it must reach sessions in any
+        # directory, and survive a reinstall of the work laptop.
+        // lib.optionalAttrs config.claude.adminByRequest.enable {
+          admin-by-request = ./claude_code_skills/admin-by-request.md;
+        }
+        # Same reason: ESET quarantines files in any directory, not only here.
+        // lib.optionalAttrs config.claude.esetAntivirus.enable {
+          eset-antivirus-diagnosis = ./claude_code_skills/eset-antivirus-diagnosis.md;
         };
 
         rules = {
@@ -718,6 +731,13 @@ in
           # Claude can't know a disabled group would help with the task.
           # Generated from pluginGroups so it never drifts from what's off.
           disabled-plugin-groups = disabledPluginGroupsRule;
+        }
+        # Short pointer that makes every session load the admin-by-request
+        # skill before touching sudo, nsswitch, PAM or ABR itself: a skill
+        # description alone was not enough to stop a session from stopping
+        # abr-service, which broke sudo.
+        // lib.optionalAttrs config.claude.adminByRequest.enable {
+          admin-by-request = ./claude_code_rules/admin-by-request.md;
         };
       };
 

@@ -84,8 +84,10 @@ overlays/             # Package overrides (kiro-latest)
 assets/               # Wallpapers, lock screen image, avatar
 docs/superpowers/     # Specs and plans written with the superpowers skills
 docs/local-llm/       # Local LLM notes: hardware, measured results, tuning, eval and benchmark scripts
-.claude/skills/       # Project skills: install-claude-plugin, eset-antivirus-diagnosis (ubuntu-gocloud only)
+.claude/skills/       # Project skill: install-claude-plugin
 ```
+
+Knowledge about the work laptop itself lives in global skills, so every session on that machine has it whatever the working directory, and it survives a reinstall: Admin By Request (ABR), its privilege manager (`claude_code_skills/admin-by-request.md` plus a short rule, `claude_code_rules/admin-by-request.md`, behind `claude.adminByRequest.enable`), and ESET Endpoint Antivirus (`claude_code_skills/eset-antivirus-diagnosis.md`, behind `claude.esetAntivirus.enable`). Both options are set only on `ubuntu-gocloud`. Keep project skills in `.claude/skills/` for work on this repo only. The dpkg hook that keeps ABR's NSS module after `systemd` lives in `hosts/ubuntu-gocloud/abr/` and is installed by `just abr-nss-order`.
 
 Modules are toggled in `hosts/<host>/home.nix` (e.g. `claude.enable = true`). All home modules are imported unconditionally in `modules/home/default.nix`; the enable flags control whether they activate. A new module needs an import there and an `enable` option.
 

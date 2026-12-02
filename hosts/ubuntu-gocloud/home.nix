@@ -104,6 +104,10 @@
   claude = {
     enable = true;
     autoUpdate.enable = true;
+    # This laptop runs Admin By Request: load its rule and skill
+    adminByRequest.enable = true;
+    # This laptop runs ESET Endpoint Antivirus: load its diagnosis skill
+    esetAntivirus.enable = true;
   };
   # claude-local: Claude Code against the LLMs served by desktop (on the home
   # LAN). Copy desktop's /var/lib/llama-models/api-key to
