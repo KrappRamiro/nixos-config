@@ -161,6 +161,19 @@ in
 
       esetAntivirus.enable = lib.mkEnableOption "the eset-antivirus-diagnosis skill, for machines that run ESET Endpoint Antivirus (the work laptop)";
 
+      memObserverConfigDir = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "~/.claude-work";
+        description = ''
+          Claude Code config dir whose login the claude-mem observer uses
+          (CLAUDE_MEM_CLAUDE_CONFIG_DIR). The worker starts without
+          CLAUDE_CONFIG_DIR, so by default it bills the observer to ~/.claude
+          (claude-personal), even for claude-work sessions. null leaves the
+          default.
+        '';
+      };
+
       pluginGroups = lib.mkOption {
         type = lib.types.listOf (lib.types.enum (builtins.attrNames pluginGroups));
         # "engineering" is left out on purpose: its two packs put about a
@@ -801,18 +814,29 @@ in
 
           # claude-mem rewrites ~/.claude-mem/settings.json at runtime, so only
           # pin the keys we care about. Hides the recent-context banner at
-          # session start; the model still receives the context.
-          claudeMemSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
-            mkdir -p "$HOME/.claude-mem"
-            if [ -f "$CLAUDE_MEM_SETTINGS" ]; then
-              ${pkgs.jq}/bin/jq '.CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false"' \
+          # session start; the model still receives the context. Also picks the
+          # login the observer bills to (claude.memObserverConfigDir); the
+          # key is removed when the option is null.
+          claudeMemSettings =
+            let
+              observerDir = config.claude.memObserverConfigDir;
+              filter =
+                ''.CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false" | ''
+                + (
+                  if observerDir == null then
+                    "del(.CLAUDE_MEM_CLAUDE_CONFIG_DIR)"
+                  else
+                    ".CLAUDE_MEM_CLAUDE_CONFIG_DIR = ${builtins.toJSON observerDir}"
+                );
+            in
+            lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+              CLAUDE_MEM_SETTINGS="$HOME/.claude-mem/settings.json"
+              mkdir -p "$HOME/.claude-mem"
+              [ -f "$CLAUDE_MEM_SETTINGS" ] || echo '{}' > "$CLAUDE_MEM_SETTINGS"
+              ${pkgs.jq}/bin/jq ${lib.escapeShellArg filter} \
                 "$CLAUDE_MEM_SETTINGS" > "$CLAUDE_MEM_SETTINGS.tmp" \
                 && mv "$CLAUDE_MEM_SETTINGS.tmp" "$CLAUDE_MEM_SETTINGS"
-            else
-              echo '{"CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT": "false"}' > "$CLAUDE_MEM_SETTINGS"
-            fi
-          '';
+            '';
         };
 
         packages = [

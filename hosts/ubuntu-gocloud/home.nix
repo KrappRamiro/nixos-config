@@ -108,6 +108,9 @@
     adminByRequest.enable = true;
     # This laptop runs ESET Endpoint Antivirus: load its diagnosis skill
     esetAntivirus.enable = true;
+    # Most sessions here are claude-work: bill the claude-mem observer to
+    # that login, not to claude-personal
+    memObserverConfigDir = "~/.claude-work";
   };
   # claude-local: Claude Code against the LLMs served by desktop (on the home
   # LAN). Copy desktop's /var/lib/llama-models/api-key to
