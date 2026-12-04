@@ -10,7 +10,22 @@
     ../../modules/nix
   ];
 
-  networking.hostName = "thinkpad";
+  networking = {
+    hostName = "thinkpad";
+
+    # The Mosquitto broker from ~/dev/fak/fak-supporting (docker compose)
+    # listens on 1883, and the ESP32 devices on the home LAN connect to it.
+    # Accept that port only from the LAN subnet, so it stays closed on any
+    # other network the laptop joins. Same pattern as modules/nix/local-llm.nix.
+    firewall = {
+      extraCommands = ''
+        iptables -A nixos-fw -p tcp -s 192.168.1.0/24 --dport 1883 -j nixos-fw-accept
+      '';
+      extraStopCommands = ''
+        iptables -D nixos-fw -p tcp -s 192.168.1.0/24 --dport 1883 -j nixos-fw-accept || true
+      '';
+    };
+  };
 
   system.stateVersion = "25.05";
 
