@@ -290,6 +290,20 @@ in
 
       # Status line shown at the bottom of Claude Code. The script lives next
       # to this file; writeShellApplication puts jq and git on its PATH.
+      # Stop hook that, after a turn that committed work, reminds Claude to
+      # add what it learned to the repo's "Traps and practices" section
+      # (repo-traps rule). The script lives next to this file.
+      claudeTrapsHook = pkgs.writeShellApplication {
+        name = "claude-code-traps-hook";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gnugrep
+          pkgs.findutils
+          pkgs.coreutils
+        ];
+        text = builtins.readFile ./claude_code_traps_hook.sh;
+      };
+
       claudeStatusline = pkgs.writeShellApplication {
         name = "claude-code-statusline";
         runtimeInputs = [
@@ -457,6 +471,17 @@ in
             type = "command";
             command = "${claudeStatusline}/bin/claude-code-statusline";
           };
+          hooks.Stop = [
+            {
+              hooks = [
+                {
+                  type = "command";
+                  command = "${claudeTrapsHook}/bin/claude-code-traps-hook";
+                  timeout = 10;
+                }
+              ];
+            }
+          ];
           # Suppresses the "Claude-Session: https://..." trailer Claude Code
           # appends to commits and PR descriptions.
           attribution.sessionUrl = false;
@@ -737,6 +762,9 @@ in
           # Bash tool traps (hung TUIs, orphaned processes, pkill killing
           # its own shell) learned the hard way; shared by every host.
           shell-hygiene = ./claude_code_rules/shell-hygiene.md;
+          # Each repo's CLAUDE.md keeps a "Traps and practices" section that
+          # every session grows on its own, so a lesson is learned once.
+          repo-traps = ./claude_code_rules/repo-traps.md;
           # Short on purpose: points every session at nixos-config and
           # krappvim; the detail lives in the personal-setup skill.
           personal-setup = ./claude_code_rules/personal-setup.md;
