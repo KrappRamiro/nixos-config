@@ -127,3 +127,9 @@ There are no system-wide or home-wide Rust modules. All Rust development is done
 ## Verifying changes
 
 A passing `just check` proves the config evaluates, not that it works. After a switch, check the result on the real system: the generated file under `~` (it is a symlink into `/nix/store`), `systemctl --user status <unit>` for services, `swaymsg reload` for sway config. Say in the report what you checked.
+
+## Traps and practices
+
+Learned the hard way. Every session adds to this list (see the global `repo-traps` rule).
+
+- `just deploy` and `just home-switch` build the working tree, so they also apply uncommitted changes left by other sessions. Run `git status` first, and ask before applying changes that are not yours.
