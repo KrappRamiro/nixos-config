@@ -9,12 +9,16 @@ repos (`club-vanta-com`, `velvet`, `alter-tracker-backend`).
 
 ## How it is wired
 
+"The work machine" is the Ubuntu laptop `ubuntu-gocloud`. The NixOS hosts
+(`thinkpad`, `desktop`) are personal-only: steps for the work machine cannot
+be done from them.
+
 Don't work around this setup (no editing remotes, no `gh auth switch`, no
 `git config user.email` overrides). Use plain `github.com` URLs and let it
 route.
 
 - **Commit email:** `~/.config/git/local.config` (untracked, only on the
-  work machine) sets the work email. A Home Manager `includeIf
+  work machine, `ubuntu-gocloud`) sets the work email. A Home Manager `includeIf
   hasconfig:remote.*.url` on `KrappRamiro/` or `club-vanta/` switches
   it to `contact@krapp.dev`. Machines without `local.config` are personal-only.
 - **SSH (git):** on the work machine, `~/.ssh/config` (untracked) makes
