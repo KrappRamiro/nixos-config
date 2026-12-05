@@ -257,7 +257,9 @@ Copier template, released with git tags (`v0.1.0` onward) so
 - Static by default is Astro's default (`prerender` true); a page opts
   out with `export const prerender = false`.
 - The 404 page is served through `assets.not_found_handling: "404-page"`
-  in `wrangler.jsonc`.
+  in `wrangler.jsonc`, only on a fully static site (`reads_api` false).
+  With an on-demand page, that setting answers 404 before the Worker runs,
+  so the API variant leaves it out and the Worker serves the 404 page.
 - `site` in the Astro config comes from the `domain` answer; the sitemap
   and the absolute Open Graph URLs need it. The builder checks whether
   `@astrojs/sitemap` lists on-demand pages and adds them if not.
