@@ -6,6 +6,8 @@
       5173
       8000
       8080
+      # Mosquitto (fak-supporting): the ESP32 device reaches the broker over the LAN
+      1883
     ];
 
     # Needed for ProtonVPN
