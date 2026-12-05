@@ -483,16 +483,18 @@ in
           "custom/lock" = {
             format = "󰌾";
             tooltip-format = "Bloquear";
-            on-click = "${config.programs.veila.package}/bin/veila lock";
+            # On release: see custom/suspend.
+            on-click-release = "${config.programs.veila.package}/bin/veila lock";
           };
           "custom/suspend" = {
             format = "󰤄";
             tooltip-format = "Suspender";
             # Where hibernation works, suspend first and hibernate after the
             # delay set in the host's systemd.sleep settings.
-            # Fire on release, not press: the system sleeps before the release
-            # reaches waybar, GTK keeps the pointer grab on this button, and
-            # every later click anywhere on the bar suspends again.
+            # Fire on release, not press. On press, the lock screen (Veila
+            # locks before sleep) or the sleep itself takes the button release
+            # away from waybar, GTK keeps the pointer grab on this button, and
+            # every later click anywhere on the bar runs it again.
             on-click-release =
               if cfg.hibernate.enable then "systemctl suspend-then-hibernate" else "systemctl suspend";
           };
