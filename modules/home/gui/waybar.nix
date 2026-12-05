@@ -490,12 +490,17 @@ in
             tooltip-format = "Suspender";
             # Where hibernation works, suspend first and hibernate after the
             # delay set in the host's systemd.sleep settings.
-            on-click = if cfg.hibernate.enable then "systemctl suspend-then-hibernate" else "systemctl suspend";
+            # Fire on release, not press: the system sleeps before the release
+            # reaches waybar, GTK keeps the pointer grab on this button, and
+            # every later click anywhere on the bar suspends again.
+            on-click-release =
+              if cfg.hibernate.enable then "systemctl suspend-then-hibernate" else "systemctl suspend";
           };
           "custom/hibernate" = {
             format = "󰋊";
             tooltip-format = "Hibernar";
-            on-click = "systemctl hibernate";
+            # On release, same reason as custom/suspend.
+            on-click-release = "systemctl hibernate";
           };
           "custom/logout" = {
             format = "󰍃";

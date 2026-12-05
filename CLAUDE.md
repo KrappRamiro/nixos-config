@@ -133,3 +133,4 @@ A passing `just check` proves the config evaluates, not that it works. After a s
 Learned the hard way. Every session adds to this list (see the global `repo-traps` rule).
 
 - `just deploy` and `just home-switch` build the working tree, so they also apply uncommitted changes left by other sessions. Run `git status` first, and ask before applying changes that are not yours.
+- Waybar `on-click` fires on button press. For an action that suspends or freezes the session (suspend, hibernate), use `on-click-release`: otherwise the release never reaches waybar, GTK keeps the pointer grab on that button, and every later click on the bar runs the action again. `systemctl --user restart waybar` clears a stuck grab.
