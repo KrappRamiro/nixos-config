@@ -1,9 +1,11 @@
 # Git and GitHub accounts
 
 The user has a personal identity and a work identity on the same machines.
-The rule that picks one: **repos owned by `KrappRamiro` on GitHub are
-personal; everything else is work.** Today the personal repos are
-`nixos-config` and `krappvim`.
+The rule that picks one: **repos owned by `KrappRamiro` or by the
+`club-vanta` organization on GitHub are personal; everything else is
+work.** The user created and administers `club-vanta`. Today the personal
+repos are `nixos-config`, `krappvim`, `web-starter` and the `club-vanta`
+repos (`club-vanta-com`, `velvet`, `alter-tracker-backend`).
 
 ## How it is wired
 
@@ -13,16 +15,18 @@ route.
 
 - **Commit email:** `~/.config/git/local.config` (untracked, only on the
   work machine) sets the work email. A Home Manager `includeIf
-  hasconfig:remote.*.url` on `KrappRamiro/` switches it to
-  `contact@krapp.dev`. Machines without `local.config` are personal-only.
+  hasconfig:remote.*.url` on `KrappRamiro/` or `club-vanta/` switches
+  it to `contact@krapp.dev`. Machines without `local.config` are personal-only.
 - **SSH (git):** on the work machine, `~/.ssh/config` (untracked) makes
   `github.com` use the work key and adds a `github-personal` alias with the
   personal key. `local.config` rewrites `git@github.com:KrappRamiro/` to
-  `git@github-personal:KrappRamiro/`.
+  `git@github-personal:KrappRamiro/`, and needs the same rewrite for
+  `club-vanta/`:
+  `[url "git@github-personal:club-vanta/"] insteadOf = git@github.com:club-vanta/`.
 - **gh CLI:** the `gh` on PATH is a wrapper (`modules/home/cli/gh.nix` in
-  nixos-config). If the command targets a `KrappRamiro/` repo (a `-R` /
-  positional argument, or the current repo's `origin`), it runs with that
-  account's token via `GH_TOKEN`. Otherwise it uses the active account,
+  nixos-config). If the command targets a `KrappRamiro/` or `club-vanta/`
+  repo (a `-R` / positional argument, or the current repo's `origin`), it
+  runs with the `KrappRamiro` token via `GH_TOKEN`. Otherwise it uses the active account,
   which on the work machine is the work account. It also serves as git's
   HTTPS credential helper.
 - **glab:** one account per host, no wrapper.

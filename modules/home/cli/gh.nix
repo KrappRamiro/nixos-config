@@ -5,12 +5,20 @@
   ...
 }:
 let
+  # The personal GitHub account, and the owners whose repos use it: the
+  # account itself and the club-vanta organization the user administers.
   personalUser = "KrappRamiro";
+  personalOwners = [
+    personalUser
+    "club-vanta"
+  ];
+  argPatterns = lib.concatMapStringsSep " | " (o: "${o}/* | *=${o}/* | *[:/]${o}/*") personalOwners;
+  urlPatterns = lib.concatMapStringsSep " | " (o: "*[:/]${o}/*") personalOwners;
 
   # gh only has one active account per host. This wrapper picks the
-  # account per repo instead: if the command targets a repo owned by
-  # ${personalUser} (via an argument like `-R ${personalUser}/x` or the
-  # current repo's origin), it runs with that account's token. Everything
+  # account per repo instead: if the command targets a repo owned by one
+  # of personalOwners (via an argument like `-R club-vanta/x` or the
+  # current repo's origin), it runs with ${personalUser}'s token. Everything
   # else uses whatever account is active. An explicit GH_TOKEN is always
   # respected, and `gh auth` is left alone so login/switch/status behave
   # normally, except `gh auth git-credential`: git runs the credential
@@ -28,11 +36,11 @@ let
         personal=0
         for arg in "$@"; do
           case "$arg" in
-            ${personalUser}/* | *=${personalUser}/* | *[:/]${personalUser}/*) personal=1 ;;
+            ${argPatterns}) personal=1 ;;
           esac
         done
         if [ "$personal" = 0 ] && url=$(${pkgs.git}/bin/git remote get-url origin 2>/dev/null); then
-          case "$url" in *[:/]${personalUser}/*) personal=1 ;; esac
+          case "$url" in ${urlPatterns}) personal=1 ;; esac
         fi
         if [ "$personal" = 1 ] && token=$("$real" auth token -u ${personalUser} 2>/dev/null); then
           export GH_TOKEN="$token"

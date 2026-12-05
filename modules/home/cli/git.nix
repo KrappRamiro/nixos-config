@@ -52,6 +52,15 @@
           condition = "hasconfig:remote.*.url:https://github.com/KrappRamiro/**";
           contents.user.email = "contact@krapp.dev";
         }
+        # The club-vanta GitHub organization is also the user's own.
+        {
+          condition = "hasconfig:remote.*.url:git@github.com:club-vanta/**";
+          contents.user.email = "contact@krapp.dev";
+        }
+        {
+          condition = "hasconfig:remote.*.url:https://github.com/club-vanta/**";
+          contents.user.email = "contact@krapp.dev";
+        }
       ];
     };
   };
