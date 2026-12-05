@@ -628,6 +628,14 @@ in
             type = "http";
             url = "https://mcp.espressif.com/docs";
           };
+          # One Page Love: real one-page sites, sections and typography to
+          # study as design references (the new-website skill). Streamable
+          # HTTP, free during beta, no key. It returns screenshots and links,
+          # never the sites' code or permission to reuse their assets.
+          onepagelove = {
+            type = "http";
+            url = "https://api.onepagelove.com/mcp";
+          };
         }
         # Oracle's recommended OCI server (github.com/oracle/mcp): a thin
         # wrapper over the OCI Python SDK, so it can call any OCI API. It
@@ -738,6 +746,7 @@ in
           oracle-cloud = ./claude_code_skills/oracle-cloud.md;
           skill-selection-guide = ./claude_code_skills/skill-selection-guide.md;
           personal-setup = ./claude_code_skills/personal-setup.md;
+          new-website = ./claude_code_skills/new-website.md;
         }
         # Global, not a project skill: it must reach sessions in any
         # directory, and survive a reinstall of the work laptop.

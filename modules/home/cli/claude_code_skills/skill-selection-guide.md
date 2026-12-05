@@ -43,6 +43,9 @@ say which group it belongs to instead of assuming it doesn't exist.
 
 ## Frontend and design
 
+- **new-website**: starting any new website or landing page for the user,
+  or designing, reviewing or updating a site made from the web-starter
+  Copier template. It runs before frontend-design and sets the method.
 - **frontend-design** — building or restyling UI that needs a distinctive,
   non-generic visual result (new components, pages, landing sections).
 - **apple-hig-expert** — iOS/macOS/visionOS UI work, Apple HIG compliance.
@@ -251,6 +254,9 @@ not for routine engineering tasks in this repo.
 - **oci**: Oracle Cloud (OCI) operations through the OCI Python SDK,
   with the profile in `~/.oci/config`. Load the `oracle-cloud` skill
   first. Only on desktop and thinkpad (`oci.enable`).
+- **onepagelove**: real one-page sites, sections and typography to study
+  as design references when building a site (the new-website skill).
+  Study only: it gives no source code or permission to reuse assets.
 - **context7** — need current, version-accurate library/framework API
   docs instead of relying on training data.
 - **espressif-docs**: Espressif datasheets, Technical Reference Manuals

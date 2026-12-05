@@ -18,3 +18,6 @@ cost time once and the code does not explain. Grow it without being asked.
   in the final report.
 - In personal repos the `git-accounts` rule applies: no work identifiers in
   the bullet.
+- Sites made from the web-starter template keep their own traps in
+  `docs/site.md`, not in `CLAUDE.md`, which the template owns. A trap that
+  would help every site goes to web-starter as a pull request.
