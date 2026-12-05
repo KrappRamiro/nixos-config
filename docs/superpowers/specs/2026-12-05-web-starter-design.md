@@ -237,6 +237,44 @@ Copier template, released with git tags (`v0.1.0` onward) so
   picks), declared in the project.
 - Cloudflare Web Analytics, cookieless and free, declared in OpenTofu.
 
+**From the current Astro 6, Copier and Cloudflare docs (checked
+2026-12-05, approved by the user):**
+
+- Fonts use Astro's built-in Fonts API (`fonts` in the config with
+  `fontProviders.fontsource()` or `local()`, `<Font preload>`), which
+  self-hosts the files and generates metric-adjusted fallbacks. This
+  replaces hand-installed Fontsource packages.
+- CSP uses Astro's `security.csp`, which hashes Astro's own scripts and
+  styles and writes a `<meta>` tag per page.
+- Headers a `<meta>` CSP cannot carry (`frame-ancestors` and the other
+  security headers) go in `public/_headers`. `_headers` applies only to
+  static assets, so on-demand pages get the same headers from
+  middleware. An e2e test checks both kinds of page.
+- Cloudflare injects the Web Analytics beacon on proxied sites, and
+  Astro does not know that script: the CSP allows the beacon script from
+  `static.cloudflareinsights.com` and reporting to the site's own
+  `/cdn-cgi/rum`. An e2e test guards it.
+- Static by default is Astro's default (`prerender` true); a page opts
+  out with `export const prerender = false`.
+- The 404 page is served through `assets.not_found_handling: "404-page"`
+  in `wrangler.jsonc`.
+- `site` in the Astro config comes from the `domain` answer; the sitemap
+  and the absolute Open Graph URLs need it. The builder checks whether
+  `@astrojs/sitemap` lists on-demand pages and adds them if not.
+- The template has no `_tasks`, migrations or Jinja extensions, so
+  `copier copy` never needs `--trust`. The skill runs `git init`,
+  `npm ci` and `direnv allow` itself.
+- `copier update` leaves conflicts as inline markers, and
+  `_skip_if_exists` recreates a site-owned file the site deleted. The
+  skill says how to drop such a file for good (exclude it in the answers
+  or keep an empty file).
+- R2 backend: OpenTofu's `s3` backend with `endpoints.s3` set to
+  `https://<account>.r2.cloudflarestorage.com`, `use_path_style`, and the
+  `skip_*` flags. The builder tests whether state locking with
+  `use_lockfile` works on R2 before relying on it.
+- `astro dev` and `astro preview` run in `workerd` since Astro 6; the
+  e2e teardown stops the `workerd` processes it started.
+
 **Template tests:** a CI job in the template repo renders it twice
 (`reads_api` true and false) and runs `npm ci`, `check`, `test:run`,
 `build` and `test:e2e` on each result.
