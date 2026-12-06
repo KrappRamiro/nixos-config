@@ -56,8 +56,8 @@ branch=""
 repo=""
 git_state=""
 if [ -n "$cwd" ]; then
-  branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null)
-  repo=$(basename "$(git -C "$cwd" --no-optional-locks rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null)
+  branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null || true)
+  repo=$(basename "$(git -C "$cwd" --no-optional-locks rev-parse --show-toplevel 2>/dev/null || true)" 2>/dev/null)
 
   # Porcelain lines: col 1 = staged, col 2 = unstaged, "??" = untracked
   staged=0; modified=0; untracked=0

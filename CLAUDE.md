@@ -134,3 +134,4 @@ Learned the hard way. Every session adds to this list (see the global `repo-trap
 
 - `just deploy` and `just home-switch` build the working tree, so they also apply uncommitted changes left by other sessions. Run `git status` first, and ask before applying changes that are not yours.
 - Waybar `on-click` fires on button press. For an action that locks, suspends or hibernates, use `on-click-release`: otherwise the lock surface (Veila also locks before sleep) takes the release away from waybar, GTK keeps the pointer grab on that button, and every later click on the bar runs the action again. `systemctl --user restart waybar` clears a stuck grab.
+- Scripts built with `writeShellApplication` run with `errexit`, `nounset` and `pipefail`. A command that may fail inside `$(...)`, such as `git` outside a repo, needs `|| true`: otherwise the Claude Code statusline script exited with 128 and printed nothing in any folder that is not a git repo.
