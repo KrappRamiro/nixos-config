@@ -79,6 +79,18 @@
       };
     };
 
+    nowPlaying.excludePlayers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      # Firefox publishes every tab that plays sound over MPRIS, Telegram Web
+      # included, so its chat title showed up as the song on the lock screen.
+      default = [ "firefox" ];
+      description = ''
+        MPRIS players the now playing tile ignores, matched by bus name,
+        identity or desktop entry (case-insensitive). List them with
+        `playerctl -l`.
+      '';
+    };
+
     idleLock = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -148,6 +160,7 @@
       service.enable = true;
       settings = {
         inherit (config.veila) theme;
+        now_playing.exclude_players = config.veila.nowPlaying.excludePlayers;
       }
       // lib.optionalAttrs (config.veila.wallpaper != null) {
         background = {
