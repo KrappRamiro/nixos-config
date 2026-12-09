@@ -774,6 +774,9 @@ in
           # Each repo's CLAUDE.md keeps a "Traps and practices" section that
           # every session grows on its own, so a lesson is learned once.
           repo-traps = ./claude_code_rules/repo-traps.md;
+          # The user does not read specs or plans: an agent reviews them
+          # against the code, and the user only gets the decisions.
+          agent-reviews-specs = ./claude_code_rules/agent-reviews-specs.md;
           # Short on purpose: points every session at nixos-config and
           # krappvim; the detail lives in the personal-setup skill.
           personal-setup = ./claude_code_rules/personal-setup.md;
