@@ -142,11 +142,11 @@ fingerprint-enroll:
 
 # ---
 
-# Battery profile: conserve battery lifespan (charge between 40-80%)
+# Battery profile: conserve battery lifespan (thresholds from services.tlp.settings in hosts/thinkpad)
 [group('battery')]
 battery-longevity:
     echo "auto" | sudo tee /sys/class/power_supply/BAT0/charge_behaviour
-    sudo tlp setcharge 50 80 BAT0
+    sudo tlp setcharge
 
 # Battery profile: charge to full (e.g. before a long day without outlet)
 [group('battery')]

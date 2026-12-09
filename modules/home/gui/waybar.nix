@@ -188,8 +188,14 @@ let
       element-text { text-color: inherit; }
       '
 
+      # Thresholds come from services.tlp.settings in the host config, so they
+      # are defined in one place.
+      tstart=$(grep -oP '^START_CHARGE_THRESH_BAT0=\K[0-9]+' /etc/tlp.conf 2>/dev/null || echo "?")
+      tstop=$(grep -oP '^STOP_CHARGE_THRESH_BAT0=\K[0-9]+' /etc/tlp.conf 2>/dev/null || echo "?")
+      range="$tstart-$tstop%"
+
       choice=$(printf '%s\n' \
-        "󰌪  Longevidad  (50-80%)" \
+        "󰌪  Longevidad  ($range)" \
         "󰁹  Carga completa  (100%)" \
         "󰚥  Solo AC  (no carga)" \
         | rofi -dmenu -p "Carga" -i -no-custom -no-config -format i \
@@ -198,8 +204,9 @@ let
       case "$choice" in
         0)
           echo auto | sudo "$sw/tee" "$bat/charge_behaviour" > /dev/null
-          sudo "$sw/tlp" setcharge 50 80 BAT0 > /dev/null
-          msg="Perfil de carga: longevidad (50-80%)" ;;
+          # No numbers: TLP restores the thresholds from its config.
+          sudo "$sw/tlp" setcharge > /dev/null
+          msg="Perfil de carga: longevidad ($range)" ;;
         1)
           echo auto | sudo "$sw/tee" "$bat/charge_behaviour" > /dev/null
           sudo "$sw/tlp" fullcharge BAT0 > /dev/null

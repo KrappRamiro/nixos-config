@@ -103,7 +103,9 @@
     '';
 
     # Laptop power management (AMD-friendly)
-    # Battery thresholds keep charge between 40-80% to extend battery lifespan.
+    # Battery thresholds keep charge between 70-80% to extend battery lifespan.
+    # Single source of truth: the waybar charge menu and `just battery-longevity`
+    # run `tlp setcharge` without numbers, which reapplies these values.
     # CHARGE_BEHAVIOUR resets to "auto" on boot in case "inhibit-charge" was set manually
     # via `just battery-ac-only` (which persists across reboots on this ThinkPad).
     tlp = {
@@ -120,7 +122,7 @@
         CPU_MIN_PERF_ON_BAT = 0;
         CPU_MAX_PERF_ON_BAT = 30;
 
-        START_CHARGE_THRESH_BAT0 = 50;
+        START_CHARGE_THRESH_BAT0 = 70;
         STOP_CHARGE_THRESH_BAT0 = 80;
         CHARGE_BEHAVIOUR_BAT0 = "auto";
 
