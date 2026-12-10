@@ -24,6 +24,8 @@ Traps hit in past sessions, in the Bash tool on these machines:
   `install -m 644 <src> <dst>` instead.
 - Give `rm` literal absolute paths (`rm -f /tmp/claude-1000/.../out/*`), never `cd "$VAR"; rm out/*`: auto mode cannot resolve the target and stops to ask.
 - Never open GUI windows on the user's sway session: they land on the workspace the user is on and rearrange the tiling. Browser MCP servers run headless. To capture another GUI app, start a separate compositor (`WLR_BACKENDS=headless sway -c <conf>`, launched with `WAYLAND_DISPLAY` unset), point the app at its socket, capture with `grim`, and stop it by PID afterwards.
+- Cypress (Electron) on the NixOS hosts exits 1 with no message: it tries Wayland and lacks libraries. Run it through `env -u DISPLAY -u WAYLAND_DISPLAY -u NIXOS_OZONE_WL -u XDG_SESSION_TYPE -u SWAYSOCK ELECTRON_OZONE_PLATFORM_HINT=x11`, with `Xvfb` on `PATH` (`xorg.xorgserver`; Cypress starts it itself) and `NIX_LD_LIBRARY_PATH` set to `lib.makeLibraryPath` of the Electron libraries (glib, nss, nspr, gtk3, at-spi2-atk, cups, dbus, mesa, libgbm, alsa-lib, libxkbcommon, the `xorg.libX*` set, `stdenv.cc.cc.lib`).
+- The locale prints decimals with a comma (`0,12s`), so `$EPOCHREALTIME` and `time` output break arithmetic in Python or `bc` (`bc` is not installed either). Time with integer nanoseconds: `date +%s%N`.
 
 When debugging, reproduce against the old build, shrink to a minimal
 config, and trace the code until the cause is concrete instead of guessing.
