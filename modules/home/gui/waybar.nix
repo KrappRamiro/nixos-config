@@ -293,6 +293,7 @@ in
             "tray"
           ]
           ++ lib.optional config.swaync.enable "custom/notification"
+          ++ lib.optional config.wifiPicker.enable "custom/wifi"
           ++ lib.optional config.clipboard.enable "custom/clipboard"
           ++ lib.optional config.nightLight.enable "custom/nightlight";
           modules-center = [ "sway/workspaces" ];
@@ -359,6 +360,13 @@ in
             tooltip = false;
             on-click = "${config.services.swaync.package}/bin/swaync-client --toggle-panel --skip-wait";
             on-click-right = "${config.services.swaync.package}/bin/swaync-client --toggle-dnd --skip-wait";
+          };
+
+          # ---------- Wi-Fi: click to pick a network from a searchable list ----------
+          "custom/wifi" = {
+            format = "󰖩";
+            tooltip-format = "Redes Wi-Fi";
+            on-click = config.wifiPicker.pickerCommand;
           };
 
           # ---------- Clipboard history: click to pick, right click to clear ----------
@@ -584,6 +592,7 @@ in
         #display,
         #bluetooth,
         #custom-notification,
+        #custom-wifi,
         #custom-clipboard,
         #custom-nightlight,
         #custom-battery,
@@ -600,6 +609,7 @@ in
            center. Give them the full pill width, like the other pills
            (40px border box minus the 1px border on each side). */
         #custom-notification,
+        #custom-wifi,
         #custom-clipboard,
         #custom-nightlight,
         #custom-battery {
@@ -697,6 +707,8 @@ in
         #custom-notification:hover { background: @hover; }
 
         /* ---- Clipboard history and night light ---- */
+        #custom-wifi { color: @blue; padding: 8px 0; font-size: 16px; }
+        #custom-wifi:hover { background: @hover; }
         #custom-clipboard { color: @blue; padding: 8px 0; font-size: 16px; }
         #custom-nightlight { padding: 8px 0; font-size: 16px; }
         #custom-nightlight.on { color: @orange; }

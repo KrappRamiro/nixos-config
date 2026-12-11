@@ -67,6 +67,7 @@
   screenshotin.enable = true;
   docker.enable = true;
   swaync.enable = true; # notification center
+  wifiPicker.enable = true; # rofi Wi-Fi list (nm-applet chokes on many networks)
   clipboard.enable = true; # clipboard history (text and images)
   nightLight.enable = true; # warm screen colors after sunset
   nixIndex.enable = true; # comma and "which package has this command"
