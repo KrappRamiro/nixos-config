@@ -777,6 +777,12 @@ in
           # The user does not read specs or plans: an agent reviews them
           # against the code, and the user only gets the decisions.
           agent-reviews-specs = ./claude_code_rules/agent-reviews-specs.md;
+          # Most context goes to what a session reads, not to the setup: a
+          # session once burned 180k tokens dumping whole files.
+          context-economy = ./claude_code_rules/context-economy.md;
+          # Tests, builds, searches and mechanical edits go to Haiku: cheaper,
+          # and their output stays out of the main context.
+          haiku-delegation = ./claude_code_rules/haiku-delegation.md;
           # Short on purpose: points every session at nixos-config and
           # krappvim; the detail lives in the personal-setup skill.
           personal-setup = ./claude_code_rules/personal-setup.md;
