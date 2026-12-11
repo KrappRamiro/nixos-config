@@ -60,6 +60,16 @@
   calibre-kindle.enable = true;
   nix-du.enable = true;
 
+  # Compressed swap in RAM. The local model reads its weights into RAM (20 to
+  # 24 GB of the 31 GB, see `--load-mode none` in modules/nix/local-llm.nix),
+  # and without any swap a browser or a build on top of it gets processes
+  # killed. zstd packs idle pages about 3 to 1; it never touches the disk.
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 25;
+  };
+
   # Self-hosted LLMs for coding agents (llama-swap + llama.cpp on the RX 9070).
   # API on port 8091, reachable from the home LAN only. Weights (about 41 GB)
   # are downloaded to /var/lib/llama-models by the llama-models service.
