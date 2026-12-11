@@ -65,10 +65,11 @@
   # are downloaded to /var/lib/llama-models by the llama-models service.
   local-llm = {
     enable = true;
-    # ROCm: same generation speed as Vulkan, prompts about 3.5 times faster
-    # (Qwen4: 1931 against 507 tokens/s on a 20k-token agent prompt). Unlike
-    # Vulkan it cannot spill to system RAM when VRAM runs out, so every model
-    # keeps a VRAM margin (see docs/local-llm/README.md).
+    # ROCm: about twice Vulkan's prompt speed on real agent runs (median
+    # 720 to 880 against 364 tokens/s), same generation speed. It needs the
+    # weights read into RAM instead of mmap (set by the module), or long
+    # runs stall. Unlike Vulkan it cannot spill to system RAM when VRAM runs
+    # out, so every model keeps a VRAM margin. See docs/local-llm/README.md.
     backend = "rocm";
     lanSubnet = "192.168.1.0/24";
     models = {
@@ -140,7 +141,11 @@
         repo = "unsloth/Qwen4-35B-A3B-GGUF";
         file = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
         extraFiles = [ "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" ];
-        contextSize = 98304;
+        # 128k: same speed as 96k on 22k-token prompts (1771 against 1795
+        # tokens/s prompt, 57 against 54 generation). 200k would need 35
+        # expert layers in RAM: 14% slower prompts, 31 tokens/s at 177k,
+        # and only 6.7 GB of RAM left.
+        contextSize = 131072;
         aliases = [
           "qwen"
           "qwen4"
@@ -151,17 +156,18 @@
           "--top-p 0.95"
           "--top-k 20"
           "--min-p 0"
-          # Keep the n-gram table in RAM and read it on demand.
-          "--load-mode mmap"
+          # Read the n-gram table from the file on demand, a few rows per
+          # token, instead of loading its 11 GB into RAM.
           "--lazy-mode on"
           "-ot per_layer_token_embd=CPU"
           # -ot turns --fit off, so the placement is explicit: the experts of
-          # the first 29 of 41 layers stay in RAM. Peak VRAM 14.4 GB on a 25k
-          # prompt, leaving room for the desktop: on ROCm with all of it in
-          # use, sway hit a GPU reset (black screen).
+          # the first 31 of 41 layers stay in RAM. Peak VRAM 14.3 GB with a
+          # 108k-token prompt, leaving room for the desktop: on ROCm with all
+          # of it in use, sway hit a GPU reset (black screen). With 29, the
+          # 128k context peaked at 15.4 GB.
           "--fit off"
           "-ngl 99"
-          "--n-cpu-moe 29"
+          "--n-cpu-moe 31"
           "--batch-size 2048"
           "--ubatch-size 2048"
           # The model's own multi-token prediction layer drafts 2 tokens:

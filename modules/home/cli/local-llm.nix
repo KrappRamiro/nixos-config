@@ -51,9 +51,11 @@ let
         window = if small then 100000 else size;
         pct = if small then toString ((size - 20000) * 100 / 80000) else "''";
         # Compaction runs between turns, so one turn that reads several
-        # big files can still overflow: cap each Read at a sixth of the
-        # window and let the model page through bigger files.
-        read = toString (size / 6);
+        # big files can still overflow: cap each Read at a twelfth of the
+        # window (8k tokens at 96k) and let the model page through bigger
+        # files. With a sixth, runs on large repositories filled the
+        # window by reading whole 12k-token files.
+        read = toString (size / 12);
       in
       ''
         ${lib.escapeShellArg name}) window=${toString window} pct=${pct} read=${read} ;;
@@ -80,7 +82,9 @@ let
         echo '{"hasCompletedOnboarding": true}' > "$CLAUDE_CONFIG_DIR/.claude.json"
       fi
 
-      export ANTHROPIC_BASE_URL=${lib.escapeShellArg cfg.url}
+      # CLAUDE_LOCAL_URL points one run at another server, for example a
+      # llama-server started by hand to test flags.
+      export ANTHROPIC_BASE_URL="''${CLAUDE_LOCAL_URL:-${cfg.url}}"
       ANTHROPIC_AUTH_TOKEN="$(cat "$key_file")"
       export ANTHROPIC_AUTH_TOKEN
       unset ANTHROPIC_API_KEY
@@ -116,7 +120,12 @@ let
       export ENABLE_TOOL_SEARCH=false
       # Local generation is slower than the API: allow long responses.
       export API_TIMEOUT_MS=1800000
-      exec claude --settings ${settingsFile} "$@"
+      # Only the tools a local agent uses. The rest (subagents, cron,
+      # workflows, worktrees, skills, web search) added about 15k tokens of
+      # descriptions to every request: 19k before the first message, 4k
+      # without them. A list of the tools to keep, not of those to remove,
+      # so tools added by a new Claude Code release stay out too.
+      exec claude --settings ${settingsFile} --tools ${lib.escapeShellArg (lib.concatStringsSep "," cfg.tools)} "$@"
     '';
   };
 
@@ -205,10 +214,10 @@ in
         "qwen3.6-35b-a3b" = 204800;
         qwen-fast = 204800;
         "qwen3.8-27b" = 98304;
-        qwen = 98304;
+        qwen = 131072;
         qwen-27b = 98304;
-        "qwen4-35b-a3b" = 98304;
-        qwen4 = 98304;
+        "qwen4-35b-a3b" = 131072;
+        qwen4 = 131072;
         "gemma-4-26b-a4b" = 65536;
         gemma = 65536;
         "deepseek-r1-0528-qwen3-8b" = 32768;
@@ -218,6 +227,23 @@ in
         Context window (tokens) of each model name, matching the
         server's `contextSize`. claude-local exports it as
         CLAUDE_CODE_AUTO_COMPACT_WINDOW so Claude Code compacts in time.
+      '';
+    };
+
+    tools = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "Bash"
+        "Read"
+        "Edit"
+        "Write"
+        "WebFetch"
+      ];
+      description = ''
+        The only Claude Code tools claude-local offers the model, so the
+        descriptions of the others do not take its context. WebFetch is for
+        research runs; WebSearch runs on Anthropic's servers and never
+        works here.
       '';
     };
 

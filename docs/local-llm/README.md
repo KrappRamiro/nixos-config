@@ -84,14 +84,17 @@ and a 3-bit Qwen3.6-27B each got one research question wrong that the Q4
 
 | Model and settings | Passed | 95% interval | Average run |
 |--------------------|--------|--------------|-------------|
-| **Qwen4-35B-A3B UD-Q4_K_XL, 96k, MTP 2** (current default) | 26 of 28 | 77% to 98% | 427 s |
+| **Qwen4-35B-A3B UD-Q4_K_XL, 96k, MTP 2** (now the default, at 128k) | 26 of 28 | 77% to 98% | 427 s |
 | Qwen3.8-27B Q4, 96k, effort medium, ngram | 8 of 15 | 30% to 75% | 593 s |
 
 The intervals do not overlap, so Qwen4 is better on these tasks, not only
 faster. The 27B timed out three times and twice returned a wrong host
 list. On the private tasks (larger codebases, not in the repo) Qwen4
 passed 2 of 6: most failures ran out of the 96k context (`exceed_context_size_error`,
-or autocompact failing three times in a row), not wrong answers.
+or autocompact failing three times in a row), not wrong answers. After
+trimming what `claude-local` puts in the context (see
+[Context used by claude-local](#context-used-by-claude-local)) it passed 5
+of 6 with the same 96k, with no context errors and no time-outs.
 
 Speed with `bench.sh` (P1 rewrite, P2 new text, P3 about 20k-token agent
 prompt; generation / prompt tokens per second):
@@ -100,13 +103,87 @@ prompt; generation / prompt tokens per second):
 |---------------|----|----|----|
 | Qwen4, Vulkan, 29 expert layers in RAM, `--no-host`, MTP 2 | 65 / 343 | 45 / 102 | 58 / 507 |
 | Qwen4, ROCm, 29 in RAM, no MTP | 39 / 462 | 39 / 160 | 38 / 1718 |
-| **Qwen4, ROCm, 29 in RAM, MTP 2** (current) | 68 / 984 | 45 / 153 | 57 / 1931 |
+| Qwen4, ROCm, 29 in RAM, MTP 2 (mmap, see below) | 68 / 984 | 45 / 153 | 57 / 1931 |
 | Qwen3.8-27B, Vulkan, ngram | 81 / 556 | 9.5 / 83 | 8.6 / 577 |
 | Qwen3.8-27B, ROCm, ngram (current) | 129 / 775 | 9.7 / 144 | 9.2 / 829 |
 
 ROCm generates at the same speed and processes prompts 1.4 to 3.8 times
 faster, which matters most for agent requests that start at about 22k
 tokens. MTP draft acceptance on Qwen4 is about 75%.
+
+### Long agent runs on ROCm: mmap stalls the GPU
+
+The benchmark above runs for a minute. In 40-minute agent runs, Qwen4 on
+ROCm with the weights mapped from the file (`--load-mode mmap`, llama.cpp's
+default) stopped answering in every run: three of three, with or without
+`--no-host`. Each time it happened at the request after a long generation,
+when Claude Code compacted a 69k to 75k context. llama-server kept one core
+at 100%, the disk read 110 to 130 MB/s, and SIGTERM did nothing (llama-swap
+kills it with SIGKILL after `healthCheckTimeout`).
+
+Captured during a stall with `llm-diag` (see [Monitoring](#monitoring)):
+
+- llama-server's main thread: 99.9% of its time in
+  `rocr::core::BusyWaitSignal::WaitRelaxed`, waiting for the GPU.
+- The busy `events_freezable` kworker:
+  `svm_range_restore_work`, `svm_range_validate_and_map`,
+  `amdgpu_hmm_range_get_pages`, `hmm_range_fault`, `filemap_fault`.
+- `fincore`: 21.8 of 23 GB of the main GGUF in the page cache, the 10.7 GB
+  n-gram file at 0 B, with 23 GB of RAM still "available".
+
+So the amdgpu driver had mapped the file-backed weight pages for the GPU
+(KFD shared virtual memory). When the kernel evicts any of those pages, the
+driver invalidates the mapping, pauses the GPU and reads the whole range
+back from disk before the GPU can go on. With the n-gram table also read
+from the same page cache, pages kept being evicted and the restore never
+finished. Vulkan copies the weights instead and never stalled.
+
+The fix is `--load-mode none` (weights read into RAM, not mapped), which
+the module adds to every model when `backend = "rocm"`. The n-gram table is
+still read lazily from the file, but only the CPU touches it. Same agent
+task, 40-minute limit, cold page cache (`~/.cache/local-llm-eval/rocm-ab*`):
+
+| Variant | Runs | Requests | Prompt tokens/s, median | Generation, median | Disk reads | Stalled |
+|---------|------|----------|-------------------------|--------------------|------------|---------|
+| Vulkan, mmap, `--no-host` | 1 | 49 | 364 | 54.6 | 1.7 MB/s | no |
+| ROCm, mmap | 2 | 86 | 852 to 884 | 56.6 | 108 to 116 MB/s | 2 of 2 |
+| ROCm, mmap, `--no-host` | 1 | 63 | 348 | 56.1 | 109 MB/s | 1 of 1 |
+| **ROCm, `--load-mode none`** (current) | 2 | 168 | 721 to 794 | 53.3 to 55.7 | 1.2 to 1.3 MB/s | 0 of 2 |
+
+Without mmap llama-server holds about 15 GB of anonymous memory for the
+weights, up to 24 GB with the default 8 GiB prompt cache, so the module
+also sets `--cache-ram 4096`. A synthetic test (a 68k prompt, then a
+different one) did not stall: it takes the memory pressure of a long run.
+
+### Context size
+
+Qwen4 on ROCm without mmap, `--n-cpu-moe N` expert layers in RAM, VRAM peak
+during a prompt that fills about 85% of the window:
+
+| Context | N | VRAM peak, full window | Prompt / generation at 22k | At the full window | RAM available |
+|---------|---|------------------------|-----------------------------|--------------------|---------------|
+| 96k | 29 | 14.2 GB (22k prompt) | 1795 / 54.4 | not measured | 10.3 GB |
+| 128k | 29 | 15.4 GB, over the margin | | 1403 / 45 (108k) | 9.9 GB |
+| **128k** (current) | **31** | **14.3 GB** | 1771 / 57.4 | 1406 / 45 (108k) | 9.0 GB |
+| 200k | 33 | 15.3 GB, over the margin | | 1111 / 37 (177k) | 7.8 GB |
+| 200k | 35 | 14.2 GB | 1544 / 51.3 | 1113 / 31 (177k) | 6.5 GB |
+
+128k costs nothing measurable over 96k. 200k is possible but slower on
+every prompt and leaves little RAM for the desktop (no swap); `qwen-fast`
+already offers 200k for the rare task that needs it.
+
+### Context used by claude-local
+
+Claude Code sends its system prompt and the description of every tool with
+each request. With all of them, the first request of a session was 19k
+tokens, a fifth of a 96k window, before reading anything. `claude-local`
+now passes `--tools Bash,Read,Edit,Write,WebFetch` (option
+`localLlm.tools`): 4.2k tokens. It is a list of tools to keep, so tools
+added by new Claude Code releases stay out. It also caps each Read at a
+twelfth of the window (`CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS`), and
+`claude-local-task` tells the agent to search before reading and to read
+by range. In the failed runs the agent had read whole 10k-token files, some
+twice.
 
 Generation speed of Qwen3.8-27B Q4 by context size (`bench.sh`, P2 prompt):
 
@@ -133,10 +210,12 @@ keeps headroom.
 | `--batch-size 2048 --ubatch-size 2048` on the MoE | About twice the prompt speed | Applied to Qwen3.6-35B-A3B. |
 | Q3 instead of Q4 (Qwen3.6-27B) | 21 tokens/s at 64k, but one wrong answer | Not applied. Untested on Qwen3.8, see [Pending](#pending). |
 | KV cache `q8_0` | Half the memory of f16 | Applied to every model in the module. |
-| Qwen4: `--n-cpu-moe` (expert layers kept in RAM, of 41) | 22: VRAM full, crashes. 26: 15.2 GB idle, 16.0 GB on a 22k prompt. 29: 14.4 GB peak on a 25k prompt, about 52 tokens/s with MTP. | 29, with `--fit off -ngl 99`, because `-ot` disables `--fit` (see [Common mistakes](#common-mistakes)). |
+| Qwen4: `--n-cpu-moe` (expert layers kept in RAM, of 41) | 22: VRAM full, crashes. 26: 15.2 GB idle, 16.0 GB on a 22k prompt. 29: 14.4 GB peak on a 25k prompt at 96k. 31 at 128k: 14.3 GB with a 108k prompt. | 31 at 128k, with `--fit off -ngl 99`, because `-ot` disables `--fit` (see [Common mistakes](#common-mistakes)). |
 | Qwen4: `--spec-type draft-mtp --spec-draft-n-max 2` | Generation 38 to 57 tokens/s on agent prompts, with no prompt-speed cost on ROCm | Applied. ngram-mod only helps rewrites (P1 110 tokens/s). |
-| Qwen4: `--no-host` | On Vulkan, faster generation with experts in RAM. On ROCm it cuts prompt speed. | Used only on Vulkan. |
-| Backend ROCm instead of Vulkan | Same generation, prompts 1.4 to 3.8 times faster | Applied (`backend = "rocm"`), with the VRAM margins above. |
+| Qwen4: `--no-host` | On Vulkan, faster generation with experts in RAM. On ROCm it halves prompt speed and does not prevent the mmap stall. | Use it on Vulkan only. |
+| Backend ROCm instead of Vulkan | Same generation, prompts about twice as fast on agent runs (1.4 to 3.8 times in `bench.sh`) | Applied (`backend = "rocm"`), with `--load-mode none` (set by the module) and the VRAM margins above. |
+| ROCm: `--load-mode none` | Without it, long runs stall (see [Long agent runs on ROCm](#long-agent-runs-on-rocm-mmap-stalls-the-gpu)). | Applied by the module for every model. |
+| ROCm: `--cache-ram 4096` | Prompt cache in RAM; the default 8 GiB brought llama-server to 24 GB of RAM without mmap. | Applied by the module. |
 | Qwen3.8-27B on ROCm: `--fit-target 2048` | With the default 1 GiB target, peak VRAM 15.7 GB on a 25k prompt. With 2 GiB, 14.6 GB, generation 9.0 to 7.8 tokens/s. | Applied: the margin matters more than the 27B's speed now that it is not the default. |
 
 ## Choosing model size, quantization and KV precision
@@ -347,7 +426,27 @@ share the GPU and both results are wrong.
 | GPU power | `hwmon*/power1_average` | About 75 W during generation out of 245 W, another sign it waits. |
 | llama-server CPU % | `ps -o %cpu` | About 460% (6 threads, spinning on memory). |
 | iowait | `/proc/stat` | **Misleading here.** Ghostty threads wait in `io_cqring_wait` (io_uring), which the kernel counts as iowait. Check real disk reads with `vmstat` (`bi` column) and `/proc/pressure/io` per cgroup before blaming the disk. |
-| RAM used | `free -m` | llama-server keeps the CPU layers in RAM through mmap. |
+| RAM used | `free -m` | On ROCm llama-server reads the CPU layers into RAM (about 15 GB for Qwen4, up to 19 GB with the prompt cache). |
+| Disk reads | `vmstat 5` (`bi`) | Near 0 once a model is loaded. A steady 100 MB/s or more means weights are being read back from disk: the ROCm mmap stall. |
+
+`llm-diag` (`modules/nix/local-llm.nix`) shows what a normal user cannot
+see, because llama-server runs as user `llama`. It runs with `sudo` and no
+password, and takes only fixed actions:
+
+- `sudo llm-diag proc PID`: I/O counters, memory, and the kernel stack of
+  every thread (also works on kworkers).
+- `sudo llm-diag perf PID SECONDS`: where the process spends CPU time.
+- `sudo llm-diag fincore`: how much of each model file is in the page cache.
+- `sudo llm-diag amdgpu`: GPU memory allocations per process.
+- `sudo llm-diag dropcaches`: empty the page cache, so a benchmark starts
+  cold.
+
+To test server flags with real agent tasks without touching llama-swap,
+start `llama-server` by hand on port 5899 and point one run at it:
+`CLAUDE_LOCAL_URL=http://127.0.0.1:5899 claude-local-task ...`. The A/B
+script used for the table above is in
+`~/.cache/local-llm-eval/rocm-ab.sh` (not in the repo, it names private
+tasks).
 
 The llama-swap journal has the most useful numbers:
 
@@ -384,6 +483,7 @@ Each of these happened at least once while tuning this setup.
 | Assuming llama.cpp logs layer placement | The default log level shows no `offloaded` or `fit` lines. | Start `llama-server` with `-lv 4` (see [Monitoring](#monitoring)). |
 | Grepping the llama-swap YAML for a flag value | Long values wrap to the next line, so a grep shows an empty argument. | Use `grep -A1`, or read the config with a YAML-aware tool. |
 | Letting a local agent edit the real repository | An early `git worktree` setup let the agent write outside its copy. | `claude-local-task` now uses a shared clone inside a bubblewrap sandbox; keep it that way and check `git status` after runs. |
+| Trusting a one-minute benchmark for a backend change | `bench.sh` showed ROCm 3.8 times faster on prompts, but in 40-minute agent runs it stalled every time (mmap, see [Long agent runs on ROCm](#long-agent-runs-on-rocm-mmap-stalls-the-gpu)). | Before switching backend or load mode, run at least one real agent task to its end, watching disk reads (`vmstat` `bi`) and the speed of each request. |
 | Passing `-ot` (for example `-ot per_layer_token_embd=CPU` for Qwen4's n-gram table) and expecting `--fit` to place layers | llama.cpp prints `tensor_buft_overrides already set by user` and turns `--fit` off: every layer goes to the GPU and VRAM overflows, so the first Qwen4 benchmark was wrong. | With `-ot`, place layers yourself: `--fit off -ngl 99 --n-cpu-moe N`, and measure peak VRAM on a 25k-token prompt. |
 | Running ROCm with VRAM nearly full | Vulkan spills to system RAM; ROCm fails instead (`CUBLAS_STATUS_INTERNAL_ERROR`), and because the RX 9070 also drives the monitor, sway got `Not enough memory for command submission`, a GPU reset and a black screen (8 December 2026). VRAM also grows about 0.8 GB while a large prompt is processed. | Keep at least 1.5 GB free at peak: sample `mem_info_vram_used` every second during a 25k-token prompt before deploying a new placement. Long unattended runs use a watchdog that unloads the model under 300 MiB free (`gpu-mem.log`). |
 | Worrying that a deploy breaks a running eval | `just deploy` restarts llama-swap only when its config changes. | Deploying unrelated changes during an eval is safe; a change to `local-llm` models is not. |
@@ -396,35 +496,24 @@ blk.64.nextn...` (the MTP layer, used only with `--spec-type draft-mtp`).
 ## Privileges
 
 `sudo nixos-rebuild` and `sudo dmidecode` need no password
-(`modules/core/users.nix`). `dmidecode -t memory` shows RAM speed and part
+(`modules/core/users.nix`), and neither does `sudo llm-diag` (rule in
+`modules/nix/local-llm.nix`, see [Monitoring](#monitoring)). `dmidecode -t memory` shows RAM speed and part
 numbers. Add other commands one rule at a time, for a specific command,
 rather than giving passwordless sudo for everything: Claude sessions,
 including the local model's, run as this user.
 
 ## Pending
 
-- **More context for Qwen4.** Most of its private-task failures ran out of
-  the 96k window. Try 128k: more KV cache, so it probably needs
-  `--n-cpu-moe 31` to keep the 1.5 GB margin. Measure peak VRAM first, then
-  rerun the private tasks. Raise `contextWindows` with it.
 - **Finish the 27B baseline on the private tasks**, and give it a second run
   per public task, if a closer comparison is ever needed. Qwen4 already
   wins on both quality and speed.
-- **Try models that fit entirely in VRAM.** With every layer on the GPU the
-  27B could generate at about 25 to 30 tokens/s instead of 9. Candidates:
-  - Qwen3.8-27B in a 3-bit unsloth "UD" quant (about 13 GB). Run the three
-    tasks and compare with the Q4: the 3-bit Qwen3.6 lost one answer, but
-    3.8 may hold up better.
-  - Move the monitor to the motherboard's video output (the iGPU), which
-    frees about 1.2 GB of the RX 9070's VRAM. Combined with a 3-bit quant
-    it leaves room for a larger context.
-  - Smaller dense or MoE models that fit with their KV cache, compared on
-    the same tasks.
-- **Test KV cache precision.** Compare `q8_0/q8_0` (current), `q8_0/q4_0`
-  and `q4_0/q4_0` (K/V) on Qwen3.8-27B at 96k: speed with `bench.sh` (pass
-  `--cache-type-k`/`--cache-type-v` as extra args; later flags override the
-  base ones), and quality with the three tasks. The cache type is set for
-  every model in `modules/nix/local-llm.nix`, so a per-model setting needs a
-  module option first.
-- After a quant change, rerun `bench.sh` at 96k and compare with the tables
-  above.
+- **Free VRAM for the models.** The desktop takes about 710 MB of the RX
+  9070's VRAM: sway 277 MB, the wpaperd wallpaper 259 MB, Ghostty 122 MB.
+  A static wallpaper (swaybg) would free about 250 MB. Moving the monitor
+  to the motherboard's video output (the iGPU) would free all of it and
+  keep a VRAM overflow from taking the screen down; check first that the
+  board's output drives the CRG9 at 5120x1440 and its refresh rate.
+- **Test KV cache precision on Qwen4.** `q8_0/q4_0` or `q4_0/q4_0` (the
+  per-model `cacheTypeK`/`cacheTypeV` options) would leave room for fewer
+  expert layers in RAM or a larger context; measure quality with the eval
+  suite, not only speed.

@@ -62,6 +62,64 @@ let
   # fit go to the CPU, never to the iGPU).
   device = if cfg.backend == "rocm" then "ROCm0" else "Vulkan0";
 
+  # Read-only diagnostics for memory and I/O problems of llama-server, run
+  # with sudo (see security.sudo.extraRules below).
+  llmDiag = pkgs.writeShellApplication {
+    name = "llm-diag";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.util-linux
+      pkgs.gnugrep
+      pkgs.perf
+    ];
+    text = ''
+      usage() {
+        echo "usage: llm-diag proc PID | fincore | perf PID SECONDS | amdgpu | dropcaches" >&2
+        exit 2
+      }
+      num() { [[ "''${1:-}" =~ ^[0-9]+$ ]] || usage; }
+      case "''${1:-}" in
+        proc)
+          # I/O counters, memory, kernel stack of a process and its threads.
+          num "''${2:-}"; p=/proc/$2
+          cat "$p/comm" "$p/io"
+          grep -E 'Rss|Pss|Swap|Locked|Anon|File' "$p/smaps_rollup" || true
+          grep -E 'State|VmLck|VmPin|Threads' "$p/status"
+          for t in "$p"/task/*; do
+            echo "== thread $(basename "$t") $(cat "$t/comm") $(cut -d' ' -f10,12,14,15 "$t/stat")"
+            cat "$t/stack" 2> /dev/null | head -12
+          done
+          ;;
+        fincore)
+          # How much of each model file is in the page cache.
+          fincore ${cfg.modelDir}/*.gguf
+          ;;
+        perf)
+          # Where a process spends CPU time, with call graphs.
+          num "''${2:-}"; num "''${3:-}"
+          out=$(mktemp -d)
+          perf record -q -g -o "$out/perf.data" -p "$2" -- sleep "$3" > /dev/null 2>&1
+          perf report -q --stdio --no-children -i "$out/perf.data" 2> /dev/null | head -120
+          rm -rf "$out"
+          ;;
+        dropcaches)
+          # Empty the page cache, so every benchmark run starts cold.
+          sync
+          echo 3 > /proc/sys/vm/drop_caches
+          ;;
+        amdgpu)
+          # GPU memory allocations of each process (GEM objects).
+          for d in /sys/kernel/debug/dri/*/; do
+            [ -f "$d/amdgpu_gem_info" ] || continue
+            echo "== $d"
+            head -c 20000 "$d/amdgpu_gem_info"
+          done
+          ;;
+        *) usage ;;
+      esac
+    '';
+  };
+
   # Files are stored flat in modelDir, even when the repository keeps them
   # in a folder (unsloth puts each quant of a split model in its own folder).
   localPath = file: "${cfg.modelDir}/${baseNameOf file}";
@@ -83,6 +141,20 @@ let
         "--parallel 1"
         "--jinja"
         "--no-webui"
+      ]
+      # ROCm: read the weights into RAM instead of mapping the file. With
+      # mmap, weights kept on the CPU stay file-backed pages that the
+      # amdgpu driver maps for the GPU (KFD SVM). When the kernel evicts any
+      # of them, the driver reads the whole range back from disk before the
+      # GPU can go on (svm_range_restore_work), and in long agent runs that
+      # never finished: llama-server waited on the GPU forever while the
+      # disk read 120 MB/s. Tensors read lazily (Qwen4's n-gram table) are
+      # still mapped, but only the CPU reads them. The prompt cache is
+      # capped at 4 GiB (default 8) because without mmap the weights already
+      # take about 15 GB of RAM. See docs/local-llm/README.md.
+      ++ lib.optionals (cfg.backend == "rocm") [
+        "--load-mode none"
+        "--cache-ram 4096"
       ]
       ++ m.extraArgs
     );
@@ -323,6 +395,26 @@ in
       '';
     };
 
-    environment.systemPackages = [ llama-cpp ];
+    environment.systemPackages = [
+      llama-cpp
+      llmDiag
+    ];
+
+    # llm-diag reads what llama-server (user llama) and the kernel do with
+    # memory, which a normal user cannot see. It only reads, except
+    # `dropcaches`, which empties the page cache (no data is lost), so it
+    # runs without a password; it takes no paths or commands, only fixed
+    # actions and a numeric PID.
+    security.sudo.extraRules = [
+      {
+        users = [ "krapp" ];
+        commands = [
+          {
+            command = "/run/current-system/sw/bin/llm-diag";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+    ];
   };
 }

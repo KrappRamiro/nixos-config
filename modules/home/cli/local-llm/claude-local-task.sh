@@ -126,9 +126,14 @@ done
 git -C "$wt" add -A
 base=$(git -C "$wt" write-tree)
 
+# The local model's context window is small (96k) and long files fill it:
+# in our evals most failures on large repositories were runs that read
+# whole 10k-token files, some twice, and ran out of context.
+budget="Your context window is small; keep it for the work. Find things with grep -n, rg or find before reading. Read files by range (Read with offset and limit) instead of whole files or cat dumps; for a long doc, read its headings first, then only the sections you need. Never read the same content twice: take notes in your reply instead."
+
 if [ "$research" -eq 1 ]; then
   tools="Read,Glob,Grep,WebFetch"
-  prompt="You are a research agent working in a copy of a git repository. Investigate the question below on your own: decide what to read, search and check. Work only inside the current directory, with relative paths. Do not modify files. Stay within the scope given.
+  prompt="You are a research agent working in a copy of a git repository. Investigate the question below on your own: decide what to read, search and check. Work only inside the current directory, with relative paths. Do not modify files. Stay within the scope given. $budget
 
 When you are done, your final reply is the report. Structure it as:
 ## Answer
@@ -141,7 +146,7 @@ When you are done, your final reply is the report. Structure it as:
 $brief"
 else
   tools="Read,Edit,Write,Glob,Grep"
-  prompt="You are working in a copy of a git repository. Work only inside the current directory, with relative paths; everything outside it is read-only. Do exactly this task, nothing more. Do not commit. When done, reply with a short summary of what you changed and the result of any check you ran.
+  prompt="You are working in a copy of a git repository. Work only inside the current directory, with relative paths; everything outside it is read-only. Do exactly this task, nothing more. Do not commit. When done, reply with a short summary of what you changed and the result of any check you ran. $budget
 
 $brief"
 fi

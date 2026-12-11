@@ -63,9 +63,9 @@ switching costs about 10 to 30 seconds, so group runs by model.
 
 | `-m` | Model | Speed | Use for |
 |------|-------|-------|---------|
-| (default) `qwen` or `qwen4` | Qwen4-35B-A3B MoE, Q4, 96k context | ~45 to 60 tokens/s, prompts ~1900 tokens/s | Everything: research, multi-file edits. Passed 26 of 28 eval runs on this repo. On large unfamiliar codebases it can run out of its 96k context: keep briefs narrow and name the files. |
-| `qwen-27b` | Qwen3.8-27B dense, Q4, 96k context | ~9 tokens/s | Second opinion only: passed 8 of 15 eval runs, slower and weaker than Qwen4. |
-| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4, 200k context | ~47 tokens/s | When a task needs more than 96k of context. Older and weaker than Qwen4. |
+| (default) `qwen` or `qwen4` | Qwen4-35B-A3B MoE, Q4, 128k context | ~45 to 58 tokens/s, prompts ~1750 tokens/s | Everything: research, multi-file edits. Passed 26 of 28 eval runs on this repo and 5 of 6 on larger private codebases. |
+| `qwen-27b` | Qwen3.8-27B dense, Q4, 96k context | ~8 tokens/s | Second opinion only: passed 8 of 15 eval runs, slower and weaker than Qwen4. |
+| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4, 200k context | ~47 tokens/s | When a task needs more than 128k of context. Older and weaker than Qwen4. |
 | `gemma` | Gemma 4 26B-A4B, IQ4_XS | ~115 tokens/s | Fast second opinion; not evaluated on agent tasks. |
 
 A typical run on the default model takes 2 to 15 minutes, so start runs in the background.
@@ -96,6 +96,11 @@ Execution brief:
 5. How to verify: the exact command and what passing looks like.
 
 One question or one change per run. Split bigger work into several runs.
+
+The local model has a 128k context window and can still run out of it on
+large repositories, mostly by reading whole long files. Do part of the search
+for it: name the files and, in long ones, the functions or line ranges to
+look at (`grep -n` them first), so it reads 200 lines instead of 2000.
 
 ## Run it
 
