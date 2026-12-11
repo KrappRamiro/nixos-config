@@ -5,9 +5,8 @@ that recipe, and fix what it reports. Do not commit.
 
 Change description:
 
-osd: debounce mic mute toggle
+ubuntu-gocloud: swap mako for swaync and enable osd
 
-The Ideapad extra buttons device on ubuntu-gocloud sends XF86AudioMicMute
-twice per key press, so the mic unmuted right after muting. A second run
-within 400 ms is now ignored.
+Brings the notification center and SwayOSD popups from the recent
+waybar rework to this host, like thinkpad and desktop.
 

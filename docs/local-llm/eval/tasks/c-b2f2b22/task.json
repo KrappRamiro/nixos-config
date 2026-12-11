@@ -1,0 +1,12 @@
+{
+  "id": "c-b2f2b22",
+  "kind": "exec",
+  "base": "050bae803773d28ae5ebb9a4757e364d9ea8d0f9",
+  "commit": "b2f2b22cb7fde565364b84ff169988f095c19343",
+  "grader": "drv",
+  "expect_drv": {
+    "desktop": "/nix/store/i9jr9sqbhf6isiddk32wvk5kri12v9qf-nixos-system-desktop-26.11.20261111.d4f25a3.drv",
+    "thinkpad": "/nix/store/86kq7qprzyc78zbhr0gzr2qkpc0cinj0-nixos-system-thinkpad-26.11.20261111.d4f25a3.drv",
+    "home": "/nix/store/macc1m9kqi1islm89d5nh24ckl14wsja-home-manager-generation.drv"
+  }
+}

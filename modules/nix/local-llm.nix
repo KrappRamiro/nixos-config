@@ -16,11 +16,45 @@
 let
   cfg = config.local-llm;
 
+  # llama.cpp moves faster than nixpkgs: v1.1.1 is the first release that
+  # loads Qwen4 (ggml-org/llama.cpp#33626). Drop this override once nixpkgs
+  # ships v1.1.1 or later.
+  llama-cpp-src = pkgs.llama-cpp.overrideAttrs (old: rec {
+    version = "1.1.1";
+    src = pkgs.fetchFromGitHub {
+      owner = "ggml-org";
+      repo = "llama.cpp";
+      tag = "v${version}";
+      hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+    };
+    # The web UI moved from tools/ui in 1.0.
+    npmRoot = "ui/apps/chat";
+    npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+    preConfigure = ''
+      pushd ui/apps/chat
+      LLAMA_BUILD_NUMBER=12977 npm run build
+      popd
+    '';
+    # Later -D values win in CMake: report the right build in --version.
+    cmakeFlags = old.cmakeFlags ++ [
+      (lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12977")
+      (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "731c011")
+    ];
+    # Upstream tests that need hardware or network; nixpkgs skips them from 1.1.
+    disabledTests = old.disabledTests ++ [
+      "test-kv-cache-scales"
+      "test-mtmd-impl"
+    ];
+  });
   llama-cpp =
     if cfg.backend == "rocm" then
-      pkgs.llama-cpp.override { rocmSupport = true; }
+      llama-cpp-src.override {
+        rocmSupport = true;
+        # Only this GPU's kernels: building for every target takes hours.
+        rocmGpuTargets = [ "gfx1201" ];
+      }
     else
-      pkgs.llama-cpp.override { vulkanSupport = true; };
+      llama-cpp-src.override { vulkanSupport = true; };
   llama-server = lib.getExe' llama-cpp "llama-server";
 
   # Both backends also see the Radeon 610M iGPU as a second device. Pinning
@@ -28,7 +62,10 @@ let
   # fit go to the CPU, never to the iGPU).
   device = if cfg.backend == "rocm" then "ROCm0" else "Vulkan0";
 
-  modelPath = m: "${cfg.modelDir}/${m.file}";
+  # Files are stored flat in modelDir, even when the repository keeps them
+  # in a folder (unsloth puts each quant of a split model in its own folder).
+  localPath = file: "${cfg.modelDir}/${baseNameOf file}";
+  modelPath = m: localPath m.file;
 
   mkSwapModel = _name: m: {
     cmd = lib.concatStringsSep " " (
@@ -40,9 +77,8 @@ let
         "--device ${device}"
         "--ctx-size ${toString m.contextSize}"
         "--flash-attn on"
-        # 8-bit KV cache: half the memory of f16 for a long agent context.
-        "--cache-type-k q8_0"
-        "--cache-type-v q8_0"
+        "--cache-type-k ${m.cacheTypeK}"
+        "--cache-type-v ${m.cacheTypeV}"
         # One slot gets the whole context window instead of a share of it.
         "--parallel 1"
         "--jinja"
@@ -56,15 +92,18 @@ let
   fetchScript = pkgs.writeShellApplication {
     name = "llama-models-fetch";
     runtimeInputs = [ pkgs.curl ];
-    text = lib.concatMapStrings (m: ''
-      if [ ! -s ${lib.escapeShellArg (modelPath m)} ]; then
-        echo "Downloading ${m.repo}/${m.file}"
-        curl --fail --location --retry 5 --continue-at - \
-          --output ${lib.escapeShellArg "${modelPath m}.part"} \
-          ${lib.escapeShellArg "https://huggingface.co/${m.repo}/resolve/${m.rev}/${m.file}"}
-        mv ${lib.escapeShellArg "${modelPath m}.part"} ${lib.escapeShellArg (modelPath m)}
-      fi
-    '') (lib.attrValues cfg.models);
+    text = lib.concatMapStrings (
+      m:
+      lib.concatMapStrings (file: ''
+        if [ ! -s ${lib.escapeShellArg (localPath file)} ]; then
+          echo "Downloading ${m.repo}/${file}"
+          curl --fail --location --retry 5 --continue-at - \
+            --output ${lib.escapeShellArg "${localPath file}.part"} \
+            ${lib.escapeShellArg "https://huggingface.co/${m.repo}/resolve/${m.rev}/${file}"}
+          mv ${lib.escapeShellArg "${localPath file}.part"} ${lib.escapeShellArg (localPath file)}
+        fi
+      '') ([ m.file ] ++ m.extraFiles)
+    ) (lib.attrValues cfg.models);
   };
 
   # Runs as root so the key can be group `users`: readable by people on this
@@ -99,6 +138,27 @@ let
       file = lib.mkOption {
         type = lib.types.str;
         description = "GGUF file name inside the repository.";
+      };
+      extraFiles = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" ];
+        description = ''
+          Other files of the model in the same repository, downloaded next to
+          `file`: the later parts of a split GGUF, which llama.cpp finds on
+          its own when given the first part.
+        '';
+      };
+      cacheTypeK = lib.mkOption {
+        type = lib.types.str;
+        # 8-bit KV cache: half the memory of f16 for a long agent context.
+        default = "q8_0";
+        description = "KV cache type for keys (f16, q8_0, q4_0).";
+      };
+      cacheTypeV = lib.mkOption {
+        type = lib.types.str;
+        default = "q8_0";
+        description = "KV cache type for values (f16, q8_0, q4_0).";
       };
       rev = lib.mkOption {
         type = lib.types.str;

@@ -65,7 +65,11 @@
   # are downloaded to /var/lib/llama-models by the llama-models service.
   local-llm = {
     enable = true;
-    backend = "vulkan";
+    # ROCm: same generation speed as Vulkan, prompts about 3.5 times faster
+    # (Qwen4: 1931 against 507 tokens/s on a 20k-token agent prompt). Unlike
+    # Vulkan it cannot spill to system RAM when VRAM runs out, so every model
+    # keeps a VRAM margin (see docs/local-llm/README.md).
+    backend = "rocm";
     lanSubnet = "192.168.1.0/24";
     models = {
       # Fast coding model. MoE with 3B active parameters: llama.cpp keeps the
@@ -92,9 +96,8 @@
           "--chat-template-file ${./qwen3.6-chat-template.jinja}"
         ];
       };
-      # Default (best quality). Dense: all 27B parameters work on every token.
-      # Got all three of our test tasks right, where the 3.6 27B it replaced
-      # and the MoE missed one. Slow because the weights do not fit in VRAM:
+      # Previous default. Dense: all 27B parameters work on every token. On
+      # the eval suite it passed 8 of 15 runs where Qwen4 passed 26 of 28. Slow because the weights do not fit in VRAM:
       # 48 of 65 layers are on the GPU and the rest read from RAM, which is
       # the limit (DDR5-6000 is already at full speed). Generation is about
       # 9 tokens/s with this 96k context, 7 with 200k; no agent request has
@@ -103,10 +106,7 @@
         repo = "unsloth/Qwen3.8-27B-GGUF";
         file = "Qwen3.8-27B-UD-Q4_K_XL.gguf";
         contextSize = 98304;
-        aliases = [
-          "qwen"
-          "qwen-27b"
-        ];
+        aliases = [ "qwen-27b" ];
         extraArgs = [
           "--temp 1.0"
           "--top-p 0.95"
@@ -127,6 +127,47 @@
           # (--spec-type draft-mtp) added little on top and halved prompt
           # speed in our benchmark.
           "--spec-type ngram-mod"
+          # --fit leaves 2 GiB free instead of 1: with 1 the peak reached
+          # 15.7 GB on a 25k prompt, too close to full on ROCm.
+          "--fit-target 2048"
+        ];
+      };
+      # Qwen4 MoE: 35B parameters, 3B active per token, plus a 20B n-gram
+      # table (the second GGUF part) read from RAM a few rows per token.
+      # Default: passed 26 of 28 eval runs (qwen3.8-27b: 8 of 15) and
+      # generates about 5 times faster. See docs/local-llm/README.md.
+      "qwen4-35b-a3b" = {
+        repo = "unsloth/Qwen4-35B-A3B-GGUF";
+        file = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+        extraFiles = [ "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" ];
+        contextSize = 98304;
+        aliases = [
+          "qwen"
+          "qwen4"
+        ];
+        extraArgs = [
+          # Thinking-mode sampling from the model card.
+          "--temp 1.0"
+          "--top-p 0.95"
+          "--top-k 20"
+          "--min-p 0"
+          # Keep the n-gram table in RAM and read it on demand.
+          "--load-mode mmap"
+          "--lazy-mode on"
+          "-ot per_layer_token_embd=CPU"
+          # -ot turns --fit off, so the placement is explicit: the experts of
+          # the first 29 of 41 layers stay in RAM. Peak VRAM 14.4 GB on a 25k
+          # prompt, leaving room for the desktop: on ROCm with all of it in
+          # use, sway hit a GPU reset (black screen).
+          "--fit off"
+          "-ngl 99"
+          "--n-cpu-moe 29"
+          "--batch-size 2048"
+          "--ubatch-size 2048"
+          # The model's own multi-token prediction layer drafts 2 tokens:
+          # about 1.5x faster generation in our benchmark.
+          "--spec-type draft-mtp"
+          "--spec-draft-n-max 2"
         ];
       };
       # MoE with 4B active parameters. This quant fits in VRAM.

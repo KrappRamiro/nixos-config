@@ -69,12 +69,44 @@ Agent tasks, through `claude-local-task` (see [Evaluation](#evaluation)):
 | Qwen3.6-27B Q4, 200k, old template | 253 s | 389 s | 516 s | 2 of 3 |
 | Qwen3.8-27B Q4, 200k, effort xhigh, old template | 330 s | 1086 s | 2278 s | 2 of 3 |
 | Qwen3.8-27B Q4, 200k, effort xhigh, fixed template, ngram | 345 s | not run | 835 s | 2 of 2 |
-| **Qwen3.8-27B Q4, 96k, effort medium, fixed template, ngram** (current default) | 261 s | 415 s | 255 s | 3 of 3 |
+| **Qwen3.8-27B Q4, 96k, effort medium, fixed template, ngram** (default until December 2026) | 261 s | 415 s | 255 s | 3 of 3 |
 
 Both 27B models got T3 wrong for the same reason, a chat template bug, not a
 model limit. Earlier tests (before this guide) found that Qwen3.6-35B-A3B
 and a 3-bit Qwen3.6-27B each got one research question wrong that the Q4
 27B got right.
+
+### Eval suite, December 2026
+
+`suite.sh` on the 14 public tasks in `eval/tasks/` (llama.cpp b12977). The
+27B got one run per task after its first two, because runs took up to the
+40-minute limit:
+
+| Model and settings | Passed | 95% interval | Average run |
+|--------------------|--------|--------------|-------------|
+| **Qwen4-35B-A3B UD-Q4_K_XL, 96k, MTP 2** (current default) | 26 of 28 | 77% to 98% | 427 s |
+| Qwen3.8-27B Q4, 96k, effort medium, ngram | 8 of 15 | 30% to 75% | 593 s |
+
+The intervals do not overlap, so Qwen4 is better on these tasks, not only
+faster. The 27B timed out three times and twice returned a wrong host
+list. On the private tasks (larger codebases, not in the repo) Qwen4
+passed 2 of 6: most failures ran out of the 96k context (`exceed_context_size_error`,
+or autocompact failing three times in a row), not wrong answers.
+
+Speed with `bench.sh` (P1 rewrite, P2 new text, P3 about 20k-token agent
+prompt; generation / prompt tokens per second):
+
+| Configuration | P1 | P2 | P3 |
+|---------------|----|----|----|
+| Qwen4, Vulkan, 29 expert layers in RAM, `--no-host`, MTP 2 | 65 / 343 | 45 / 102 | 58 / 507 |
+| Qwen4, ROCm, 29 in RAM, no MTP | 39 / 462 | 39 / 160 | 38 / 1718 |
+| **Qwen4, ROCm, 29 in RAM, MTP 2** (current) | 68 / 984 | 45 / 153 | 57 / 1931 |
+| Qwen3.8-27B, Vulkan, ngram | 81 / 556 | 9.5 / 83 | 8.6 / 577 |
+| Qwen3.8-27B, ROCm, ngram (current) | 129 / 775 | 9.7 / 144 | 9.2 / 829 |
+
+ROCm generates at the same speed and processes prompts 1.4 to 3.8 times
+faster, which matters most for agent requests that start at about 22k
+tokens. MTP draft acceptance on Qwen4 is about 75%.
 
 Generation speed of Qwen3.8-27B Q4 by context size (`bench.sh`, P2 prompt):
 
@@ -101,6 +133,11 @@ keeps headroom.
 | `--batch-size 2048 --ubatch-size 2048` on the MoE | About twice the prompt speed | Applied to Qwen3.6-35B-A3B. |
 | Q3 instead of Q4 (Qwen3.6-27B) | 21 tokens/s at 64k, but one wrong answer | Not applied. Untested on Qwen3.8, see [Pending](#pending). |
 | KV cache `q8_0` | Half the memory of f16 | Applied to every model in the module. |
+| Qwen4: `--n-cpu-moe` (expert layers kept in RAM, of 41) | 22: VRAM full, crashes. 26: 15.2 GB idle, 16.0 GB on a 22k prompt. 29: 14.4 GB peak on a 25k prompt, about 52 tokens/s with MTP. | 29, with `--fit off -ngl 99`, because `-ot` disables `--fit` (see [Common mistakes](#common-mistakes)). |
+| Qwen4: `--spec-type draft-mtp --spec-draft-n-max 2` | Generation 38 to 57 tokens/s on agent prompts, with no prompt-speed cost on ROCm | Applied. ngram-mod only helps rewrites (P1 110 tokens/s). |
+| Qwen4: `--no-host` | On Vulkan, faster generation with experts in RAM. On ROCm it cuts prompt speed. | Used only on Vulkan. |
+| Backend ROCm instead of Vulkan | Same generation, prompts 1.4 to 3.8 times faster | Applied (`backend = "rocm"`), with the VRAM margins above. |
+| Qwen3.8-27B on ROCm: `--fit-target 2048` | With the default 1 GiB target, peak VRAM 15.7 GB on a 25k prompt. With 2 GiB, 14.6 GB, generation 9.0 to 7.8 tokens/s. | Applied: the margin matters more than the 27B's speed now that it is not the default. |
 
 ## Choosing model size, quantization and KV precision
 
@@ -347,6 +384,8 @@ Each of these happened at least once while tuning this setup.
 | Assuming llama.cpp logs layer placement | The default log level shows no `offloaded` or `fit` lines. | Start `llama-server` with `-lv 4` (see [Monitoring](#monitoring)). |
 | Grepping the llama-swap YAML for a flag value | Long values wrap to the next line, so a grep shows an empty argument. | Use `grep -A1`, or read the config with a YAML-aware tool. |
 | Letting a local agent edit the real repository | An early `git worktree` setup let the agent write outside its copy. | `claude-local-task` now uses a shared clone inside a bubblewrap sandbox; keep it that way and check `git status` after runs. |
+| Passing `-ot` (for example `-ot per_layer_token_embd=CPU` for Qwen4's n-gram table) and expecting `--fit` to place layers | llama.cpp prints `tensor_buft_overrides already set by user` and turns `--fit` off: every layer goes to the GPU and VRAM overflows, so the first Qwen4 benchmark was wrong. | With `-ot`, place layers yourself: `--fit off -ngl 99 --n-cpu-moe N`, and measure peak VRAM on a 25k-token prompt. |
+| Running ROCm with VRAM nearly full | Vulkan spills to system RAM; ROCm fails instead (`CUBLAS_STATUS_INTERNAL_ERROR`), and because the RX 9070 also drives the monitor, sway got `Not enough memory for command submission`, a GPU reset and a black screen (8 December 2026). VRAM also grows about 0.8 GB while a large prompt is processed. | Keep at least 1.5 GB free at peak: sample `mem_info_vram_used` every second during a 25k-token prompt before deploying a new placement. Long unattended runs use a watchdog that unloads the model under 300 MiB free (`gpu-mem.log`). |
 | Worrying that a deploy breaks a running eval | `just deploy` restarts llama-swap only when its config changes. | Deploying unrelated changes during an eval is safe; a change to `local-llm` models is not. |
 
 Harmless messages you can ignore: `[claude-code:unrecognized_model]` from
@@ -364,6 +403,13 @@ including the local model's, run as this user.
 
 ## Pending
 
+- **More context for Qwen4.** Most of its private-task failures ran out of
+  the 96k window. Try 128k: more KV cache, so it probably needs
+  `--n-cpu-moe 31` to keep the 1.5 GB margin. Measure peak VRAM first, then
+  rerun the private tasks. Raise `contextWindows` with it.
+- **Finish the 27B baseline on the private tasks**, and give it a second run
+  per public task, if a closer comparison is ever needed. Qwen4 already
+  wins on both quality and speed.
 - **Try models that fit entirely in VRAM.** With every layer on the GPU the
   27B could generate at about 25 to 30 tokens/s instead of 9. Candidates:
   - Qwen3.8-27B in a 3-bit unsloth "UD" quant (about 13 GB). Run the three

@@ -61,7 +61,9 @@ for m in "${MODELS[@]}"; do
       cat "$out" >> "$LOG"
       run=$(grep -oE '/[^ ]*/claude-local-task/[^/ ]+' "$out" | head -1)
       if [ -n "$run" ] && [ -f "$run/agent.json" ]; then
-        meta=$(jq -r '[(.duration_ms / 1000 | round), .num_turns, .usage.output_tokens] | @csv' "$run/agent.json")
+        # A run killed by its time limit leaves an empty agent.json.
+        meta=$(jq -r '[(.duration_ms / 1000 | round), .num_turns, .usage.output_tokens] | @csv' "$run/agent.json" 2> /dev/null)
+        [ -n "$meta" ] || meta=",,"
         g=$("$EVAL_DIR/grade.sh" "$T" "$run")
       else
         meta=",,"; g='{"pass":false,"score":0,"detail":"no run folder"}'

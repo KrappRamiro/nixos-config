@@ -183,17 +183,19 @@ in
 
     model = lib.mkOption {
       type = lib.types.str;
-      default = "qwen3.8-27b";
+      default = "qwen4-35b-a3b";
       description = ''
-        Default model (best quality, slow). CLAUDE_LOCAL_MODEL or
-        `claude-local-task -m` override it, for example with `qwen-fast`.
+        Default model (Qwen4 MoE, best quality and fast). CLAUDE_LOCAL_MODEL
+        or `claude-local-task -m` override it, for example with `qwen-27b`.
       '';
     };
 
     askModel = lib.mkOption {
       type = lib.types.str;
-      default = "qwen-fast";
-      description = "Default model of `ask-local` (fast, for short text chores).";
+      default = "qwen4";
+      # Same model as claude-local, so llama-swap does not swap models
+      # between the two.
+      description = "Default model of `ask-local` (for short text chores).";
     };
 
     contextWindows = lib.mkOption {
@@ -205,6 +207,8 @@ in
         "qwen3.8-27b" = 98304;
         qwen = 98304;
         qwen-27b = 98304;
+        "qwen4-35b-a3b" = 98304;
+        qwen4 = 98304;
         "gemma-4-26b-a4b" = 65536;
         gemma = 65536;
         "deepseek-r1-0528-qwen3-8b" = 32768;

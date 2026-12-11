@@ -47,7 +47,7 @@ printf 'Three user-facing bullets from this changelog:\n%s\n' "$text" | ask-loca
 ask-local -s "Answer with one word." "Is this line an error or a warning? ..."
 ```
 
-- Default model `qwen-fast` (~47 tokens/s). `-m qwen` for harder text.
+- Default model `qwen4` (~45 to 60 tokens/s), the same one `claude-local-task` uses.
 - Thinking is off: with it on, Qwen can spend the whole token budget
   thinking and return no answer. `-T` turns it on, with a bigger `-n`.
 - Read the answer critically before using it; say it came from the local
@@ -63,11 +63,12 @@ switching costs about 10 to 30 seconds, so group runs by model.
 
 | `-m` | Model | Speed | Use for |
 |------|-------|-------|---------|
-| (default) `qwen` | Qwen3.8-27B dense, Q4, 96k context | ~9 tokens/s (faster when the output repeats the context) | Anything where correctness matters: research, multi-file edits. Got all three test tasks right. |
-| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4 | ~47 tokens/s | Simple, easily checked edits (the patch or `just check` will catch mistakes). Got a research question wrong. |
+| (default) `qwen` or `qwen4` | Qwen4-35B-A3B MoE, Q4, 96k context | ~45 to 60 tokens/s, prompts ~1900 tokens/s | Everything: research, multi-file edits. Passed 26 of 28 eval runs on this repo. On large unfamiliar codebases it can run out of its 96k context: keep briefs narrow and name the files. |
+| `qwen-27b` | Qwen3.8-27B dense, Q4, 96k context | ~9 tokens/s | Second opinion only: passed 8 of 15 eval runs, slower and weaker than Qwen4. |
+| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4, 200k context | ~47 tokens/s | When a task needs more than 96k of context. Older and weaker than Qwen4. |
 | `gemma` | Gemma 4 26B-A4B, IQ4_XS | ~115 tokens/s | Fast second opinion; not evaluated on agent tasks. |
 
-A typical run on the default model takes 4 to 7 minutes, so start runs in the background.
+A typical run on the default model takes 2 to 15 minutes, so start runs in the background.
 
 ## Write the brief
 
