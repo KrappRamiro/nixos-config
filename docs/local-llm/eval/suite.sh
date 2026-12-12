@@ -3,7 +3,12 @@
 # ones given with -t), for every model, REPS times, through
 # claude-local-task and llama-swap.
 # Each run is graded right away (grade.sh) and appended as one row to
-# $EVAL_CACHE/results.csv (default ~/.cache/local-llm-eval/results.csv).
+# $EVAL_DATA/results.csv (default ~/.local/share/local-llm-eval/results).
+# Each row records the repository commit and the llama-server that served
+# the run (column server, an id whose flags, model and llama.cpp version are
+# in $EVAL_DATA/servers.jsonl), and the run folder is copied to
+# $EVAL_DATA/runs/ so it outlives ~/.cache. Wrap the suite in monitor.py to
+# record resources and per-request speed.
 #
 #   docs/local-llm/eval/suite.sh -m qwen3.8-27b -r 3 -l q4-96k-medium
 #   docs/local-llm/eval/suite.sh -m qwen3.8-27b -m qwen3.6-35b-a3b -r 3 -t t1 -t t3
@@ -12,7 +17,8 @@
 # -r REPS    runs per task and model (default 3)
 # -t ID      only this task (repeatable; default all of tasks/)
 # -l LABEL   free text saved in each row, to tell configurations apart
-#            (for example "q4-96k-medium"); default "default"
+#            (for example "q4-96k-medium"); default "default". The
+#            server column already records the real flags.
 #
 # Runs are grouped by model so llama-swap loads each model once. Several
 # hours for a full suite: start it in the background, under nohup or tmux.
@@ -33,9 +39,10 @@ done
 if [ ${#IDS[@]} -eq 0 ]; then
   for d in "$TASKS_DIR"/*/; do [ -f "$d/task.json" ] && IDS+=("$(basename "$d")"); done
 fi
-CSV=$CACHE/results.csv
-[ -s "$CSV" ] || echo "time,label,model,task,rep,pass,score,seconds,turns,out_tokens,exit,detail,run_dir" > "$CSV"
-LOG=$CACHE/suite-$(date +%Y%m%d-%H%M).log
+CSV=$DATA/results.csv
+[ -s "$CSV" ] || echo "time,label,model,task,rep,pass,score,seconds,turns,out_tokens,exit,detail,run_dir,commit,server" > "$CSV"
+LOG=$DATA/suite-$(date +%Y%m%d-%H%M%S).log
+COMMIT=$(repo_commit)
 echo "suite: ${MODELS[*]} x ${#IDS[@]} tasks x $REPS, label $LABEL, log $LOG"
 
 for m in "${MODELS[@]}"; do
@@ -60,6 +67,17 @@ for m in "${MODELS[@]}"; do
       code=$?
       cat "$out" >> "$LOG"
       run=$(grep -oE '/[^ ]*/claude-local-task/[^/ ]+' "$out" | head -1)
+      # The server that answered (llama-swap keeps it loaded after the run).
+      snap=$("$EVAL_DIR/monitor.py" --snapshot 2> /dev/null || true)
+      server=""
+      [ -n "$snap" ] && server=$(jq -r '.id' <<< "$snap")
+      if [ -n "$server" ] && ! grep -q "\"id\": \"$server\"" "$DATA/servers.jsonl" 2> /dev/null; then
+        echo "$snap" >> "$DATA/servers.jsonl"
+      fi
+      if [ -n "$run" ] && [ -d "$run" ]; then
+        mkdir -p "$DATA/runs"
+        cp -r "$run" "$DATA/runs/" && run=$DATA/runs/$(basename "$run")
+      fi
       if [ -n "$run" ] && [ -f "$run/agent.json" ]; then
         # A run killed by its time limit leaves an empty agent.json.
         meta=$(jq -r '[(.duration_ms / 1000 | round), .num_turns, .usage.output_tokens] | @csv' "$run/agent.json" 2> /dev/null)
@@ -69,8 +87,8 @@ for m in "${MODELS[@]}"; do
         meta=",,"; g='{"pass":false,"score":0,"detail":"no run folder"}'
       fi
       row=$(jq -r --arg t "$(date -Iseconds)" --arg l "$LABEL" --arg m "$m" --arg id "$id" \
-        --arg rep "$rep" --arg meta "$meta" --arg code "$code" --arg run "$run" \
-        '[$t, $l, $m, $id, $rep, .pass, .score, ($meta | split(",") | .[]), $code, .detail, $run] | @csv' <<< "$g")
+        --arg rep "$rep" --arg meta "$meta" --arg code "$code" --arg run "$run" --arg c "$COMMIT" --arg s "$server" \
+        '[$t, $l, $m, $id, $rep, .pass, .score, ($meta | split(",") | .[]), $code, .detail, $run, $c, $s] | @csv' <<< "$g")
       echo "$row" >> "$CSV"
       echo "$(date +%H:%M) $m $id #$rep: $(jq -r '"\(.pass) \(.detail)"' <<< "$g")"
     done

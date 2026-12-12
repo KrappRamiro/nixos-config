@@ -70,11 +70,13 @@ let
       pkgs.coreutils
       pkgs.util-linux
       pkgs.gnugrep
+      pkgs.gawk
+      pkgs.procps
       pkgs.perf
     ];
     text = ''
       usage() {
-        echo "usage: llm-diag proc PID | fincore | perf PID SECONDS | amdgpu | dropcaches" >&2
+        echo "usage: llm-diag proc PID | fincore | perf PID SECONDS | amdgpu | vram | dropcaches" >&2
         exit 2
       }
       num() { [[ "''${1:-}" =~ ^[0-9]+$ ]] || usage; }
@@ -113,6 +115,24 @@ let
             [ -f "$d/amdgpu_gem_info" ] || continue
             echo "== $d"
             head -c 20000 "$d/amdgpu_gem_info"
+          done
+          ;;
+        vram)
+          # VRAM per process and GPU, summed over its GEM objects, and
+          # what the driver reports for each llama-server (fdinfo). An
+          # independent check of mem_info_vram_used, which the monitor reads.
+          for d in /sys/kernel/debug/dri/0000:*/; do
+            [ -f "$d/amdgpu_gem_info" ] || continue
+            echo "== $(basename "$d")"
+            awk '/^pid/ { p = $2 " " $4 } / byte VRAM/ { s[p] += $2 }
+              END { for (k in s) printf "%8d MiB  pid %s\n", s[k] / 1048576, k }' "$d/amdgpu_gem_info" | sort -rn
+          done
+          # ROCm allocations (KFD) are not GEM objects of a DRM file, so
+          # they are missing above; fdinfo counts them.
+          for p in $(pgrep -x llama-server); do
+            echo "== llama-server $p (fdinfo drm-total-vram)"
+            awk '/^drm-pdev/ { d = $2 } /^drm-total-vram/ { s[d] += $2 }
+              END { for (k in s) printf "%8d MiB  %s\n", s[k] / 1024, k }' /proc/"$p"/fdinfo/* 2> /dev/null || true
           done
           ;;
         *) usage ;;

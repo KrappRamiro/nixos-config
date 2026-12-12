@@ -24,15 +24,16 @@ The configuration itself lives in:
 
 | Part | Details |
 |------|---------|
-| GPU | AMD Radeon RX 9070 (Navi 48, RDNA4), 16 GB GDDR6, about 640 GB/s, power cap up to 245 W. sysfs: `/sys/class/drm/card1/device`. |
-| iGPU | Radeon 610M in the CPU (Raphael), shown by Vulkan as a second device (`Vulkan1`). It shares system RAM, so it adds no memory bandwidth. |
+| GPU | AMD Radeon RX 9070 (Navi 48, RDNA4), 16 GB GDDR6, about 640 GB/s, power cap up to 245 W. PCI device `0x7550` at `0000:03:00.0`; its card number (`card1` today) can change between boots, so scripts find it by PCI ID. |
+| iGPU | Radeon 610M in the CPU (Raphael), `0000:13:00.0`. Since December 12, 2026 it drives the monitor (DP-5, 5120x1440 at 120 Hz), so the RX 9070 serves only the models (about 80 MiB of VRAM used at rest). Vulkan shows it as `Vulkan1` and ROCm as `ROCm1` (15.5 GB, shared system RAM); `--device ROCm0` keeps all model work on the RX 9070. It adds no memory bandwidth. |
 | CPU | AMD Ryzen 5 7600X, 6 cores, 12 threads. llama.cpp uses 6 threads. |
 | RAM | 2 x 16 GB DDR5-6000 CL30 (ADATA XPG, `AX5U6000C3016G`), dual channel, EXPO on: about 96 GB/s in theory, about 70 GB/s in practice. Already at full speed. |
 | Board | Gigabyte B650 AORUS ELITE AX. |
 | Disk | NVMe. Weights live in `/var/lib/llama-models` (about 17 GB per 27B Q4 model). |
 
-The desktop session uses about 1.2 GB of VRAM, so llama.cpp sees about
-15 GB free out of 16.3 GB.
+Until December 12, 2026 the desktop session used about 1.2 GB of the RX
+9070's VRAM; with the monitor on the iGPU, llama.cpp sees about 16.2 GB
+free out of 16.3 GB.
 
 ## Why the speed is what it is
 
@@ -141,7 +142,8 @@ finished. Vulkan copies the weights instead and never stalled.
 The fix is `--load-mode none` (weights read into RAM, not mapped), which
 the module adds to every model when `backend = "rocm"`. The n-gram table is
 still read lazily from the file, but only the CPU touches it. Same agent
-task, 40-minute limit, cold page cache (`~/.cache/local-llm-eval/rocm-ab*`):
+task, 40-minute limit, cold page cache (results copied to
+`~/.local/share/local-llm-eval/results/legacy/rocm-ab*`):
 
 | Variant | Runs | Requests | Prompt tokens/s, median | Generation, median | Disk reads | Stalled |
 |---------|------|----------|-------------------------|--------------------|------------|---------|
@@ -328,11 +330,11 @@ To debug a template:
 
 ## Evaluation
 
-> **Status:** the suite below replaced the earlier `run.sh` and three loose
-> briefs. The graders were checked against known runs, but no full
-> `suite.sh` run has finished yet. Results in
-> [Models and measured results](#models-and-measured-results) come from the
-> earlier, manual method (one run per task, graded by hand).
+> **Status:** the final check of December 11, 2026 (Qwen4, ROCm, 128k)
+> ran the whole suite: 25 of 28 runs passed. Results in
+> [Models and measured results](#models-and-measured-results) before the
+> suite come from the earlier, manual method (one run per task, graded by
+> hand).
 
 How it works, modeled on public benchmarks such as SWE-bench: many tasks,
 each run several times, each graded by a script, results in one CSV.
@@ -359,10 +361,24 @@ each run several times, each graded by a script, results in one CSV.
   `EVAL_TASKS` (tasks and profiles) and `EVAL_CACHE` (results) to local
   folders. Never commit those tasks here.
 - `suite.sh -m MODEL [-m MODEL] -r REPS [-t ID] -l LABEL` runs everything,
-  grades each run and appends a row to `$EVAL_CACHE/results.csv`.
-  `report.sh` prints the pass rate per model and label with a 95% Wilson
-  interval, and per task. Three repetitions per task is the minimum to see
-  variance; intervals that overlap mean no proven difference.
+  grades each run and appends a row to `$EVAL_DATA/results.csv`. Each row
+  also records the repository commit (`-dirty` if tracked files changed)
+  and `server`, an id of the llama-server that answered: its flags, model
+  and llama.cpp version are in `$EVAL_DATA/servers.jsonl`. The run folder
+  (brief, agent transcript summary, patch, report, about 30 KB) is copied
+  to `$EVAL_DATA/runs/`. `report.sh` prints the pass rate per model and
+  label with a 95% Wilson interval, the average time to result and tokens
+  generated, and the same per task; `BY=server report.sh` groups by the
+  real server configuration instead of the hand-written label. Three
+  repetitions per task is the minimum to see variance; intervals that
+  overlap mean no proven difference.
+- Where results live: `$EVAL_DATA`, by default
+  `~/.local/share/local-llm-eval/results` (results.csv, servers.jsonl,
+  runs/, monitor/, bench/, ctx-test/, night/, speed.jsonl). Results from
+  before December 12, 2026 were copied there, with the old loose logs in
+  `legacy/`. `$EVAL_CACHE` (`~/.cache/local-llm-eval`) only holds what can
+  be rebuilt: base clones and scratch output. Private tasks use their own
+  pair, for example `EVAL_DATA=~/.local/share/local-llm-eval/work-results`.
 
 Hand-written tasks and their expected answers:
 
@@ -375,14 +391,28 @@ Hand-written tasks and their expected answers:
   thinkpad, `kanshi`, `steam` and `batteryAlarm`. This task catches the
   tool result order bug.
 
-Run it in the background, with the monitor next to it (one task run takes
-4 to 15 minutes on the 27B):
+Run it in the background under the monitor (one task run takes 1 to 15
+minutes):
 
 ```bash
-docs/local-llm/eval/suite.sh -m qwen3.8-27b -r 3 -l q4-96k-medium
-OUT=~/.cache/local-llm-eval docs/local-llm/eval/monitor.sh &  # stop it by PID when done
-docs/local-llm/eval/report.sh
+docs/local-llm/eval/monitor.py -l q4-128k -- docs/local-llm/eval/suite.sh -m qwen4-35b-a3b -r 3 -l q4-128k
+docs/local-llm/eval/report.sh            # or BY=server ... report.sh
+docs/local-llm/eval/summary.py ~/.local/share/local-llm-eval/results/monitor/<folder>
 ```
+
+To test a placement that is not deployed (a context size, expert layers
+in RAM), `night.sh` runs the whole sequence against a server started by
+hand on port 5899, so llama-swap's config stays as it is: `ctx-test.sh`
+(25k-token prompt and the 1.5 GB VRAM margin, with an optional fallback
+placement), one long agent task, then the suite, all under one monitor
+with the watchdog:
+
+```bash
+LONG_TASK=<a 40-minute task> REPS=1 docs/local-llm/eval/night.sh qwen4-35b-a3b 204800 32 131072 28
+```
+
+Private tasks come in through `EVAL_TASKS`, `EVAL_DATA` and `EVAL_CACHE`,
+so their names never enter the repository.
 
 Exit codes say nothing about correctness: every run in the tables above
 exited 0, including the wrong ones. Only the grader's verdict counts.
@@ -393,22 +423,36 @@ prefix, so a run's time is mostly generation.
 
 ## Speed benchmark
 
-For raw speed use `speed.sh MODEL.gguf [DEPTH] [llama-bench args]`: it runs
-`llama-bench` with the server's layer placement, 5 repetitions, at an empty
-context and at DEPTH tokens of context, and reports mean and standard
-deviation. (Written, not yet run to completion.)
+Every benchmark starts the configuration llama-swap really runs:
+`llama_args.py MODEL` reads the model's command from the generated
+llama-swap config (device, `--load-mode`, context, `--n-cpu-moe`, `-ot`,
+template, sampling), and each script applies its overrides on top. So a
+change to `modules/nix/local-llm.nix` reaches the benchmarks after a
+deploy, with nothing to keep in sync by hand. All three unload the model
+llama-swap serves first.
 
-For speculative decoding, which `llama-bench` does not measure,
-`docs/local-llm/eval/bench.sh` starts its own `llama-server` on port 5899
-with the flags you give, sends two prompts, and records tokens per second
-and draft acceptance. Unload the model llama-swap is serving first:
+For raw speed use `speed.sh MODEL [DEPTH] [llama-bench args]`: it runs
+`llama-bench` with the server's placement mapped to llama-bench flags, 5
+repetitions, at an empty context and at DEPTH tokens of context, and
+reports mean and standard deviation. Extra arguments win, for example
+`speed.sh qwen4 32768 -ncmoe 28`. Lines go to `$EVAL_DATA/speed.jsonl`
+with the command and the repository commit.
+
+For speculative decoding and other server-only settings, which
+`llama-bench` does not measure, `bench.sh MODEL "name=[FLAG VALUE ...]"
+...` starts the deployed command with each variant's overrides on port
+5899, sends three prompts under `monitor.py`, and records tokens per
+second and draft acceptance in `$EVAL_DATA/bench/<date>/bench.jsonl`, plus
+a resource summary per variant. An override value `DROP` removes a flag:
 
 ```bash
-curl -s -H "Authorization: Bearer $(cat /var/lib/llama-models/api-key)" 127.0.0.1:8091/unload
-docs/local-llm/eval/bench.sh /var/lib/llama-models/Qwen3.8-27B-UD-Q4_K_XL.gguf \
-  hosts/desktop/qwen3.8-chat-template.jinja \
-  "base=--ctx-size 98304" "ngram=--ctx-size 98304 --spec-type ngram-mod"
+docs/local-llm/eval/bench.sh qwen4 "deployed=" "nomtp=--spec-type DROP --spec-draft-n-max DROP"
 ```
+
+`ctx-test.sh MODEL CTX NCMOE [PROMPT_TOKENS]` checks a placement before it
+is deployed: one prompt of about 25k tokens (measured with the server's
+tokenizer), peak VRAM sampled every second, exit 3 when less than 1.5 GB
+stays free.
 
 P1 measures output that repeats the context, the best case for speculative
 decoding; P2 measures new text with thinking on, the common case for
@@ -417,17 +461,65 @@ share the GPU and both results are wrong.
 
 ## Monitoring
 
-`monitor.sh` samples these every 5 seconds. What each one tells you:
+`monitor.py` samples the hardware every second and follows the server
+log. Each start writes a new folder in `$EVAL_DATA/monitor/` and never
+touches an earlier one:
 
-| Signal | Source | What it means here |
-|--------|--------|--------------------|
-| GPU busy % | `card1/device/gpu_busy_percent` | About 20% during 27B generation: the GPU waits for the layers in RAM. 60 to 85% during prompt processing. |
-| VRAM used | `mem_info_vram_used` | Near 15.5 GB when a 27B model is loaded. Close to full is expected with `--fit`. |
-| GPU power | `hwmon*/power1_average` | About 75 W during generation out of 245 W, another sign it waits. |
-| llama-server CPU % | `ps -o %cpu` | About 460% (6 threads, spinning on memory). |
-| iowait | `/proc/stat` | **Misleading here.** Ghostty threads wait in `io_cqring_wait` (io_uring), which the kernel counts as iowait. Check real disk reads with `vmstat` (`bi` column) and `/proc/pressure/io` per cgroup before blaming the disk. |
-| RAM used | `free -m` | On ROCm llama-server reads the CPU layers into RAM (about 15 GB for Qwen4, up to 19 GB with the prompt cache). |
-| Disk reads | `vmstat 5` (`bi`) | Near 0 once a model is loaded. A steady 100 MB/s or more means weights are being read back from disk: the ROCm mmap stall. |
+```bash
+docs/local-llm/eval/monitor.py -l LABEL -- COMMAND ...   # stops when COMMAND ends
+docs/local-llm/eval/monitor.py -l LABEL &                # stop it with kill PID
+```
+
+It writes `samples.csv` (one row per second), `requests.csv` (one row per
+finished request, from the `print_timing` lines of the llama-swap journal,
+or of `--server-log FILE` for a server started by hand), `servers.jsonl`
+(every llama-server it sees: flags, model, context, `--n-cpu-moe`,
+llama.cpp version and build), `meta.json` (host, commit, command) and
+`events.log`. It is also the VRAM watchdog: with less than 300 MiB free
+(`-w`) for 5 seconds it unloads llama-swap's model and kills any
+llama-server the user started by hand.
+
+`summary.py DIR [DIR ...]` reads one or more monitor folders and prints one
+column per folder, so configurations can be compared side by side; `-r`
+adds one line per request. It shows where the wall time went (prompt
+processing, generation, and the rest: tools, the client, waiting), the
+tokens generated per request (median, p90, maximum: long thinking shows
+here and not in tokens per second), prompt and generation speed, peak
+and minimum free VRAM, VRAM growth per minute while one server stays
+loaded (the HIP pool creep), RAM, swap and llama-server memory, and the
+hardware use during the prompt and the generation phase of each request
+(joined by time). Its `limit` line is a hint read from those numbers:
+`CPU/RAM` (the expert layers in RAM set the pace, normal with
+`--n-cpu-moe`), `GPU`, `RAM` (memory pressure) or `disk`.
+
+| Signal | Source | Interval | What it tells you |
+|--------|--------|----------|-------------------|
+| `gpu_busy` | RX 9070 `gpu_busy_percent`, found by PCI ID `0x7550` | mean of 10 reads per second | 80 to 95% during Qwen4 prompt processing; about 50% during generation, because the GPU waits for the experts computed on the CPU. The value is instantaneous and jumps, so one read per second is noise. |
+| `gpu_mem_busy` | `mem_busy_percent` | mean of 10 reads | VRAM controller load: about 16% during Qwen4 generation, so VRAM bandwidth is not the limit. |
+| `vram_mib`, `vram_free_mib` | `mem_info_vram_used` and `_total` | 1 s | Peak and margin. The first large prompt after a load adds about 550 MiB of compute buffers (13.2 to 13.75 GB on Qwen4 128k). Matches `sudo llm-diag vram`: sysfs is llama-server's fdinfo plus about 200 MiB the driver keeps outside any process. |
+| `gtt_mib` | `mem_info_gtt_used` | 1 s | System RAM mapped for the GPU. |
+| `gpu_power_w`, `sclk_mhz`, `mclk_mhz` | hwmon `power1_average`, `freq1_input`, `pp_dpm_mclk` | 1 s | About 80 W of 245 W during generation: another sign the GPU waits. |
+| `temp_edge_c`, `temp_junction_c`, `temp_mem_c` | hwmon labels edge, junction, mem | 1 s | Throttling check in long runs. |
+| `igpu_busy`, `igpu_vram_mib`, `igpu_gtt_mib` | iGPU (`0000:13:00.0`) | busy: mean of 10 reads | What the desktop costs now that the iGPU drives it. |
+| `cpu_pct`, `iowait_pct` | `/proc/stat` deltas | 1 s | `cpu_pct` 100 means every thread busy. **iowait is misleading here** (see below). |
+| `cpu_mhz`, `cpu_temp_c` | `scaling_cur_freq` mean, k10temp `Tctl` | 1 s | Clock drops or heat during long CPU-bound generation. |
+| `llama_cpu_pct` | `/proc/PID/stat` utime+stime deltas | 1 s | 100 = one thread. About 480 to 520% during Qwen4 generation (6 threads on the experts in RAM), about 190% during prompts. `ps -o %cpu` is the average since the process started, not the current use. |
+| `llama_rss_anon_mib`, `llama_rss_file_mib` | `/proc/PID/status` | 1 s | Weights read into RAM (`--load-mode none`, anon) versus mapped from the file (file). About 17 GB anon for Qwen4. |
+| `llama_majflt_s` | `/proc/PID/stat` major faults | 1 s | Pages read back from disk: the mmap stall shows here first. |
+| `mem_avail_mib`, `mem_used_mib`, `page_cache_mib` | `/proc/meminfo` | 1 s | Available, not free, is what matters: under about 1 GB the kernel starts swapping or killing. |
+| `swap_used_mib`, `zram_orig_mib`, `zram_compr_mib`, `swapin_pages_s` | meminfo, `/sys/block/zram0/mm_stat`, `/proc/vmstat` `pswpin` | 1 s | zram use and pages coming back from it. |
+| `disk_read_mbs`, `disk_write_mbs` | `/sys/block/nvme*/stat` sectors | 1 s | Real NVMe reads (zram not counted). A steady 100 MB/s or more during generation means weights are read back from disk. |
+| `psi_mem_some`, `psi_mem_full` | `/proc/pressure/memory` total deltas | 1 s | Share of the second that some or all tasks waited for memory, system-wide. |
+| `llama_psi_*` (cpu, mem, io) | `cpu/memory/io.pressure` of llama-server's cgroup (`/proc/PID/cgroup`) | 1 s | The same for llama-server only. Servers started by `ctx-test.sh` and `bench.sh` get their own systemd scope for this. |
+| per request: `pp_tps`, `tg_tps`, `prompt_n`, `gen_n`, `ctx_tokens`, `draft_ok/draft_n`, `slot_reuse` | `print_timing`, `stop processing`, `selected slot` lines | each request | Speed per request, context size, draft acceptance, and whether the prompt cache was reused (`LCP`) or the prompt processed from scratch (`LRU`). |
+
+Not measured: CPU memory bandwidth (AMD's data fabric counters need root
+and `perf` setup); generation speed with experts in RAM is the indirect
+measure. The system-wide io pressure (`/proc/pressure/io`) is left out on
+purpose: Ghostty's io_uring threads wait in `io_cqring_wait`, which the
+kernel counts as io waiting, so it reads about 80% with no disk reads at
+all, the same trap as iowait. Use the llama-server cgroup's io pressure
+and `disk_read_mbs`.
 
 `llm-diag` (`modules/nix/local-llm.nix`) shows what a normal user cannot
 see, because llama-server runs as user `llama`. It runs with `sudo` and no
@@ -437,16 +529,21 @@ password, and takes only fixed actions:
   every thread (also works on kworkers).
 - `sudo llm-diag perf PID SECONDS`: where the process spends CPU time.
 - `sudo llm-diag fincore`: how much of each model file is in the page cache.
-- `sudo llm-diag amdgpu`: GPU memory allocations per process.
+- `sudo llm-diag amdgpu`: GPU memory allocations per process (raw GEM
+  objects, cut at 20 KB per GPU).
+- `sudo llm-diag vram`: VRAM per process and GPU, and for each llama-server
+  the total from its fdinfo. ROCm (KFD) allocations are not GEM objects,
+  so only the fdinfo line shows the model's VRAM; use it to check
+  `vram_mib`.
 - `sudo llm-diag dropcaches`: empty the page cache, so a benchmark starts
   cold.
 
 To test server flags with real agent tasks without touching llama-swap,
 start `llama-server` by hand on port 5899 and point one run at it:
-`CLAUDE_LOCAL_URL=http://127.0.0.1:5899 claude-local-task ...`. The A/B
-script used for the table above is in
-`~/.cache/local-llm-eval/rocm-ab.sh` (not in the repo, it names private
-tasks).
+`CLAUDE_LOCAL_URL=http://127.0.0.1:5899 claude-local-task ...`, or
+`suite.sh` with that variable set (`night.sh` does this). `llama_args.py
+MODEL --port 5899 -- FLAG VALUE ...` prints the deployed command with
+overrides.
 
 The llama-swap journal has the most useful numbers:
 
@@ -470,7 +567,10 @@ Each of these happened at least once while tuning this setup.
 |---------|--------------|-----------------|
 | Trusting the exit code of an eval run | Every run exited 0, including the wrong answers. | Check each answer against the expected one in [Evaluation](#evaluation), and apply T1 patches in a clone. |
 | Blaming the model for a wrong answer | Both 27B models swapped the hosts in T3; the cause was the chat template. | Before you drop a model, read the agent transcript and check what the tools returned and in which order. |
-| Reading iowait as disk load | Up to 40% iowait with no disk reads, caused by Ghostty's io_uring threads. | Check `vmstat` `bi` and `/proc/pressure/io` per cgroup first. |
+| Reading iowait or system io pressure as disk load | Up to 40% iowait, and `/proc/pressure/io` about 80% "full", with no disk reads: Ghostty's io_uring threads count as waiting for io. | Check `disk_read_mbs` and the llama-server cgroup's io pressure (`llama_psi_io_*`), as `monitor.py` does. |
+| Reading `gpu_busy_percent` once per second | The value is instantaneous: the iGPU read 0, 94, 0 within one second at rest. | Average several reads per sample (`monitor.py` takes 10 per second). |
+| Reading `ps -o %cpu` as current CPU use | It is the average since the process started, so a long-loaded server shows a low, flat number. | Use deltas of `/proc/PID/stat` (`llama_cpu_pct`). |
+| Judging a slow agent by tokens per second | A session with normal speed (45 to 60 tokens/s) still took minutes per step because the model wrote about 15k thinking tokens in one turn. | Look at the tokens generated per request and the time split in `summary.py`, and at `avg tok` in `report.sh`. |
 | Reading low GPU busy as wasted GPU | About 20% busy is the GPU waiting for the layers in RAM. | Compare generation and prompt speed in the journal; only fitting more layers in VRAM helps. |
 | Benchmarking while llama-swap serves a model, or during an eval | Both compete for VRAM and GPU; numbers are wrong or the server fails to load. | `curl .../unload` first, and run one test at a time. |
 | Changing two variables in one comparison without saying so | You cannot tell which one changed the result. | Change one setting per run. If you must combine (for example, context and reasoning effort), say which one affects quality and which only speed. |
@@ -485,7 +585,7 @@ Each of these happened at least once while tuning this setup.
 | Letting a local agent edit the real repository | An early `git worktree` setup let the agent write outside its copy. | `claude-local-task` now uses a shared clone inside a bubblewrap sandbox; keep it that way and check `git status` after runs. |
 | Trusting a one-minute benchmark for a backend change | `bench.sh` showed ROCm 3.8 times faster on prompts, but in 40-minute agent runs it stalled every time (mmap, see [Long agent runs on ROCm](#long-agent-runs-on-rocm-mmap-stalls-the-gpu)). | Before switching backend or load mode, run at least one real agent task to its end, watching disk reads (`vmstat` `bi`) and the speed of each request. |
 | Passing `-ot` (for example `-ot per_layer_token_embd=CPU` for Qwen4's n-gram table) and expecting `--fit` to place layers | llama.cpp prints `tensor_buft_overrides already set by user` and turns `--fit` off: every layer goes to the GPU and VRAM overflows, so the first Qwen4 benchmark was wrong. | With `-ot`, place layers yourself: `--fit off -ngl 99 --n-cpu-moe N`, and measure peak VRAM on a 25k-token prompt. |
-| Running ROCm with VRAM nearly full | Vulkan spills to system RAM; ROCm fails instead (`CUBLAS_STATUS_INTERNAL_ERROR`), and because the RX 9070 also drives the monitor, sway got `Not enough memory for command submission`, a GPU reset and a black screen (8 December 2026). VRAM also grows about 0.8 GB while a large prompt is processed. | Keep at least 1.5 GB free at peak: sample `mem_info_vram_used` every second during a 25k-token prompt before deploying a new placement. Long unattended runs use a watchdog that unloads the model under 300 MiB free (`gpu-mem.log`). |
+| Running ROCm with VRAM nearly full | Vulkan spills to system RAM; ROCm fails instead (`CUBLAS_STATUS_INTERNAL_ERROR`), and because the RX 9070 also drives the monitor, sway got `Not enough memory for command submission`, a GPU reset and a black screen (8 December 2026). VRAM also grows about 0.8 GB while a large prompt is processed. | Keep at least 1.5 GB free at peak: run `ctx-test.sh` (25k-token prompt, 1 s samples) before deploying a new placement. Long unattended runs go under `monitor.py`, whose watchdog unloads the model under 300 MiB free. |
 | Worrying that a deploy breaks a running eval | `just deploy` restarts llama-swap only when its config changes. | Deploying unrelated changes during an eval is safe; a change to `local-llm` models is not. |
 
 Harmless messages you can ignore: `[claude-code:unrecognized_model]` from
@@ -507,12 +607,12 @@ including the local model's, run as this user.
 - **Finish the 27B baseline on the private tasks**, and give it a second run
   per public task, if a closer comparison is ever needed. Qwen4 already
   wins on both quality and speed.
-- **Free VRAM for the models.** The desktop takes about 710 MB of the RX
-  9070's VRAM: sway 277 MB, the wpaperd wallpaper 259 MB, Ghostty 122 MB.
-  A static wallpaper (swaybg) would free about 250 MB. Moving the monitor
-  to the motherboard's video output (the iGPU) would free all of it and
-  keep a VRAM overflow from taking the screen down; check first that the
-  board's output drives the CRG9 at 5120x1440 and its refresh rate.
+- **Use the VRAM the desktop freed.** Since December 12, 2026 the monitor
+  is on the iGPU and the RX 9070 serves only the models. Test 200k with
+  `--n-cpu-moe 32` (fallback 128k with 28) with `night.sh`, and check
+  whether the VRAM growth of long ROCm runs (HIP legacy pool,
+  `GGML_HIP_NO_VMM`) still matters: `summary.py` reports it in MiB per
+  minute.
 - **Test KV cache precision on Qwen4.** `q8_0/q4_0` or `q4_0/q4_0` (the
   per-model `cacheTypeK`/`cacheTypeV` options) would leave room for fewer
   expert layers in RAM or a larger context; measure quality with the eval

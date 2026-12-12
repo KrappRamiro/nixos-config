@@ -7,8 +7,22 @@ SELF_REPO=$(git -C "$EVAL_DIR" rev-parse --show-toplevel)
 # this public repository) live in a folder outside it: set EVAL_TASKS.
 # shellcheck disable=SC2034 # used by the scripts that source this file
 TASKS_DIR=${EVAL_TASKS:-$EVAL_DIR/tasks}
+# CACHE holds what can be rebuilt (base clones, scratch output). DATA holds
+# results to compare months later (results.csv, copies of the runs, monitor
+# folders, benchmarks): keep it out of ~/.cache. Private tasks set both.
 CACHE=${EVAL_CACHE:-$HOME/.cache/local-llm-eval}
-mkdir -p "$CACHE"
+# shellcheck disable=SC2034 # used by the scripts that source this file
+DATA=${EVAL_DATA:-$HOME/.local/share/local-llm-eval/results}
+mkdir -p "$CACHE" "$DATA"
+
+# repo_commit: short commit of this repository, with -dirty if tracked
+# files changed, so a result says which scripts and config produced it.
+repo_commit() {
+  local c
+  c=$(git -C "$SELF_REPO" rev-parse --short HEAD)
+  git -C "$SELF_REPO" diff --quiet HEAD -- || c="$c-dirty"
+  echo "$c"
+}
 
 # task_repo TASK_JSON: the repository a task runs in (default: this one).
 task_repo() { jq -r --arg d "$SELF_REPO" '.repo // $d' "$1"; }
