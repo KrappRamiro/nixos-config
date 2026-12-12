@@ -16,6 +16,9 @@
     "research-orchestrator@claude-skills-nix": true,
     "research-summarizer@claude-skills-nix": true,
     "llm-wiki@claude-skills-nix": true,
-    "markdown-html-skills@claude-skills-nix": true
+    "markdown-html-skills@claude-skills-nix": true,
+    "slo-architect@claude-skills-nix": true,
+    "chaos-engineering@claude-skills-nix": true,
+    "codspeed@codspeed": true
   }
 }
