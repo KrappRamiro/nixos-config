@@ -16,6 +16,10 @@ Traps hit in past sessions, in the Bash tool on these machines:
   pattern appears in the command, and kills it. Kill by PID from `pgrep`.
 - zsh does not word-split `$VAR`: `kill $PIDS` with spaces fails. Write the
   PIDs out or use an array.
+- `git stash push --keep-index -u -- <paths>` errors on untracked paths
+  but still stashes the whole tree. To commit part of the work, stage it
+  and commit; don't stash the rest. If it happened, `git stash apply`
+  restores it.
 - Write scratch scripts with the Write tool, not a heredoc inside a long
   command: if that command is killed, the file is never written.
 - Read a file with the Read tool before editing it, even after `cat`.
