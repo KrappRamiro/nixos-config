@@ -170,6 +170,10 @@
           "--temp 1.0"
           "--top-p 0.95"
           "--min-p 0"
+          # The card's setting for repetitive output: without it the smoke
+          # test looped on the same tool call (ls of a misspelled folder)
+          # for 9 minutes.
+          "--repeat-penalty 1.05"
           "--fit-target 2048"
         ];
       };
