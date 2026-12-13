@@ -128,6 +128,47 @@
           "--spec-draft-n-max 2"
         ];
       };
+      # Candidates for a fast model that fits in VRAM, under test since
+      # 2026-12-12 (docs/local-llm/README.md, Overnight runs). Not used by
+      # default. --fit stays on: it moves experts to RAM only if the 128k
+      # context does not fit, keeping 2 GiB free for the ROCm margin.
+      #
+      # OpenAI gpt-oss 20B: MoE, 3.6B active, MXFP4 as released. Sampling
+      # (temperature 1, top-p 1) from openai/gpt-oss-20b generation_config.
+      # Reasoning effort is low/medium/high through the harmony template;
+      # high is the level OpenAI reports SWE-bench at. Native 128k context.
+      gpt-oss-20b = {
+        repo = "ggml-org/gpt-oss-20b-GGUF";
+        rev = "41e8a94d15d62070b36cf4553a0250717ecf46b8";
+        file = "gpt-oss-20b-MXFP4.gguf";
+        contextSize = 131072;
+        aliases = [ "gpt-oss" ];
+        extraArgs = [
+          "--temp 1.0"
+          "--top-p 1.0"
+          "--top-k 0"
+          "--min-p 0"
+          "--reasoning-effort high"
+          "--fit-target 2048"
+        ];
+      };
+      # OpenBMB MiniCPM5 15B-A2.5B: MoE, Q4_K_M (Q8_0 is 16 GB, no room for
+      # the KV cache). Needs llama.cpp b12847 or later. Thinking-mode
+      # sampling and --min-p 0 (llama.cpp's 0.05 default causes repetition)
+      # from the model card openbmb/MiniCPM5-15B-A2.5B-GGUF.
+      minicpm5-15b-a2_5b = {
+        repo = "openbmb/MiniCPM5-15B-A2.5B-GGUF";
+        rev = "9f0e57b2c67d789c4d746ea10090653fa37886c9";
+        file = "MiniCPM5-15B-A2.5B-Q4_K_M.gguf";
+        contextSize = 131072;
+        aliases = [ "minicpm5" ];
+        extraArgs = [
+          "--temp 1.0"
+          "--top-p 0.95"
+          "--min-p 0"
+          "--fit-target 2048"
+        ];
+      };
     };
   };
 }

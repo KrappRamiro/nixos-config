@@ -214,6 +214,10 @@ in
         qwen = 131072;
         "qwen4-35b-a3b" = 131072;
         qwen4 = 131072;
+        gpt-oss-20b = 131072;
+        gpt-oss = 131072;
+        minicpm5-15b-a2_5b = 131072;
+        minicpm5 = 131072;
       };
       description = ''
         Context window (tokens) of each model name, matching the
