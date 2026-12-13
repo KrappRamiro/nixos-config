@@ -42,6 +42,9 @@ Options:
   -e NAME=VALUE Extra environment variable for claude-local (repeatable),
                 for example -e CLAUDE_LOCAL_URL=http://127.0.0.1:5899 or
                 -e CLAUDE_LOCAL_CONFIG_DIR=/path/to/test-config.
+                -e CLAUDE_LOCAL_TRUST_RUN=1 trusts this run's copy in that
+                config (loads project settings and imported rules, as an
+                interactive session does).
   -h            Show this help.
 
 The agent runs in a bubblewrap sandbox: everything under your home folder
@@ -206,6 +209,22 @@ if ! flock -n 9; then
   echo "claude-local-task: waiting for an earlier run to finish..." >&2
   flock 9
 fi
+
+# Test hook for the eval suite: -e CLAUDE_LOCAL_TRUST_RUN=1 marks this run's
+# copy as trusted, with external CLAUDE.md imports approved, in the config
+# folder's .claude.json. Claude Code trusts only the exact folder, and
+# without trust -p skips the project's .claude/settings.json (output style)
+# and every imported file (global rules), so a run would not get the
+# context an interactive session gets. Meant for a test config folder.
+for kv in "${extra_env[@]}"; do
+  if [ "$kv" = CLAUDE_LOCAL_TRUST_RUN=1 ]; then
+    cj="$config_dir/.claude.json"
+    [ -s "$cj" ] || echo '{"hasCompletedOnboarding": true}' > "$cj"
+    jq --arg p "$wt" '.projects[$p] += {hasTrustDialogAccepted: true,
+      hasClaudeMdExternalIncludesApproved: true,
+      hasClaudeMdExternalIncludesWarningShown: true}' "$cj" > "$cj.tmp" && mv "$cj.tmp" "$cj"
+  fi
+done
 
 status=0
 (
