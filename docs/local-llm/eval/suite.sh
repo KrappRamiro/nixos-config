@@ -32,6 +32,8 @@
 # After 3 of them in a row the suite stops with exit code 10, so a dead
 # server does not fill results.csv with empty rows; rerun with -R.
 #
+# EVAL_TIMEOUT (minutes) overrides every task's own time limit.
+#
 # Runs are grouped by model so llama-swap loads each model once. Several
 # hours for a full suite: start it in the background, under nohup or tmux.
 # Read the results with report.sh.
@@ -70,7 +72,7 @@ for m in "${MODELS[@]}"; do
     kind=$(jq -r .kind "$J"); base=$(jq -r .base "$J"); repo=$(task_repo "$J")
     B=$CACHE/bases/$(basename "$repo")-$base
     [ -d "$B/.git" ] || clone_at "$repo" "$base" "$B" >> "$LOG" 2>&1
-    args=(-m "$m" -t "$(jq -r '.timeout // 40' "$J")" -f "$T/brief.md")
+    args=(-m "$m" -t "${EVAL_TIMEOUT:-$(jq -r '.timeout // 40' "$J")}" -f "$T/brief.md")
     if [ "$kind" = research ]; then
       args+=(-r)
     else

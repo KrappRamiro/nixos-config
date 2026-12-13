@@ -25,7 +25,9 @@ KEY=$(cat /var/lib/llama-models/api-key)
 curl -s -H "Authorization: Bearer $KEY" 127.0.0.1:8091/unload > /dev/null
 sleep 3
 
-mapfile -t cmd < <("$EVAL_DIR/llama_args.py" "$MODEL" --port $PORT -- --ctx-size "$CTX" --n-cpu-moe "$NC" --alias "$MODEL")
+# EXTRA: more FLAG VALUE overrides, for example EXTRA="--cache-type-k q8_0".
+# shellcheck disable=SC2086 # EXTRA is split on purpose
+mapfile -t cmd < <("$EVAL_DIR/llama_args.py" "$MODEL" --port $PORT -- --ctx-size "$CTX" --n-cpu-moe "$NC" --alias "$MODEL" ${EXTRA:-})
 [ ${#cmd[@]} -gt 0 ] || exit 1
 printf '%s\n' "${cmd[*]}" > "$OUT/server.cmd"
 # Own systemd scope, so monitor.py reads this server's own pressure (PSI).
