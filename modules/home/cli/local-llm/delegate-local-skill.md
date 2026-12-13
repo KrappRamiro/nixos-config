@@ -64,9 +64,6 @@ switching costs about 10 to 30 seconds, so group runs by model.
 | `-m` | Model | Speed | Use for |
 |------|-------|-------|---------|
 | (default) `qwen` or `qwen4` | Qwen4-35B-A3B MoE, Q4, 128k context | ~45 to 58 tokens/s, prompts ~1750 tokens/s | Everything: research, multi-file edits. Passed 26 of 28 eval runs on this repo and 5 of 6 on larger private codebases. |
-| `qwen-27b` | Qwen3.8-27B dense, Q4, 96k context | ~8 tokens/s | Second opinion only: passed 8 of 15 eval runs, slower and weaker than Qwen4. |
-| `qwen-fast` | Qwen3.6-35B-A3B MoE, Q4, 200k context | ~47 tokens/s | When a task needs more than 128k of context. Older and weaker than Qwen4. |
-| `gemma` | Gemma 4 26B-A4B, IQ4_XS | ~115 tokens/s | Fast second opinion; not evaluated on agent tasks. |
 
 A typical run on the default model takes 2 to 15 minutes, so start runs in the background.
 

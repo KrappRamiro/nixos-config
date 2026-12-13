@@ -195,7 +195,7 @@ in
       default = "qwen4-35b-a3b";
       description = ''
         Default model (Qwen4 MoE, best quality and fast). CLAUDE_LOCAL_MODEL
-        or `claude-local-task -m` override it, for example with `qwen-27b`.
+        or `claude-local-task -m` override it, for example with another model name.
       '';
     };
 
@@ -211,17 +211,9 @@ in
       type = lib.types.attrsOf lib.types.ints.positive;
       # Same sizes as `contextSize` in hosts/desktop/configuration.nix.
       default = {
-        "qwen3.6-35b-a3b" = 204800;
-        qwen-fast = 204800;
-        "qwen3.8-27b" = 98304;
         qwen = 131072;
-        qwen-27b = 98304;
         "qwen4-35b-a3b" = 131072;
         qwen4 = 131072;
-        "gemma-4-26b-a4b" = 65536;
-        gemma = 65536;
-        "deepseek-r1-0528-qwen3-8b" = 32768;
-        deepseek = 32768;
       };
       description = ''
         Context window (tokens) of each model name, matching the

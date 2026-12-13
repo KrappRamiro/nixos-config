@@ -71,7 +71,7 @@
   };
 
   # Self-hosted LLMs for coding agents (llama-swap + llama.cpp on the RX 9070).
-  # API on port 8091, reachable from the home LAN only. Weights (about 41 GB)
+  # API on port 8091, reachable from the home LAN only. Weights (about 36 GB)
   # are downloaded to /var/lib/llama-models by the llama-models service.
   local-llm = {
     enable = true;
@@ -83,70 +83,12 @@
     backend = "rocm";
     lanSubnet = "192.168.1.0/24";
     models = {
-      # Fast coding model. MoE with 3B active parameters: llama.cpp keeps the
-      # attention layers on the GPU and moves the experts that do not fit
-      # into RAM (--fit, on by default). About 47 tokens/s with the 200k
-      # context (60 with 128k). Got one of three
-      # test questions wrong where the 27B was right.
-      "qwen3.6-35b-a3b" = {
-        repo = "unsloth/Qwen3.6-35B-A3B-GGUF";
-        file = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
-        contextSize = 204800;
-        aliases = [ "qwen-fast" ];
-        extraArgs = [
-          "--temp 0.6"
-          "--top-p 0.95"
-          "--top-k 20"
-          "--min-p 0"
-          # Bigger batches: the experts kept in RAM are copied to the GPU
-          # once per batch, so prompt processing is about twice as fast.
-          "--batch-size 2048"
-          "--ubatch-size 2048"
-          # Results of parallel tool calls in call order (see the comment at
-          # the end of the file).
-          "--chat-template-file ${./qwen3.6-chat-template.jinja}"
-        ];
-      };
-      # Previous default. Dense: all 27B parameters work on every token. On
-      # the eval suite it passed 8 of 15 runs where Qwen4 passed 26 of 28. Slow because the weights do not fit in VRAM:
-      # 48 of 65 layers are on the GPU and the rest read from RAM, which is
-      # the limit (DDR5-6000 is already at full speed). Generation is about
-      # 9 tokens/s with this 96k context, 7 with 200k; no agent request has
-      # gone over 63k. Thinking-mode sampling from the model card.
-      "qwen3.8-27b" = {
-        repo = "unsloth/Qwen3.8-27B-GGUF";
-        file = "Qwen3.8-27B-UD-Q4_K_XL.gguf";
-        contextSize = 98304;
-        aliases = [ "qwen-27b" ];
-        extraArgs = [
-          "--temp 1.0"
-          "--top-p 0.95"
-          "--top-k 20"
-          "--min-p 0"
-          # The template defaults to xhigh, which thought 2 to 4 times longer
-          # on our tasks than medium did, for the same answers.
-          "--reasoning-effort medium"
-          # Fixed copy of the upstream template, see the comments at the end
-          # of the file: a system message after the first turn no longer
-          # throws (every claude-local request failed with HTTP 500), and
-          # results of parallel tool calls are given in the order of the
-          # calls (the model mixed them up when they came back reordered).
-          "--chat-template-file ${./qwen3.8-chat-template.jinja}"
-          # Speculative decoding from n-grams already in the context: when
-          # the output repeats it (edits, rewritten files) generation is
-          # about 5x faster, and prompt processing does not slow down. MTP
-          # (--spec-type draft-mtp) added little on top and halved prompt
-          # speed in our benchmark.
-          "--spec-type ngram-mod"
-          # --fit leaves 2 GiB free instead of 1: with 1 the peak reached
-          # 15.7 GB on a 25k prompt, too close to full on ROCm.
-          "--fit-target 2048"
-        ];
-      };
       # Qwen4 MoE: 35B parameters, 3B active per token, plus a 20B n-gram
       # table (the second GGUF part) read from RAM a few rows per token.
-      # Default: passed 26 of 28 eval runs (qwen3.8-27b: 8 of 15) and
-      # generates about 5 times faster. See docs/local-llm/README.md.
+      # Default: passed 26 of 28 eval runs (the dense Qwen3.8-27B it
+      # replaced: 8 of 15) and generates about 5 times faster. Older models
+      # (Qwen3.6-35B-A3B, Qwen3.8-27B, Gemma 4, DeepSeek-R1 8B) were removed
+      # on 2026-12-12 to free disk. See docs/local-llm/README.md.
       "qwen4-35b-a3b" = {
         repo = "unsloth/Qwen4-35B-A3B-GGUF";
         file = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
@@ -184,30 +126,6 @@
           # about 1.5x faster generation in our benchmark.
           "--spec-type draft-mtp"
           "--spec-draft-n-max 2"
-        ];
-      };
-      # MoE with 4B active parameters. This quant fits in VRAM.
-      "gemma-4-26b-a4b" = {
-        repo = "unsloth/gemma-4-26B-A4B-it-GGUF";
-        file = "gemma-4-26B-A4B-it-UD-IQ4_XS.gguf";
-        contextSize = 65536;
-        aliases = [ "gemma" ];
-        extraArgs = [
-          "--temp 1.0"
-          "--top-p 0.95"
-          "--top-k 64"
-        ];
-      };
-      # The only current DeepSeek model that fits this machine: every
-      # DeepSeek V4 build is over 200 GB. Reasoning model, weak at tools.
-      "deepseek-r1-0528-qwen3-8b" = {
-        repo = "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF";
-        file = "DeepSeek-R1-0528-Qwen3-8B-UD-Q4_K_XL.gguf";
-        contextSize = 32768;
-        aliases = [ "deepseek" ];
-        extraArgs = [
-          "--temp 0.6"
-          "--top-p 0.95"
         ];
       };
     };

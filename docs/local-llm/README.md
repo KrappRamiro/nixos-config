@@ -12,7 +12,8 @@ The configuration itself lives in:
   and comments that explain each choice.
 - `hosts/desktop/qwen3.8-chat-template.jinja` and
   `hosts/desktop/qwen3.6-chat-template.jinja`: fixed chat templates (see
-  [Chat templates](#chat-templates)).
+  [Chat templates](#chat-templates)). No model uses them since those
+  models were removed on 2026-12-12; kept for when a Qwen3 model returns.
 - `modules/home/cli/local-llm.nix`: `claude-local`, `claude-local-task`,
   `ask-local`, and the context window each model reports to Claude Code
   (`localLlm.contextWindows`).

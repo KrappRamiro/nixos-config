@@ -73,10 +73,11 @@ let
       pkgs.gawk
       pkgs.procps
       pkgs.perf
+      pkgs.systemd
     ];
     text = ''
       usage() {
-        echo "usage: llm-diag proc PID | fincore | perf PID SECONDS | amdgpu | vram | dropcaches" >&2
+        echo "usage: llm-diag proc PID | fincore | perf PID SECONDS | amdgpu | vram | dropcaches | rm-model FILE | optimise-timer stop|start" >&2
         exit 2
       }
       num() { [[ "''${1:-}" =~ ^[0-9]+$ ]] || usage; }
@@ -135,6 +136,31 @@ let
               END { for (k in s) printf "%8d MiB  %s\n", s[k] / 1024, k }' /proc/"$p"/fdinfo/* 2> /dev/null || true
           done
           ;;
+        rm-model)
+          # Delete a model file that no model in the config uses any more.
+          # Only a plain file name ending in .gguf (or .gguf.part) inside the
+          # model directory; never a file the current config downloads.
+          f="''${2:-}"
+          [[ "$f" =~ ^[A-Za-z0-9._-]+\.gguf(\.part)?$ ]] || usage
+          for used in ${lib.escapeShellArgs (map baseNameOf configuredFiles)}; do
+            if [ "''${f%.part}" = "$used" ]; then
+              echo "llm-diag: $f is in use by the config" >&2
+              exit 1
+            fi
+          done
+          p=${cfg.modelDir}/$f
+          [ -f "$p" ] && [ ! -L "$p" ] || { echo "llm-diag: no such model file: $f" >&2; exit 1; }
+          rm -f -- "$p"
+          echo "deleted $p"
+          ;;
+        optimise-timer)
+          # Pause nix-optimise.timer during a long benchmark (heavy I/O at
+          # 04:04 skews the measurements) and turn it back on afterwards.
+          case "''${2:-}" in
+            stop | start) systemctl "$2" nix-optimise.timer ;;
+            *) usage ;;
+          esac
+          ;;
         *) usage ;;
       esac
     '';
@@ -142,6 +168,8 @@ let
 
   # Files are stored flat in modelDir, even when the repository keeps them
   # in a folder (unsloth puts each quant of a split model in its own folder).
+  configuredFiles = lib.concatMap (m: [ m.file ] ++ m.extraFiles) (lib.attrValues cfg.models);
+
   localPath = file: "${cfg.modelDir}/${baseNameOf file}";
   modelPath = m: localPath m.file;
 
@@ -421,10 +449,11 @@ in
     ];
 
     # llm-diag reads what llama-server (user llama) and the kernel do with
-    # memory, which a normal user cannot see. It only reads, except
-    # `dropcaches`, which empties the page cache (no data is lost), so it
-    # runs without a password; it takes no paths or commands, only fixed
-    # actions and a numeric PID.
+    # memory, which a normal user cannot see. It runs without a password
+    # because every action is fixed and narrow: reads, `dropcaches` (empties
+    # the page cache, no data is lost), `rm-model` (only an unused .gguf in
+    # the model directory) and `optimise-timer stop|start`. It takes no paths
+    # or commands, only those actions, a numeric PID or a plain file name.
     security.sudo.extraRules = [
       {
         users = [ "krapp" ];

@@ -10,8 +10,8 @@
 # $EVAL_DATA/runs/ so it outlives ~/.cache. Wrap the suite in monitor.py to
 # record resources and per-request speed.
 #
-#   docs/local-llm/eval/suite.sh -m qwen3.8-27b -r 3 -l q4-96k-medium
-#   docs/local-llm/eval/suite.sh -m qwen3.8-27b -m qwen3.6-35b-a3b -r 3 -t t1 -t t3
+#   docs/local-llm/eval/suite.sh -m qwen4 -r 3 -l q4-128k
+#   docs/local-llm/eval/suite.sh -m qwen4 -m gpt-oss -r 3 -t t1 -t t3
 #
 # -m MODEL   model or alias served by llama-swap (repeatable, required)
 # -r REPS    runs per task and model (default 3)
