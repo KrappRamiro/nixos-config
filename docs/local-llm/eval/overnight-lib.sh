@@ -164,7 +164,8 @@ own_healthy() { curl -sf -m 10 "$OWN/health" > /dev/null; }
 
 # run_one LABEL MODEL TASKS_DIR TASK REP [suite -x/-e args...]: one run of
 # one task through the proxy to our own server, appended to the night's
-# results.csv. Returns 0 when it ran (pass or fail), 1 when it never started.
+# results.csv. Returns 0 when its row is in results.csv (pass or fail), 1
+# when it never started or was stopped (PAUSE-NOW): it has to run again.
 run_one() {
   local label=$1 model=$2 tasks=$3 task=$4 rep=$5
   shift 5
@@ -176,8 +177,10 @@ run_one() {
     -e "CLAUDE_LOCAL_URL=$PROXY" "$@" 2>&1 & echo $! > "$NIGHT/current.pid"; wait)
   rm -f "$NIGHT/current.pid"
   echo "$out" >> "$NIGHT/runs.log"
-  ! grep -q 'did not start' <<< "$out"
+  already "$label" "$model" "$task" "$rep"
 }
+
+paused() { [ -e "$NIGHT/PAUSE" ] || [ -e "$NIGHT/PAUSE-NOW" ]; }
 
 # ARMS: one entry per arm, "name|server flags|suite args", set by a step.
 # compare MODEL REPS TASKSET...: every arm on every task of each TASKSET
@@ -224,6 +227,8 @@ compare() {
             if run_one "$STEP-$name" "$model" "$set" "$t" "$rep" "${sa[@]}"; then
               break
             fi
+            # Stopped by PAUSE-NOW: run it again after the pause, no retry used.
+            paused && continue
             log "run did not start: $name $t #$rep"
             started=0; tries=$((tries + 1)); [ "$tries" -ge 3 ] && return 1
           done
@@ -232,6 +237,19 @@ compare() {
       stop_own
     done
   done
+  # Done only when every run has its row.
+  dry && return 0
+  local missing=0
+  for rep in $(seq "$reps"); do
+    for a in "${ARMS[@]}"; do
+      for set in "${sets[@]}"; do
+        for t in $(tasks_in "$set"); do
+          already "$STEP-${a%%|*}" "$model" "$t" "$rep" || missing=$((missing + 1))
+        done
+      done
+    done
+  done
+  [ "$missing" -eq 0 ] || { log "$STEP: $missing runs missing"; return 1; }
 }
 
 tasks_in() {

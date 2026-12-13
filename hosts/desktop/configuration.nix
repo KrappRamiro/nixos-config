@@ -73,6 +73,10 @@
   # Self-hosted LLMs for coding agents (llama-swap + llama.cpp on the RX 9070).
   # API on port 8091, reachable from the home LAN only. Weights (about 36 GB)
   # are downloaded to /var/lib/llama-models by the llama-models service.
+  # The user's services run without a login, so the overnight test queue
+  # (llm-overnight) starts again by itself after a power cut.
+  users.users.krapp.linger = true;
+
   local-llm = {
     enable = true;
     # ROCm: about twice Vulkan's prompt speed on real agent runs (median

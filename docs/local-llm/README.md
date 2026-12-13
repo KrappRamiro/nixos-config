@@ -188,6 +188,21 @@ twelfth of the window (`CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS`), and
 by range. In the failed runs the agent had read whole 10k-token files, some
 twice.
 
+What a session loads depends on trust (measured on 2026-12-12 with
+`eval/capture-request.py`, Claude Code 2.1.336). Claude Code reads the
+files under `~/.claude/rules` (the global rules written for Claude, 15 of
+them, about 22k characters) even with `CLAUDE_CONFIG_DIR=~/.claude-local`,
+as external imports. It sends them only in a folder whose entry in that
+config's `.claude.json` is trusted with external imports approved, which is
+what an interactive session asks for. `-p` in a folder never trusted, like
+the fresh copy every `claude-local-task` run uses, skips them. The
+project's output style (`.claude/settings.json`) loads in both. So until
+the overnight S1 step, the eval suite measured runs without the global
+rules, and the user's interactive sessions had them. `claudeMdExcludes`
+with `/nix/store/**` and `~/.claude/rules/**` in the config's
+`settings.json` drops them again (verified with the capture). A trusted
+folder covers only its exact path, not its subfolders.
+
 Generation speed of Qwen3.8-27B Q4 by context size (`bench.sh`, P2 prompt):
 
 | Context | Tokens/s | Prompt tokens/s |
@@ -593,6 +608,70 @@ Harmless messages you can ignore: `[claude-code:unrecognized_model]` from
 `claude-local` (Claude Code does not know the local model name), `radv is
 not a conformant Vulkan implementation`, and `model has unused tensor
 blk.64.nextn...` (the MTP layer, used only with `--spec-type draft-mtp`).
+
+## Overnight runs
+
+`eval/overnight.sh` runs a queue of tests with no Claude session between
+them, for a night or a weekend, and leaves a mechanical report for the
+next session to analyse. Built on 2026-12-12; the first queue (S0 to S9)
+is in `eval/overnight-steps/`.
+
+Launch (a new night copies the steps into its `queue/`):
+
+```bash
+n=~/.local/share/local-llm-eval/overnight/$(date +%Y%m%d)
+mkdir -p "$n" && ln -sfn "$n" ~/.local/share/local-llm-eval/overnight/current
+systemctl --user start llm-overnight
+```
+
+The `llm-overnight` user service (`localLlm.overnight.enable`, desktop)
+runs the night that `current` points to, restarts it if it crashes and,
+with linger on, starts it again after a reboot: the queue resumes from the
+first unfinished step and a half-done step from its first missing run. It
+removes `current` when the queue is finished.
+
+- **Look:** `cat ~/.local/share/local-llm-eval/overnight/current/status.txt`
+  (rewritten every minute: step, run, VRAM, RAM, disk, last results).
+  `journalctl --user -u llm-overnight`, `overnight.log` and `steps/*.log`
+  in the night folder for detail.
+- **Pause:** `touch <night>/PAUSE` lets the current run finish, unloads
+  the model and waits; `touch <night>/PAUSE-NOW` stops the current run
+  (it is repeated later). `rm` the file to resume.
+- **Stop:** `systemctl --user stop llm-overnight` (the next start
+  resumes). **Add steps:** drop a file in `<night>/queue/` while it runs;
+  it is read between steps. The format is in
+  `eval/overnight-steps/00-README.md`.
+- **Read:** `<night>/REPORT.md`, regenerated after every step and on
+  demand with `eval/overnight-report.py <night>`: step status, each arm's
+  passes (Wilson interval), median time and tokens (bootstrap interval),
+  paired per-task differences, the decision rules and their verdicts, the
+  control arm over time and the S0 tables.
+- **Try it first:** `DRY_RUN=1 eval/overnight.sh /tmp/x` prints every run
+  of the queue without starting anything; a test night with a
+  `no-control` file and one short step in its `queue/` checks the real
+  path in a few minutes.
+
+How it measures (the design of the first night): every comparison runs on
+its own llama-server on port 5899, restarted at each arm switch so no arm
+inherits another's prompt cache; arms alternate order every repetition
+(AB, BA); every request goes through `eval/log-proxy.py`, which keeps the
+full request and every streamed chunk with its time in `<night>/proxy/`
+(the thinking text Claude Code omits from its own transcript, and stalls
+as gaps between chunks); every run has a 60-minute limit; the control arm
+(deployed Qwen4, fixed tasks) runs at the start, every 8 hours and at the
+end; `claude-update.timer` and `nix-optimise.timer` are stopped meanwhile;
+the night folder is copied to the thinkpad every hour. Context variants
+use test config folders (`CLAUDE_LOCAL_CONFIG_DIR`) and
+`claude-local-task -e CLAUDE_LOCAL_TRUST_RUN=1` (see
+[Context used by claude-local](#context-used-by-claude-local)).
+
+Tasks for lector-humedad (the user's ESP32 project) live outside this repo
+in `~/.local/share/local-llm-eval/lector`, pinned to commit `78e8ee6`
+(the next commit adds the slow session's own reasoning, which a model
+read in a test). Their graders were calibrated: a reference answer passes,
+an empty or wrong one fails, a run that reads the real checkout
+(`forbid_read`) fails, and a pilot with Qwen4 passed all three with
+verdicts checked by reading the answers.
 
 ## Privileges
 

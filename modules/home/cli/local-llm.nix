@@ -176,6 +176,12 @@ in
   options.localLlm = {
     enable = lib.mkEnableOption "claude-local, Claude Code against the self-hosted LLMs";
 
+    overnight.enable = lib.mkEnableOption ''
+      the llm-overnight user service, which runs the overnight test queue
+      (docs/local-llm/eval/overnight.sh) of the night that
+      ~/.local/share/local-llm-eval/overnight/current points to. It starts
+      again after a reboot (with linger) until the queue is finished'';
+
     url = lib.mkOption {
       type = lib.types.str;
       default = "http://127.0.0.1:8091";
@@ -285,6 +291,26 @@ in
     programs.claude-code = {
       skills.delegate-local = ./local-llm/delegate-local-skill.md;
       rules.delegate-local = ./local-llm/delegate-local-rule.md;
+    };
+
+    # Started by hand (see docs/local-llm/README.md, Overnight runs); after
+    # a reboot it starts again on its own while the `current` link exists,
+    # and the queue resumes from its first unfinished step. The script runs
+    # from the working tree, so queue steps can change while it runs.
+    systemd.user.services.llm-overnight = lib.mkIf cfg.overnight.enable {
+      Unit = {
+        Description = "Overnight local-LLM test queue";
+        ConditionPathExists = "%h/.local/share/local-llm-eval/overnight/current";
+      };
+      Service = {
+        ExecStart = "%h/nixos-config/docs/local-llm/eval/overnight.sh %h/.local/share/local-llm-eval/overnight/current";
+        Restart = "on-failure";
+        RestartSec = 60;
+        TimeoutStopSec = 180;
+        # User services get a bare PATH; the scripts need the user's tools.
+        Environment = "PATH=/run/wrappers/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin";
+      };
+      Install.WantedBy = [ "default.target" ];
     };
   };
 }

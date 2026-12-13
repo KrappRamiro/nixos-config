@@ -19,14 +19,24 @@
 # it, it is repeated); rm the file to resume. status.txt is rewritten every
 # minute. DRY_RUN=1 prints what would run, without servers or runs.
 set -uo pipefail
-EVAL=$(cd "$(dirname "$0")" && pwd)
+EVAL=${OVERNIGHT_EVAL:-$(cd "$(dirname "$0")" && pwd)}
+# Run from a copy: bash reads a script as it runs, so editing this file in
+# the repository during a night would break the running queue.
+if [ -z "${OVERNIGHT_COPY:-}" ]; then
+  copy=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/overnight-XXXX.sh")
+  cp "$0" "$copy"
+  OVERNIGHT_COPY=$copy OVERNIGHT_EVAL=$EVAL exec bash "$copy" "$@"
+fi
 # Variables of the Claude Code session that started us would leak into
 # claude-local (effort, transcript settings): drop them.
 for v in $(compgen -e); do
   case $v in CLAUDE_LOCAL_*) ;; CLAUDE* | ANTHROPIC*) unset "$v" ;; esac
 done
-export NIGHT=${1:-${NIGHT:-$HOME/.local/share/local-llm-eval/overnight/$(date +%Y%m%d)}}
+NIGHT=${1:-${NIGHT:-$HOME/.local/share/local-llm-eval/overnight/$(date +%Y%m%d)}}
 mkdir -p "$NIGHT/queue"
+# The service passes the `current` link: work in the folder it points to.
+NIGHT=$(readlink -f "$NIGHT")
+export NIGHT
 . "$EVAL/overnight-lib.sh"
 CURRENT_LINK=$HOME/.local/share/local-llm-eval/overnight/current
 
@@ -54,7 +64,8 @@ status_loop() {
       echo "done      $(command ls "$NIGHT/steps" | grep -c '\.done$') steps; queue: $(command ls "$NIGHT/queue" | tr '\n' ' ')"
       echo "runs      $(($(cat "$DATA/results.csv" 2> /dev/null | wc -l) - 1)) graded; last:"
       tail -n 3 "$DATA/results.csv" 2> /dev/null | cut -d, -f1-8
-    } > "$NIGHT/status.tmp" && mv "$NIGHT/status.tmp" "$NIGHT/status.txt"
+    } > "$NIGHT/status.tmp"
+    mv "$NIGHT/status.tmp" "$NIGHT/status.txt"
     if [ -e "$NIGHT/PAUSE-NOW" ] && [ -f "$NIGHT/current.pid" ]; then
       kill -- -"$(cat "$NIGHT/current.pid")" 2> /dev/null && log "PAUSE-NOW: stopped the current run"
     fi
@@ -96,6 +107,8 @@ timers stop
 control() {
   local tag=$1
   [ -f "$NIGHT/steps/control-$tag.done" ] && return 0
+  # A test night (a short queue to try the orchestrator) has no control arm.
+  [ -f "$NIGHT/no-control" ] && return 0
   STEP=control-$tag
   echo "$STEP" > "$NIGHT/current-step"
   ARMS=("base||-x --settings -x {\"outputStyle\":\"default\"}")

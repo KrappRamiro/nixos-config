@@ -85,6 +85,7 @@
   localLlm = {
     enable = true;
     apiKeyFile = "/var/lib/llama-models/api-key";
+    overnight.enable = true;
   };
   direnv.enable = true;
   npm.enable = true;
