@@ -75,7 +75,9 @@ let
       fi
       model="''${CLAUDE_LOCAL_MODEL:-${cfg.model}}"
 
-      export CLAUDE_CONFIG_DIR="$HOME/.claude-local"
+      # CLAUDE_LOCAL_CONFIG_DIR points one run at a test config folder (the
+      # eval suite uses it to compare what context the model gets).
+      export CLAUDE_CONFIG_DIR="''${CLAUDE_LOCAL_CONFIG_DIR:-$HOME/.claude-local}"
       mkdir -p "$CLAUDE_CONFIG_DIR"
       # Skip the first-run login and theme screens.
       if [ ! -e "$CLAUDE_CONFIG_DIR/.claude.json" ]; then

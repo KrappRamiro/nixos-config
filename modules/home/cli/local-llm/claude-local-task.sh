@@ -36,6 +36,12 @@ Options:
                 for example -c .machine-name or -c .env.local.
   -t MINUTES    Time limit once the run starts (default 30).
   -k            Keep the copy after the run (path is printed).
+  -x ARG        Extra argument for claude-local (repeatable), for example
+                -x --append-system-prompt-file -x /path/rules.md. Used by
+                the eval suite to compare variants.
+  -e NAME=VALUE Extra environment variable for claude-local (repeatable),
+                for example -e CLAUDE_LOCAL_URL=http://127.0.0.1:5899 or
+                -e CLAUDE_LOCAL_CONFIG_DIR=/path/to/test-config.
   -h            Show this help.
 
 The agent runs in a bubblewrap sandbox: everything under your home folder
@@ -55,7 +61,9 @@ minutes=30
 keep=0
 research=0
 copies=()
-while getopts "f:a:m:n:t:c:krh" opt; do
+extra_args=()
+extra_env=()
+while getopts "f:a:m:n:t:c:x:e:krh" opt; do
   case "$opt" in
     f) brief_file=$OPTARG ;;
     a) extra_tools=$OPTARG ;;
@@ -64,6 +72,11 @@ while getopts "f:a:m:n:t:c:krh" opt; do
     c) copies+=("$OPTARG") ;;
     t) minutes=$OPTARG ;;
     k) keep=1 ;;
+    x) extra_args+=("$OPTARG") ;;
+    e)
+      [[ "$OPTARG" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || { usage >&2; exit 2; }
+      extra_env+=("$OPTARG")
+      ;;
     r) research=1 ;;
     h) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
@@ -86,6 +99,12 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || {
   exit 2
 }
 
+# The server this run will use: -e CLAUDE_LOCAL_URL=..., else the
+# environment, else llama-swap. The health check must test that one.
+for kv in "${extra_env[@]}"; do
+  case "$kv" in CLAUDE_LOCAL_URL=*) CLAUDE_LOCAL_URL=${kv#*=} ;; esac
+done
+url=${CLAUDE_LOCAL_URL:-$url}
 if [ ! -r "$key_file" ] ||
   ! curl -sf -m 5 -o /dev/null -H "Authorization: Bearer $(cat "$key_file")" "$url/v1/models"; then
   echo "claude-local-task: local LLM server at $url is unreachable (or the key at $key_file is missing)" >&2
@@ -158,13 +177,18 @@ fi
 # where, and it can know the real repository's path. So run it under
 # bubblewrap with the home folder and the repository read-only, except for
 # this run's folder and its own Claude config.
-mkdir -p "$HOME/.claude-local"
+config_dir=${CLAUDE_LOCAL_CONFIG_DIR:-$HOME/.claude-local}
+for kv in "${extra_env[@]}"; do
+  case "$kv" in CLAUDE_LOCAL_CONFIG_DIR=*) config_dir=${kv#*=} ;; esac
+done
+mkdir -p "$HOME/.claude-local" "$config_dir"
 sandbox=(
   bwrap --dev-bind / /
   --ro-bind "$HOME" "$HOME"
   --ro-bind "$root" "$root"
   --bind "$out_dir" "$out_dir"
   --bind "$HOME/.claude-local" "$HOME/.claude-local"
+  --bind "$config_dir" "$config_dir"
 )
 if [ -d "$HOME/.cache/nix" ]; then
   sandbox+=(--bind "$HOME/.cache/nix" "$HOME/.cache/nix")
@@ -191,10 +215,21 @@ status=0
   fi
   # Keep Python bytecode caches out of the patch in repos without .gitignore.
   export PYTHONDONTWRITEBYTECODE=1
+  for kv in "${extra_env[@]}"; do export "${kv?}"; done
+  # Every event as it happens (turns, tool calls, results), each line
+  # stamped with the time it arrived, in stream.jsonl. The last event is
+  # the same result object --output-format json prints, kept as agent.json.
   timeout --kill-after=30 "$((minutes * 60))" "${sandbox[@]}" \
-    claude-local -p "$prompt" --allowedTools "$tools" --output-format json
-) > "$log" 2> "$out_dir/agent.stderr" || status=$?
+    claude-local -p "$prompt" --allowedTools "$tools" \
+    --output-format stream-json --verbose "${extra_args[@]}" |
+    while IFS= read -r line; do
+      printf '{"ts":%s,"event":%s}\n' "$(date +%s.%3N)" "$line"
+    done
+  exit "${PIPESTATUS[0]}"
+) > "$out_dir/stream.jsonl" 2> "$out_dir/agent.stderr" || status=$?
 flock -u 9
+# The final result event, or nothing if the run was killed before it.
+jq -c 'select(.event.type == "result") | .event' "$out_dir/stream.jsonl" 2> /dev/null | tail -n 1 > "$log" || true
 
 stats=$(jq -r '"turns: \(.num_turns // "?")  seconds: \((.duration_ms // 0) / 1000 | floor)  error: \(.is_error | tostring)"' "$log" 2>/dev/null || echo "(no JSON result)")
 jq -r '.result // empty' "$log" > "$report" 2>/dev/null || true

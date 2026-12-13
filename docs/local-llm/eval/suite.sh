@@ -19,20 +19,36 @@
 # -l LABEL   free text saved in each row, to tell configurations apart
 #            (for example "q4-96k-medium"); default "default". The
 #            server column already records the real flags.
+# -p REP     only repetition number REP (repeatable), so a caller can
+#            interleave arms: A and B for rep 1, then B and A for rep 2
+# -x ARG     extra argument for claude-local (repeatable, passed through
+#            claude-local-task -x), for example a system prompt file
+# -e K=V     extra environment variable for claude-local (repeatable), for
+#            example CLAUDE_LOCAL_URL=http://127.0.0.1:5899
+# -R         resume: skip runs that already have a row (same label, model,
+#            task and rep) in results.csv
+#
+# Runs that never started (server unreachable, no run folder) get no row.
+# After 3 of them in a row the suite stops with exit code 10, so a dead
+# server does not fill results.csv with empty rows; rerun with -R.
 #
 # Runs are grouped by model so llama-swap loads each model once. Several
 # hours for a full suite: start it in the background, under nohup or tmux.
 # Read the results with report.sh.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
-MODELS=(); IDS=(); REPS=3; LABEL=default
-while getopts "m:r:t:l:" o; do
+MODELS=(); IDS=(); REPS=3; LABEL=default; ONLY=(); XARGS=(); RESUME=0
+while getopts "m:r:t:l:p:x:e:R" o; do
   case $o in
     m) MODELS+=("$OPTARG") ;;
     r) REPS=$OPTARG ;;
     t) IDS+=("$OPTARG") ;;
     l) LABEL=$OPTARG ;;
-    *) sed -n '2,20p' "$0"; exit 2 ;;
+    p) ONLY+=("$OPTARG") ;;
+    x) XARGS+=(-x "$OPTARG") ;;
+    e) XARGS+=(-e "$OPTARG") ;;
+    R) RESUME=1 ;;
+    *) sed -n '2,32p' "$0"; exit 2 ;;
   esac
 done
 [ ${#MODELS[@]} -gt 0 ] || { echo "need at least one -m MODEL" >&2; exit 2; }
@@ -43,6 +59,9 @@ CSV=$DATA/results.csv
 [ -s "$CSV" ] || echo "time,label,model,task,rep,pass,score,seconds,turns,out_tokens,exit,detail,run_dir,commit,server" > "$CSV"
 LOG=$DATA/suite-$(date +%Y%m%d-%H%M%S).log
 COMMIT=$(repo_commit)
+DEAD=0
+REPLIST=$(seq "$REPS")
+[ ${#ONLY[@]} -gt 0 ] && REPLIST=${ONLY[*]}
 echo "suite: ${MODELS[*]} x ${#IDS[@]} tasks x $REPS, label $LABEL, log $LOG"
 
 for m in "${MODELS[@]}"; do
@@ -61,9 +80,14 @@ for m in "${MODELS[@]}"; do
       allow=$(jq -r '.allow // "Bash(just check:*),Bash(just fmt:*)"' "$J")
       [ -n "$allow" ] && args+=(-a "$allow")
     fi
-    for rep in $(seq "$REPS"); do
+    for rep in $REPLIST; do
+      if [ "$RESUME" -eq 1 ] && jq -Rre --arg l "$LABEL" --arg m "$m" --arg id "$id" --arg rep "$rep" \
+        'split(",") | map(ltrimstr("\"") | rtrimstr("\"")) | select(.[1] == $l and .[2] == $m and .[3] == $id and .[4] == $rep)' \
+        "$CSV" > /dev/null 2>&1; then
+        continue
+      fi
       out=$CACHE/last-run.txt
-      (cd "$B" && claude-local-task "${args[@]}" -n "$id-$m-$rep") > "$out" 2>&1
+      (cd "$B" && claude-local-task "${args[@]}" "${XARGS[@]}" -n "$id-$m-$rep") > "$out" 2>&1
       code=$?
       cat "$out" >> "$LOG"
       run=$(grep -oE '/[^ ]*/claude-local-task/[^/ ]+' "$out" | head -1)
@@ -84,8 +108,16 @@ for m in "${MODELS[@]}"; do
         [ -n "$meta" ] || meta=",,"
         g=$("$EVAL_DIR/grade.sh" "$T" "$run")
       else
-        meta=",,"; g='{"pass":false,"score":0,"detail":"no run folder"}'
+        # Never started: no row. Three in a row means the server is gone.
+        DEAD=$((DEAD + 1))
+        echo "$(date +%H:%M) $m $id #$rep: did not start (exit $code)"
+        if [ "$DEAD" -ge 3 ]; then
+          echo "suite: 3 runs in a row did not start, stopping" >&2
+          exit 10
+        fi
+        continue
       fi
+      DEAD=0
       row=$(jq -r --arg t "$(date -Iseconds)" --arg l "$LABEL" --arg m "$m" --arg id "$id" \
         --arg rep "$rep" --arg meta "$meta" --arg code "$code" --arg run "$run" --arg c "$COMMIT" --arg s "$server" \
         '[$t, $l, $m, $id, $rep, .pass, .score, ($meta | split(",") | .[]), $code, .detail, $run, $c, $s] | @csv' <<< "$g")
