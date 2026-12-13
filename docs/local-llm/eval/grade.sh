@@ -15,7 +15,13 @@
 #          evaluates to the same drvPath (score = share that match)
 #   tests  the patch applies to "base"; the commit's "test_files" are put
 #          on top (so the agent cannot change them) and must pass, run with
-#          the task's profile (see mktask-tests.sh)
+#          the task's profile (see mktask-tests.sh). With "overlay": true
+#          the test files come from the task's overlay/ folder instead of
+#          the commit (tests written for the eval, not in the repository)
+# Any grader: a regex in "forbid_read" that matches a tool call in the run's
+# stream.jsonl fails the run (for example a file that did not exist at the
+# task's base commit but does in the real checkout, which the agent can
+# read by absolute path).
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 T=$1; R=$2
@@ -23,6 +29,16 @@ J=$T/task.json
 REPO=$(task_repo "$J")
 grader=$(jq -r .grader "$J")
 out() { jq -cn --argjson p "$1" --argjson s "$2" --arg d "$3" '{pass: $p, score: $s, detail: $d}'; exit 0; }
+
+if [ -f "$R/stream.jsonl" ]; then
+  while read -r re; do
+    [ -n "$re" ] || continue
+    if jq -c '.event | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use") | .input' "$R/stream.jsonl" 2> /dev/null |
+      grep -qE -- "$re"; then
+      out false 0 "read a forbidden path: $re"
+    fi
+  done < <(jq -r '.forbid_read // [] | .[]' "$J")
+fi
 
 case $grader in
   facts | json)
@@ -79,7 +95,11 @@ case $grader in
     ;;
   tests)
     mapfile -t files < <(jq -r '.test_files[]' "$J")
-    git -C "$W" checkout -q "$(jq -r .commit "$J")" -- "${files[@]}"
+    if [ "$(jq -r '.overlay // false' "$J")" = true ]; then
+      cp -r "$T/overlay/." "$W/"
+    else
+      git -C "$W" checkout -q "$(jq -r .commit "$J")" -- "${files[@]}"
+    fi
     prof=$TASKS_DIR/profiles/$(jq -r .profile "$J").json
     run_tests "$prof" "$W" "${files[@]}" > "$R/grade-tests.log" 2>&1 && out true 1 "tests pass"
     out false 0 "tests fail (grade-tests.log)"
