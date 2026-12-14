@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Who does the work
 
-Claude manages this config: make the edits, run the checks, verify the result. The user is still learning Nix, so explain what changed and why in plain language, but do not hand the work back to them.
+Claude manages this config: make the edits, run the checks, verify the result. When a defect turns up along the way (a missing permission, a wrong default, a broken script), fix it in the same session instead of reporting it as the user's decision. The user is still learning Nix, so explain what changed and why in plain language, but do not hand the work back to them.
 
 This is a personal repo (owned by `KrappRamiro`) that is meant to become public. The global `git-accounts` rule applies: no work email, client names or client paths in files, commit messages or branch names. Work-only config goes in untracked machine-local files.
 
