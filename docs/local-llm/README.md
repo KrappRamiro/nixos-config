@@ -682,6 +682,51 @@ an empty or wrong one fails, a run that reads the real checkout
 (`forbid_read`) fails, and a pilot with Qwen4 passed all three with
 verdicts checked by reading the answers.
 
+## Harbor (replacing the homegrown harness)
+
+Since December 14, 2026 tasks move to [Harbor](https://github.com/harbor-framework/harbor)
+(the Terminal-Bench runner), one at a time, after the 20261212 night
+showed the homegrown harness measured its own bugs (a second `--settings`
+dropped the permission mode; the `drv` grader failed correct patches).
+Files in `eval/harbor/`; tasks, jobs and proxy logs in
+`~/.local/share/local-llm-eval/harbor/`. Harbor runs through
+`uvx --from harbor==0.28.0`, nothing installed.
+
+- `env.nix`: the tools on the container's PATH, including the same Claude
+  Code as `claude-local`. Build it once (and after a flake update):
+  `nix build --impure -f docs/local-llm/eval/harbor/env.nix -o ~/.local/share/local-llm-eval/harbor/env`.
+- `mktask.sh ID...` turns an exec `drv` task into a Harbor task. The
+  container mounts the host's `/nix` read-only and uses the host's nix
+  daemon (`NIX_REMOTE=daemon`), so evaluation shares the host store.
+  Docker here is rootless: container root is the host user. The workspace
+  is a new git repository with one commit holding the base tree. The old
+  harness cloned the whole repository, so the reference commit was in the
+  agent's history (`git log --all`) and the real checkout was readable.
+- `bridge.sh [TARGET]`: rootless Docker cannot reach the host's
+  `127.0.0.1`, and listening on other interfaces would expose the model to
+  the LAN. Containers reach the model through a Unix socket in
+  `harbor/sock/` instead (container `127.0.0.1:5890`, then `log-proxy.py`,
+  then llama-swap), and every request is kept in `harbor/proxy/`.
+- `run.sh JOB -p TASK [harbor options]`: the base arm. It reads the
+  settings file, tool list, model and context limits from the deployed
+  `claude-local` wrapper and passes `permission_mode` explicitly (Harbor's
+  default is `bypassPermissions`). `local_claude.py` adds the `--tools`
+  flag that Harbor's agent lacks.
+- Validate every task before it counts: `-a oracle` (applies the real
+  commit) must score 1, `-a nop` must score 0, and two edited copies of
+  the oracle, one equivalent and one wrong, must score 1 and 0.
+- After every run, check `permissionMode` and `tools` in the `init` event
+  of `agent/claude-code.txt` and the first request in the proxy log.
+  Harbor counts API and harness errors as exceptions, apart from rewards.
+
+First results (December 14, 2026, `c-29aaf4a`): oracle 1, nop 0,
+equivalent variant 1, wrong variant 0; one base-arm run with Qwen4 passed
+(home output equivalent, 46 turns, 7.3 minutes). It also showed that the
+daily `claude-local` allow list denies what the briefs ask for: 9 Bash
+calls were refused in `-p`, among them `nix-instantiate --parse` and
+`git -C /app diff` (the `git diff:*` rule does not match `git -C`), and
+`just check` is not on the list at all.
+
 ## Privileges
 
 `sudo nixos-rebuild` and `sudo dmidecode` need no password

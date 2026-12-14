@@ -1,0 +1,8 @@
+# Merged on top of Harbor's base compose file.
+services:
+  main:
+    volumes:
+      # Host store and nix daemon socket (NIX_REMOTE=daemon in the image).
+      - /nix:/nix:ro
+      # Model server bridge (bridge.sh on the host).
+      - @SOCK@:/run/llm
