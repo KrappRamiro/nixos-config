@@ -717,7 +717,7 @@ Files in `eval/harbor/`; tasks, jobs and proxy logs in
   oracle is not 1 or whose nop is not 0, then runs the base arm REPS times
   (default 3) through the bridge. Log in `harbor/nights/<date>/night.log`.
   Launch it detached, so closing the terminal does not stop it:
-  `systemd-run --user -u llm-harbor-night docs/local-llm/eval/harbor/night.sh`.
+  `systemd-run --user -u llm-harbor-night -E PATH="$PATH" docs/local-llm/eval/harbor/night.sh`.
 - Validate every task before it counts: `-a oracle` (applies the real
   commit) must score 1, `-a nop` must score 0, and two edited copies of
   the oracle, one equivalent and one wrong, must score 1 and 0.

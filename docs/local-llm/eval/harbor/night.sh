@@ -6,7 +6,7 @@
 #      on the validated tasks, one job per night.
 # Default tasks: every exec/drv task in eval/tasks. Writes night.log, and the
 # jobs and proxy logs, under $HARBOR/nights/<date>. Launch it detached:
-#   systemd-run --user -u llm-harbor-night docs/local-llm/eval/harbor/night.sh
+#   systemd-run --user -u llm-harbor-night -E PATH="$PATH" docs/local-llm/eval/harbor/night.sh
 # and stop it with `systemctl --user stop llm-harbor-night`.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -19,6 +19,20 @@ mkdir -p "$night"
 log() { echo "$(date '+%F %T') $*" | tee -a "$night/night.log"; }
 harbor() { (cd "$HARBOR" && uvx --from harbor==0.28.0 harbor "$@"); }
 reward() { cat "$HARBOR/jobs/$1"/*/verifier/reward.txt 2> /dev/null | head -1; }
+
+# The GPU serves one test at a time.
+if systemctl --user is-active -q llm-overnight; then
+  log "llm-overnight is running; stop it first"; exit 1
+fi
+# A Claude Code update or a store optimisation mid-night changes what is
+# measured or slows it down: hold both timers, as overnight.sh does.
+timers() {
+  systemctl --user "$1" claude-update.timer
+  sudo -n llm-diag optimise-timer "$1" || log "could not $1 nix-optimise.timer"
+}
+timers stop
+bridge=
+trap 'timers start; [ -n "$bridge" ] && kill "$bridge" 2> /dev/null' EXIT INT TERM
 
 if [ $# -gt 0 ]; then
   tasks=("$@")
@@ -45,7 +59,6 @@ done
 
 "$here/bridge.sh" http://127.0.0.1:8091 "$night/proxy" >> "$night/night.log" 2>&1 &
 bridge=$!
-trap 'kill $bridge 2> /dev/null' EXIT INT TERM
 sleep 5
 log "base arm: ${ok[*]}"
 for t in "${ok[@]}"; do
