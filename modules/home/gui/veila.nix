@@ -5,6 +5,17 @@
   inputs,
   ...
 }:
+let
+  # Inside a flake, "${./file}" points into the store copy of the whole
+  # repository, so any edit anywhere changed this config and the home
+  # generation. builtins.path copies just the one file.
+  storeFile =
+    p:
+    builtins.path {
+      path = p;
+      name = baseNameOf p;
+    };
+in
 {
   options.veila = {
     enable = lib.mkEnableOption "Veila lock screen (Wayland)";
@@ -165,7 +176,7 @@
       // lib.optionalAttrs (config.veila.wallpaper != null) {
         background = {
           mode = "file";
-          path = "${config.veila.wallpaper}";
+          path = "${storeFile config.veila.wallpaper}";
           blur_strength = config.veila.wallpaperEffects.blur;
           dim_strength = config.veila.wallpaperEffects.dim;
         }
@@ -176,7 +187,7 @@
       // lib.optionalAttrs (config.veila.avatar != null) {
         visuals = {
           avatar = {
-            image_path = "${config.veila.avatar}";
+            image_path = "${storeFile config.veila.avatar}";
           };
         };
       }
