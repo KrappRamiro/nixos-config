@@ -12,7 +12,9 @@
 #   check  the patch applies to "base" and `just check` passes; regexes in
 #          "patch_facts" must match the patch
 #   drv    the patch applies to "base" and every output in "expect_drv"
-#          evaluates to the same drvPath (score = share that match)
+#          evaluates to the same drvPath, or to one that drv-equiv.py finds
+#          equivalent (comments in generated text, the flake's own store
+#          path); score = share that match
 #   tests  the patch applies to "base"; the commit's "test_files" are put
 #          on top (so the agent cannot change them) and must pass, run with
 #          the task's profile (see mktask-tests.sh). With "overlay": true
@@ -23,6 +25,7 @@
 # task's base commit but does in the real checkout, which the agent can
 # read by absolute path).
 set -uo pipefail
+
 . "$(dirname "$0")/lib.sh"
 T=$1; R=$2
 J=$T/task.json
@@ -85,13 +88,29 @@ case $grader in
   drv)
     got=$(eval_drvs "$W")
     n=0; ok=0; bad=()
+    eqv=(); why=()
     while read -r name drv; do
       n=$((n + 1))
-      if grep -qx "$name $drv" <<< "$got"; then ok=$((ok + 1)); else bad+=("$name"); fi
+      if grep -qx "$name $drv" <<< "$got"; then ok=$((ok + 1)); continue; fi
+      mine=$(awk -v n="$name" '$1 == n {print $2}' <<< "$got")
+      if [ -n "$mine" ] && [ -e "$drv" ]; then
+        # Same build in substance (comments, flake source path): see drv-equiv.py.
+        e=$("$EVAL_DIR/drv-equiv.py" "$drv" "$mine" 2> /dev/null)
+        if [ "$(jq -r '.equiv // false' <<< "$e" 2> /dev/null)" = true ]; then
+          ok=$((ok + 1)); eqv+=("$name ($(jq -r '.notes | join(", ")' <<< "$e"))"); continue
+        fi
+        why+=("$name: $(jq -r '.why // "?"' <<< "$e" 2> /dev/null)")
+      elif [ -z "$mine" ]; then
+        why+=("$name: does not evaluate")
+      else
+        why+=("$name: expected drv not in store")
+      fi
+      bad+=("$name")
     done < <(jq -r '.expect_drv | to_entries[] | "\(.key) \(.value)"' "$J")
     s=$(jq -n "$ok / $n")
-    [ "$ok" -eq "$n" ] && out true 1 "all $n outputs match"
-    out false "$s" "differ or fail to evaluate: ${bad[*]}"
+    [ "$ok" -eq "$n" ] && [ ${#eqv[@]} -eq 0 ] && out true 1 "all $n outputs match"
+    [ "$ok" -eq "$n" ] && out true 1 "all $n outputs equivalent: $(IFS=';'; echo "${eqv[*]}")"
+    out false "$s" "differ or fail to evaluate: ${bad[*]} ($(IFS=';'; echo "${why[*]}"))"
     ;;
   tests)
     mapfile -t files < <(jq -r '.test_files[]' "$J")

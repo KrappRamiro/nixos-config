@@ -361,9 +361,18 @@ each run several times, each graded by a script, results in one CSV.
   so later changes to the repository do not change them.
 - Graders (`grade.sh`): `facts` (regexes the report must contain), `json`
   (the report ends with a JSON block compared exactly), `check` (the patch
-  passes `just check`), `drv` (the patch produces exactly the same Nix
-  derivations as the real commit), and `tests` (the real commit's tests,
-  put on top of the patch, pass).
+  passes `just check`), `drv` (the patch produces the same Nix derivations
+  as the real commit, or ones that `drv-equiv.py` finds equivalent), and
+  `tests` (the real commit's tests, put on top of the patch, pass).
+- Until December 14, 2026 `drv` compared paths only. That failed correct
+  patches: any comment inside a script or config written from a Nix
+  string changes the path, and the standalone `home` output referenced the
+  store copy of the whole repository (through Veila's images), so a
+  comment anywhere failed it. `c-29aaf4a` failed 23 times in the
+  20261212 night with the exact reference code. `drv-equiv.py` walks both
+  closures and ignores those differences; the detail says "equivalent"
+  and which ones it ignored. It also ignores lines starting with `#`, so
+  a changed Markdown heading counts as equal.
 - `mktask.sh COMMIT` turns a commit of this repository into a `drv` task:
   the agent starts from the parent with the commit message as the brief.
   It refuses commits that change `flake.lock` or no derivation. Avoid
