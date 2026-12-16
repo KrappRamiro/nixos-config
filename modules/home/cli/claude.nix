@@ -763,6 +763,9 @@ in
           no-em-dashes = ./claude_code_rules/no-em-dashes.md;
           no-latin-abbreviations = ./claude_code_rules/no-latin-abbreviations.md;
           caveman-by-default = ./claude_code_rules/caveman-by-default.md;
+          # One sentence per line in multi-line code comments: easier to read
+          # and to diff than comments wrapped at a fixed width.
+          comment-line-breaks = ./claude_code_rules/comment-line-breaks.md;
           git-accounts = ./claude_code_rules/git-accounts.md;
           web-verification = ./claude_code_rules/web-verification.md;
           # Turns "go deeper" requests into a sharper task instead of a
