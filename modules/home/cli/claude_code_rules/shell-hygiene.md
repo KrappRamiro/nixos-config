@@ -22,6 +22,8 @@ Traps hit in past sessions, in the Bash tool on these machines:
   restores it.
 - Write scratch scripts with the Write tool, not a heredoc inside a long
   command: if that command is killed, the file is never written.
+- `/tmp` (the scratchpad included) is wiped on every reboot: never keep work there.
+  A clone for an upstream PR, or anything that must survive, goes in `~/dev`.
 - Read a file with the Read tool before editing it, even after `cat`.
 - Dotfiles under `~` are symlinks into the read-only Nix store: `cp -L`
   copies the 0444 mode, so the next `cp` onto that copy fails. Use
