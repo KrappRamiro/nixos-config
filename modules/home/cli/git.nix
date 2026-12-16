@@ -27,7 +27,7 @@
         # Conflict resolution style for readable diffs
         merge.conflictStyle = "diff3";
         push.autoSetupRemote = "true";
-        aliases = {
+        alias = {
           br = "branch --sort=-committerdate";
           co = "checkout";
           df = "diff";
