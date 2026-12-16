@@ -892,6 +892,9 @@ in
           # `uvx chroma-mcp`. Without uvx on PATH, semantic search is off
           # and the worker logs "uvx executable not found" on every write.
           pkgs.uv
+          # The Read tool renders PDF pages with pdftoppm.
+          # Without it, reading a PDF fails with "pdftoppm is not installed".
+          pkgs.poppler-utils
         ];
 
         # claude-mem's hooks run a bare `claude-mem`, a launcher its SessionStart
