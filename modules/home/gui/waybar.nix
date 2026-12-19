@@ -26,7 +26,35 @@ let
     };
 
   pwvucontrolToggle = toggleApp "${pkgs.pwvucontrol}/bin/pwvucontrol";
-  overskrideToggle = toggleApp "${pkgs.overskride}/bin/overskride";
+  # Overskride saves the adapter it used (for example hci0) in dconf and on the next start asks BlueZ for that exact name.
+  # It never falls back: if the adapter now has another index, it shows "An Error Occurred: this usually happens when the bluetooth service is disabled".
+  # The index changes when the kernel registers the USB adapter again while the old one is still held, as after resuming from hibernation (hci0 became hci1).
+  # This wrapper clears the saved name when /sys/class/bluetooth has no such adapter, so Overskride picks the current one.
+  # It keeps argv[0] so the toggle below can still find the running window with pgrep.
+  overskrideLauncher = pkgs.writeShellApplication {
+    name = "overskride";
+    runtimeInputs = [ pkgs.dconf ];
+    text = ''
+      key=/io/github/kaii_lb/Overskride
+      saved=$(dconf read "$key/current-adapter-name" || true)
+      saved=''${saved//\'/}
+      if [ -n "$saved" ] && [ ! -e "/sys/class/bluetooth/$saved" ]; then
+        dconf reset "$key/current-adapter-name"
+        dconf reset "$key/original-adapter-name"
+      fi
+      exec -a "$0" ${pkgs.overskride}/bin/overskride "$@"
+    '';
+  };
+  # The real package (desktop file, icons, schemas) with bin/overskride replaced by the launcher, so rofi and the waybar pill both go through it.
+  overskride = pkgs.symlinkJoin {
+    name = "overskride-${pkgs.overskride.version}";
+    paths = [ pkgs.overskride ];
+    postBuild = ''
+      rm "$out/bin/overskride"
+      ln -s ${overskrideLauncher}/bin/overskride "$out/bin/overskride"
+    '';
+  };
+  overskrideToggle = toggleApp "${overskride}/bin/overskride";
 
   # Asks before logout/reboot/shutdown, the same way sway's exit binding does.
   confirm =
@@ -251,10 +279,10 @@ in
       RestartSec = 1;
     };
 
-    home.packages = with pkgs; [
-      pwvucontrol # audio mixer (pipewire-native, GTK4)
-      overskride # bluetooth manager (modern, GTK4)
-      networkmanagerapplet # provides nm-connection-editor
+    home.packages = [
+      pkgs.pwvucontrol # audio mixer (pipewire-native, GTK4)
+      overskride # bluetooth manager (modern, GTK4), through the launcher above
+      pkgs.networkmanagerapplet # provides nm-connection-editor
     ];
 
     programs.waybar = {
