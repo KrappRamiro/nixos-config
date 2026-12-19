@@ -1,16 +1,3 @@
-diff --git a/crates/session/src/services/cache.rs b/crates/session/src/services/cache.rs
-index bc8fd42..e856f38 100644
---- a/crates/session/src/services/cache.rs
-+++ b/crates/session/src/services/cache.rs
-@@ -22,7 +22,7 @@ fn harden_existing_cache_root_at(root: &Path) -> io::Result<()> {
-         Err(error) => return Err(error),
-     }
-     secure_dir(root)?;
--    for name in ["backgrounds", "source-images", "avatars", "weather"] {
-+    for name in ["backgrounds", "source-images", "avatars", "weather", "artwork"] {
-         let child = root.join(name);
-         if child.exists() {
-             secure_dir(&child)?;
 diff --git a/crates/session/src/services/mpris.rs b/crates/session/src/services/mpris.rs
 index f79ee19..fa7a861 100644
 --- a/crates/session/src/services/mpris.rs
