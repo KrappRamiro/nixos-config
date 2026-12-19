@@ -27,6 +27,8 @@
         # Conflict resolution style for readable diffs
         merge.conflictStyle = "diff3";
         push.autoSetupRemote = "true";
+        pull.rebase = true; # Reconcile divergent branches by rebasing, no prompt
+        rebase.autoStash = true; # Allow pull with a dirty tree
         alias = {
           br = "branch --sort=-committerdate";
           co = "checkout";
