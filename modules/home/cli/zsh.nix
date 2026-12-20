@@ -15,12 +15,17 @@ let
   );
 in
 {
-  options = {
-    zsh.enable = lib.mkEnableOption "Enables the ZSH shell";
-    zsh.multilinePromptBelow = lib.mkOption {
+  options.zsh = {
+    enable = lib.mkEnableOption "Enables the ZSH shell";
+    multilinePromptBelow = lib.mkOption {
       type = lib.types.int;
       default = 160;
       description = "Terminal width (columns) below which the prompt input moves to its own line";
+    };
+    gitAutoFetchInterval = lib.mkOption {
+      type = lib.types.int;
+      default = 600;
+      description = "Minimum seconds between background `git fetch` runs in the same repo, triggered by the prompt";
     };
   };
 
@@ -91,6 +96,38 @@ in
           }
           autoload -Uz add-zsh-hook
           add-zsh-hook precmd _starship_pick_layout
+
+          # Background `git fetch --all` when a prompt shows inside a repo, like an IDE's autofetch.
+          # Adapted from oh-my-zsh's git-auto-fetch plugin, but hooked on precmd instead of replacing the zle-line-init widget, which add-zle-hook-widget above owns.
+          # The mtime of .git/FETCH_LOG throttles it per repo, so a new terminal or a cd into a repo fetches at most once per interval.
+          # BatchMode and GIT_TERMINAL_PROMPT=0 keep it from ever asking for a passphrase or password.
+          # `git-auto-fetch` toggles it for the current repo (creates or removes .git/NO_AUTO_FETCH).
+          zmodload zsh/datetime
+          zmodload -F zsh/stat b:zstat
+          _git_auto_fetch() {
+            (
+              local gitdir lastrun
+              gitdir="$(command git rev-parse --git-dir 2>/dev/null)" || return 0
+              [[ -w $gitdir && ! -f $gitdir/NO_AUTO_FETCH ]] || return 0
+              [[ ! -f $gitdir/FETCH_LOG || -w $gitdir/FETCH_LOG ]] || return 0
+              lastrun="$(zstat +mtime "$gitdir/FETCH_LOG" 2>/dev/null || echo 0)"
+              (( EPOCHSECONDS - lastrun >= ${toString config.zsh.gitAutoFetchInterval} )) || return 0
+              # Touch the log first, so a second terminal in the same repo skips this round.
+              date -R >! "$gitdir/FETCH_LOG"
+              GIT_SSH_COMMAND="command ssh -o BatchMode=yes" GIT_TERMINAL_PROMPT=0 \
+                command git fetch --all >>! "$gitdir/FETCH_LOG" 2>&1
+            ) &|
+          }
+          add-zsh-hook precmd _git_auto_fetch
+          git-auto-fetch() {
+            local gitdir
+            gitdir="$(command git rev-parse --git-dir 2>/dev/null)" || { print -u2 "not a git repository"; return 1; }
+            if [[ -f $gitdir/NO_AUTO_FETCH ]]; then
+              command rm "$gitdir/NO_AUTO_FETCH" && print -P "%F{green}auto-fetch enabled%f"
+            else
+              command touch "$gitdir/NO_AUTO_FETCH" && print -P "%F{red}auto-fetch disabled%f"
+            fi
+          }
         '';
       };
 
