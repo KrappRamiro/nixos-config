@@ -79,7 +79,7 @@
   claude = {
     enable = true;
     autoUpdate.enable = true;
-    cloudflareMcp.enable = true;
+    mcp.cloudflare.enable = true;
   };
   # claude-local: Claude Code against the local LLMs served by this machine.
   localLlm = {

@@ -19,7 +19,7 @@ claude-plugins-official = {
   flake = false;
 };
 ```
-3. In `modules/home/cli/claude.nix`, reference the marketplace via `marketplaces` and enable specific plugins by name via `settings.enabledPlugins`. **Do not name the `marketplaces` key `claude-plugins-official`** (or any other name Anthropic reserves for its own marketplaces) — Claude Code's `/plugin` command only trusts those reserved names when the registered source is a live GitHub reference under the `anthropics` org, but Home Manager always registers marketplaces as a local `directory` source pointing at the fetched `/nix/store` path, discarding the GitHub provenance. A reserved name here always fails with an "untrusted source" error. Use a non-reserved key instead:
+3. In `modules/home/cli/claude/plugins.nix`, reference the marketplace via `marketplaces`, then add the plugin ID to `claude.plugins.alwaysOn` (on everywhere) or to a group in `claude.plugins.groups` (on only where the host lists the group in `claude.plugins.enabledGroups`). **Do not name the `marketplaces` key `claude-plugins-official`** (or any other name Anthropic reserves for its own marketplaces): Claude Code's `/plugin` command only trusts those reserved names when the registered source is a live GitHub reference under the `anthropics` org, but Home Manager always registers marketplaces as a local `directory` source pointing at the fetched `/nix/store` path, discarding the GitHub provenance. A reserved name here always fails with an "untrusted source" error. Use a non-reserved key instead:
 ```nix
 programs.claude-code = {
   marketplaces = {

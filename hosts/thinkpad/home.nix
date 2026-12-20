@@ -85,7 +85,7 @@
   claude = {
     enable = true;
     autoUpdate.enable = true;
-    cloudflareMcp.enable = true;
+    mcp.cloudflare.enable = true;
   };
   # claude-local: Claude Code against the LLMs served by desktop (on the home
   # LAN). Copy desktop's /var/lib/llama-models/api-key to

@@ -97,20 +97,20 @@ Look up packages and options with the `nixos` MCP server instead of from memory:
 
 ### Claude Code setup
 
-`modules/home/cli/claude.nix` configures Claude Code through Home Manager's `programs.claude-code`: settings (merged into a writable `settings.json` by `mutableSettings`), always-on plugins and per-host plugin groups, marketplaces, MCP servers, global rules (`claude_code_rules/`) and global skills (`claude_code_skills/`). The `personal-setup` skill (`claude_code_skills/personal-setup.md`) and the `personal-setup` rule (`claude_code_rules/personal-setup.md`) tell sessions outside this repo how this repo and krappvim work. Update them in the same commit when you change any of these:
+`modules/home/cli/claude/` configures Claude Code through Home Manager's `programs.claude-code`, one file per concern, each with its options under `claude.*`: `default.nix` (package, shared settings, imports the rest), `plugins.nix` (marketplaces, `claude.plugins.alwaysOn`, `claude.plugins.groups`, `claude.plugins.enabledGroups`), `mcp.nix` (one `claude.mcp.<name>.enable` per server), `instructions.nix` (global rules in `claude_code_rules/`, global skills in `claude_code_skills/`, `claude.excludeRules`/`excludeSkills`), `accounts.nix` (`claude.workAccount`), `claude-mem.nix` (`claude.mem`) and `auto-update.nix` (`claude.autoUpdate`). Hosts only set options; a new knob goes in the file it belongs to, with a default that keeps today's behavior. The `personal-setup` skill (`claude_code_skills/personal-setup.md`) and the `personal-setup` rule (`claude_code_rules/personal-setup.md`) tell sessions outside this repo how this repo and krappvim work. Update them in the same commit when you change any of these:
 
 - a host (added, removed, renamed, or switched between NixOS and Home Manager standalone);
 - a `just` recipe they name (`deploy`, `home-switch`, `check`, `update`, `fmt`) or how it behaves;
 - the top-level layout (`hosts/`, `modules/*`, `pkgs/`, `overlays/`) or how modules are toggled;
 - a repo-wide convention (palette colors, devenv instead of global toolchains, unfree, `git add -N`);
-- how Claude Code is configured in `claude.nix`: `mutableSettings`, plugin groups, marketplace naming, which MCP servers exist, where rules and skills live, the two accounts;
+- how Claude Code is configured in `modules/home/cli/claude/`: its options, `mutableSettings`, plugin groups, marketplace naming, which MCP servers exist, where rules and skills live, the two accounts;
 - how krappvim is built, checked, or released into this repo.
 
 Changes inside one module (a new sway keybinding, a package added to a list) don't need it. Keep the rule short: it loads in every session.
 
 Rules load in full in every session, so keep them short; situational guidance goes in skills. To add a plugin, use the `install-claude-plugin` skill. Changes take effect after a switch, in the next Claude Code session.
 
-The local Claude marketplace lives at `modules/home/cli/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude_marketplace/plugins/interactive-book/tests`.
+The local Claude marketplace lives at `modules/home/cli/claude/claude_marketplace` and holds the `interactive-book` plugin, with tests run by `python3 -m unittest discover -s modules/home/cli/claude/claude_marketplace/plugins/interactive-book/tests`.
 
 ### Local LLMs
 
@@ -152,3 +152,4 @@ Learned the hard way. Every session adds to this list (see the global `repo-trap
 - Overskride's "An Error Occurred: this usually happens when the bluetooth service is disabled" means any error at startup, not a stopped service. The usual cause is the adapter name it saved in dconf (`dconf dump /io/github/kaii_lb/`) no longer existing: after resume the ThinkPad adapter came back as `hci1`, and restarting bluetooth does not change the index. The launcher in `modules/home/gui/waybar.nix` clears a stale name; reproduce with `GSETTINGS_BACKEND=memory` (default settings) in a headless sway.
 - The Veila patch (`pkgs/veila-remote-artwork.patch`) is built against whatever Veila rev `flake.lock` holds, and the daily `claude-update` run bumps it: a hunk that no longer applies fails the whole deploy with "Hunk #1 FAILED" in `veila-*.drv`. Rebase or drop the hunk against the new source (`nix flake prefetch github:naurissteins/Veila/<rev>`, then `patch --dry-run` on a copy), and build `homeConfigurations.krapp.config.programs.veila.package` to prove it.
 - `calibre-kindle` overrides `unrarSupport`, so calibre builds locally and nixpkgs' own test suite runs: a failing upstream test (9.17 `test_clone`) blocks the whole deploy. The module sets `doCheck = false` for that; drop it once nixpkgs fixes the test. After a deploy that exits 4, check `journalctl -u nixos-rebuild-switch-to-configuration`: the rootless `docker.service` user unit can hit `start-limit-hit` on restart, and `systemctl --user reset-failed docker.service` then `start` clears it.
+- To prove a refactor changes nothing, save the three hosts' `home.activationPackage.drvPath` (and `toplevel.drvPath`) before, compare after, and run `nix run nixpkgs#nix-diff -- <old>.drv <new>.drv` on any that differ. Splitting a module across files reorders `home.packages`, so `home-manager-path` (and the fontconfig file built from it) differs even when the package set is the same; compare the sorted store paths instead. Moving a file referenced as `./x` keeps its store path only if the basename stays the same.

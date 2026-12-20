@@ -82,31 +82,39 @@ to get OpenGL.
 
 ## Claude Code setup
 
-Everything lives in `modules/home/cli/claude.nix`, through Home Manager's
-`programs.claude-code`:
+Everything lives in `modules/home/cli/claude/`, through Home Manager's
+`programs.claude-code`. `default.nix` holds the package and shared settings
+and imports one file per concern, each with its own options under `claude.*`:
+`plugins.nix`, `mcp.nix`, `instructions.nix` (rules and skills),
+`accounts.nix`, `claude-mem.nix`, `auto-update.nix`. Hosts only set options;
+to change a default for one host, set the option there, not in the module.
 
 - `mutableSettings = true`: activation merges declared keys into a writable
   `~/.claude/settings.json`. Declared keys win; keys Claude Code adds at
   runtime are kept; removing a declaration does not remove the key. Make
   lasting changes in the module, not in the file.
-- Plugins: `alwaysOnPlugins` is on everywhere. Domain plugins sit in
-  `pluginGroups`; a host enables groups with `claude.pluginGroups`. Groups
+- Plugins: `claude.plugins.alwaysOn` is on everywhere. Domain plugins sit
+  in `claude.plugins.groups`; a host enables groups with
+  `claude.plugins.enabledGroups` (default `[ "infra" ]`). Both lists are set
+  in `config`, so a host adds to them. Groups
   left off are written as `false`, and the generated
   `disabled-plugin-groups` rule tells Claude they exist. A project can turn
   one on in its own `.claude/settings.json`.
 - Marketplaces are flake inputs (`flake = false`) registered as local
   directories. Never name one with a name Anthropic reserves (such as
   `claude-plugins-official`): use a `-nix` suffix. The local marketplace
-  `krapp-plugins-nix` lives in `modules/home/cli/claude_marketplace`.
+  `krapp-plugins-nix` lives in `modules/home/cli/claude/claude_marketplace`.
   To add a plugin, use the repo's `install-claude-plugin` skill.
-- MCP servers are declared in `mcpServers` (nixos, context7, playwright and
-  chrome-devtools pointed at Nix chromium, redmine, aws, notion, espressif;
-  Cloudflare servers only where `claude.cloudflareMcp.enable` is set, the
-  Oracle `oci` server only where `oci.enable` is set).
-- Global rules: `modules/home/cli/claude_code_rules/*.md`, listed under
-  `rules`. They load in full in every session, so keep them short.
-- Global skills: `modules/home/cli/claude_code_skills/*.md`, listed under
-  `skills`. Only the description is in context until invoked, so put
+- MCP servers live in `mcp.nix`, each behind `claude.mcp.<name>.enable`
+  (nixos, context7, playwright and chrome-devtools pointed at
+  `claude.mcp.browser.package`, redmine, aws, notion, espressif,
+  onepagelove: on by default; `claude.mcp.cloudflare.enable` off by default;
+  `claude.mcp.oci.enable` follows `oci.enable`).
+- Global rules: `modules/home/cli/claude/claude_code_rules/*.md`, listed in
+  `instructions.nix`. They load in full in every session, so keep them short.
+- Global skills: `modules/home/cli/claude/claude_code_skills/*.md`, listed in
+  `instructions.nix`. A host drops a default one with `claude.excludeRules` or
+  `claude.excludeSkills`. Only the description is in context until invoked, so put
   situational guidance here, not in rules. Host-specific ones are added
   with `lib.optionalAttrs` behind an option, one per skill: on the work
   laptop only, the `admin-by-request` rule and skill
@@ -122,14 +130,16 @@ Everything lives in `modules/home/cli/claude.nix`, through Home Manager's
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
 - Two accounts: `claude-personal` (plain `~/.claude`) and `claude-work`
-  (`CLAUDE_CONFIG_DIR=~/.claude-work`, whose entries symlink back into
-  `~/.claude`, so settings, plugins, rules and memory are shared).
-- `~/.claude/projects` is a symlink to `~/.local/share/claude-projects`.
+  (`CLAUDE_CONFIG_DIR=~/.claude-work`, `claude.workAccount.*`, whose entries
+  symlink back into `~/.claude`, so settings, plugins, rules and memory are
+  shared).
+- `~/.claude/projects` is a symlink to `~/.local/share/claude-projects`
+  (`claude.projectsDir`).
 - claude-mem's npm dependencies are a fixed-output derivation; its hash
   refreshes through `just claude-mem-hash` (run by deploy, home-switch and
   update). Commit the hash file with the lock change.
 
-After changing `claude.nix`, a rule or a skill: `just check`, then
+After changing the Claude module, a rule or a skill: `just check`, then
 `just home-switch` or `just deploy`. Changes take effect in the next
 Claude Code session.
 

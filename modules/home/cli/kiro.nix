@@ -12,7 +12,7 @@
     let
       jsonFormat = pkgs.formats.json { };
 
-      # claude-skills-nix (same flake input claude.nix uses for its 88
+      # claude-skills-nix (same flake input the claude module uses for its 88
       # skill plugins) ships a pre-flattened mirror at .gemini/skills/:
       # one directory per skill, each holding exactly SKILL.md (+
       # references/ etc.), byte-identical to the copy bundled inside each
@@ -151,7 +151,7 @@
       );
 
       # Same SigV4-vs-SSO-session credential bug that mcpAwsWrapper in
-      # claude.nix works around (see that file for the full explanation):
+      # the claude module works around (see claude/plugins.nix for the full explanation):
       # botocore prefers the profile's sso_session over static credentials
       # from `assume ... --export`, so env vars have to bypass profile
       # resolution entirely. Duplicated here (not shared) because kiro-cli
@@ -176,7 +176,7 @@
           --metadata INSTALL_SOURCE=aws-cli
       '';
 
-      # Parity subset of claude.nix's mcpServers: the general-purpose,
+      # Parity subset of the claude module's mcpServers: the general-purpose,
       # non-account-specific servers. Split into "core" (loaded by the
       # global default agent) and "heavy" (browser automation, loaded
       # only by the dedicated `browser` agent). chrome-devtools and
@@ -201,7 +201,7 @@
           ];
           transport = "stdio";
         };
-        # Notion's official remote MCP server (parity with claude.nix's
+        # Notion's official remote MCP server (parity with the claude module's
         # `notion` server). Unlike the stdio servers above, a remote MCP
         # server in kiro-cli is declared with `url` and no `command` — the
         # presence of `url` is what marks it remote, so there's no
@@ -245,13 +245,13 @@
       # Custom global default agent: a strict superset of kiro-cli's
       # built-in kiro_default (same prompt and resources, reproduced from
       # `kiro-cli agent create --from kiro_default`) plus the same
-      # tool-agnostic rule files claude.nix injects via `rules`. The
+      # tool-agnostic rule files the claude module injects via `rules`. The
       # existing ~/.kiro/steering/**/*.md resource is left untouched
       # (still client-specific, still global) — that's a separate
       # decision pending review, not something this parity pass changes.
       defaultAgent = {
         name = "nix-default";
-        description = "Home-manager-managed default agent (parity with claude.nix's global rules)";
+        description = "Home-manager-managed default agent (parity with the claude module's global rules)";
         prompt = builtins.readFile ./kiro_default_agent_prompt.md;
         # Load exactly the core servers — not the browser ones. Setting
         # includeMcpJson=false stops kiro-cli from folding the entire
@@ -291,10 +291,10 @@
           # .tofu, .gitlab-ci.yml, Makefile, or a path in a client repo) is
           # in context. git-workflow.md has no front-matter, so it stays
           # always-on via the native mechanism (it's tiny, ~240 bytes).
-          "file://${./claude_code_skills/google-dev-style.md}"
-          "file://${./claude_code_rules/aws-agent-rules.md}"
-          "file://${./claude_code_skills/skill-selection-guide.md}"
-          "file://${./claude_code_skills/runbook-writing-style.md}"
+          "file://${./claude/claude_code_skills/google-dev-style.md}"
+          "file://${./claude/claude_code_rules/aws-agent-rules.md}"
+          "file://${./claude/claude_code_skills/skill-selection-guide.md}"
+          "file://${./claude/claude_code_skills/runbook-writing-style.md}"
         ];
         # use_aws.autoAllowReadonly is still a valid CLI 3.0 knob (it's an
         # MCP/aws tool-specific setting, not a shell/fs rule), so it stays
@@ -614,7 +614,7 @@
 
         # ~/.kiro/settings.json holds mutable app state (theme, keybindings,
         # etc.) that kiro-cli itself writes at runtime, so — like
-        # ~/.claude.json in claude.nix — it can't be a read-only nix store
+        # ~/.claude.json in the claude module: it can't be a read-only nix store
         # symlink. Patch just the defaultAgent key via activation instead.
         activation.kiroConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           KIRO_SETTINGS="$HOME/.kiro/settings.json"

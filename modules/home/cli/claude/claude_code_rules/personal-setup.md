@@ -15,10 +15,11 @@ This applies in every session, whatever the working directory.
   them in place fails or gets overwritten on the next switch: change the
   module in `~/nixos-config` instead.
 - Claude Code itself is configured from
-  `~/nixos-config/modules/home/cli/claude.nix`: settings, plugins and plugin
+  `~/nixos-config/modules/home/cli/claude/` (one file per concern, options
+  under `claude.*`): settings, plugins and plugin
   groups, marketplaces, MCP servers, the global rules (this file) and skills.
   `settings.json` is writable but declared keys win on the next switch, so a
-  lasting change goes in that module.
+  lasting change goes in those modules.
 - Auto-memory (`~/.claude/projects/*/memory`) stays on one machine. A lesson
   or preference that matters everywhere goes in a global rule or skill in
   `claude.nix`, or in the relevant repo's `CLAUDE.md`; keep memory for facts

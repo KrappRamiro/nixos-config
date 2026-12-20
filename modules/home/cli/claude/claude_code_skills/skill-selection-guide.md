@@ -6,14 +6,14 @@ description: Use when unsure which installed plugin, skill, subagent, or MCP ser
 # Plugin and skill selection guide
 
 This repo enables a large number of Claude Code plugins and MCP servers
-(see `modules/home/cli/claude.nix`). Most are domain-specific and should
+(see `modules/home/cli/claude/`). Most are domain-specific and should
 stay dormant until their domain comes up — do not invoke a plugin outside
 its use case just because it is installed. This guide maps every enabled
 plugin/skill to the condition under which it applies.
 
 Not every plugin below is enabled in every session. Domain plugins are
-grouped (`pluginGroups` in `claude.nix`) and only the groups listed in
-`claude.pluginGroups` are on globally; a project can enable more in its
+grouped (`claude.plugins.groups` in `claude/plugins.nix`) and only the groups
+listed in `claude.plugins.enabledGroups` are on globally; a project can enable more in its
 `.claude/settings.json`. If a plugin from this guide isn't available,
 say which group it belongs to instead of assuming it doesn't exist.
 
@@ -288,5 +288,5 @@ use per server (they open a browser flow) — expect that prompt the first
 time any `cloudflare-*` tool is invoked in a session.
 
 The Cloudflare MCP servers and the `cloudflare` plugin are only enabled
-on desktop and thinkpad (`claude.cloudflareMcp.enable`), not on
+on desktop and thinkpad (`claude.mcp.cloudflare.enable`), not on
 ubuntu-gocloud.

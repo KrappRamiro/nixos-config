@@ -4,7 +4,7 @@
     ./cli/aws-cli.nix
     ./cli/google-cloud.nix
     ./cli/oci-cli.nix
-    ./cli/claude.nix
+    ./cli/claude
     ./cli/direnv.nix
     ./cli/docker.nix
     ./cli/gh.nix

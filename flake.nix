@@ -11,7 +11,7 @@
 
     # Second copy of nixos-unstable used only for Claude Code. It gets its
     # own lock entry, so `just update-claude` can bump Claude Code without
-    # updating the rest of the system. See modules/home/cli/claude.nix.
+    # updating the rest of the system. See modules/home/cli/claude/default.nix.
     nixpkgs-claude.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # home-manager: lets us declare per-user config (dotfiles, shell, etc.)
@@ -34,7 +34,7 @@
     };
 
     # Claude Code plugin marketplace. flake = false because the repo is
-    # plain JSON, not a Nix flake. See modules/home/cli/claude.nix.
+    # plain JSON, not a Nix flake. See modules/home/cli/claude/plugins.nix.
     claude-plugins-official = {
       url = "github:anthropics/claude-plugins-official";
       flake = false;
