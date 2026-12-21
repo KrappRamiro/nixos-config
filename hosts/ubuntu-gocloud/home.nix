@@ -166,8 +166,26 @@
 
     dataFile."applications/mimeapps.list".force = true;
 
+    # Sway runs under nixGL, so every child inherits Mesa paths into /nix/store.
+    # Flatpak passes them into the sandbox, where /nix/store doesn't exist: Mesa fails ("MESA-LOADER: failed to open dri") and apps lose the GPU.
+    # Unsetting them for all Flatpak apps lets the runtime's own Mesa load.
+    # The file is read-only, so `flatpak override --user` without an app ID fails; per-app overrides still work.
+    dataFile."flatpak/overrides/global" = {
+      force = true;
+      text = ''
+        [Context]
+        unset-environment=LIBGL_DRIVERS_PATH;__EGL_VENDOR_LIBRARY_FILENAMES;LIBVA_DRIVERS_PATH;GBM_BACKENDS_PATH;
+      '';
+    };
+
     # The browser defaults come from modules/home/base.nix.
-    mimeApps.defaultApplications."x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+    mimeApps.defaultApplications = {
+      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+      # Notion's browser login hands back to the app through notion:// links.
+      # Home Manager owns mimeapps.list, so Flatpak's own registration never lands: declare it here.
+      "x-scheme-handler/notion" = "com.notion.app.desktop.notion.desktop";
+      "x-scheme-handler/notion-agents" = "com.notion.app.desktop.notion.desktop";
+    };
 
     # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
     # so HM can't write there directly. We generate the file in the user's
