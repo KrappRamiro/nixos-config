@@ -20,6 +20,9 @@ Traps hit in past sessions, in the Bash tool on these machines:
   but still stashes the whole tree. To commit part of the work, stage it
   and commit; don't stash the rest. If it happened, `git stash apply`
   restores it.
+- The zsh prompt runs a background `git fetch --all` in repos
+  (`_git_auto_fetch` in `zsh.nix`, logged to `.git/FETCH_LOG`). There is
+  no IDE: when a git error looks like a concurrent fetch, check that log.
 - Write scratch scripts with the Write tool, not a heredoc inside a long
   command: if that command is killed, the file is never written.
 - `/tmp` (the scratchpad included) is wiped on every reboot: never keep work there.
