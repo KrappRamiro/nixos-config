@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   inputs,
   config,
@@ -12,6 +13,10 @@
     (inputs.krappvim.packages.${pkgs.stdenv.hostPlatform.system}.default.wrap {
       settings.dashboard.preset = "advanced";
     })
+    # Flatpak, for the few apps with no Linux build in nixpkgs (Notion's official app).
+    # Apps go in per user (`flatpak --user install`), so no root is needed.
+    # Its sandbox uses the Nix store's bwrap, which the nix-bwrap AppArmor profile allows (README).
+    pkgs.flatpak
   ];
 
   # On non-NixOS (Ubuntu), this adds ~/.nix-profile/share to XDG_DATA_DIRS
@@ -139,7 +144,25 @@
   firefox.enable = true;
 
   xdg = {
-    configFile."mimeapps.list".force = true;
+    # Lets rofi and other launchers find the .desktop files of user Flatpak apps.
+    systemDirs.data = [ "${config.home.homeDirectory}/.local/share/flatpak/exports/share" ];
+
+    # Flatpak's D-Bus services start through systemd user units, which Home Manager doesn't link from a package.
+    # Without them, org.freedesktop.Flatpak (Notion's in-app updates) fails with "Unit ... not found".
+    configFile =
+      lib.genAttrs'
+        [
+          "flatpak-session-helper.service"
+          "flatpak-portal.service"
+          "flatpak-oci-authenticator.service"
+        ]
+        (
+          unit:
+          lib.nameValuePair "systemd/user/${unit}" { source = "${pkgs.flatpak}/lib/systemd/user/${unit}"; }
+        )
+      // {
+        "mimeapps.list".force = true;
+      };
 
     dataFile."applications/mimeapps.list".force = true;
 
