@@ -101,6 +101,8 @@ in
           # Adapted from oh-my-zsh's git-auto-fetch plugin, but hooked on precmd instead of replacing the zle-line-init widget, which add-zle-hook-widget above owns.
           # The mtime of .git/FETCH_LOG throttles it per repo, so a new terminal or a cd into a repo fetches at most once per interval.
           # BatchMode and GIT_TERMINAL_PROMPT=0 keep it from ever asking for a passphrase or password.
+          # --no-write-fetch-head leaves .git/FETCH_HEAD to the user's own `git pull`.
+          # Without it, a pull typed right after the prompt races this fetch for that file and fails with "Cannot rebase onto multiple branches".
           # `git-auto-fetch` toggles it for the current repo (creates or removes .git/NO_AUTO_FETCH).
           zmodload zsh/datetime
           zmodload -F zsh/stat b:zstat
@@ -115,7 +117,7 @@ in
               # Touch the log first, so a second terminal in the same repo skips this round.
               date -R >! "$gitdir/FETCH_LOG"
               GIT_SSH_COMMAND="command ssh -o BatchMode=yes" GIT_TERMINAL_PROMPT=0 \
-                command git fetch --all >>! "$gitdir/FETCH_LOG" 2>&1
+                command git fetch --all --no-write-fetch-head >>! "$gitdir/FETCH_LOG" 2>&1
             ) &|
           }
           add-zsh-hook precmd _git_auto_fetch
