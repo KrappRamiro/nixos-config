@@ -131,3 +131,8 @@ user's explicit go-ahead:**
   (`getent passwd 993`). Fix: an exclusion in web access protection
   (`127.0.0.1` and `::1`, or the Steam apps), which only IT can add through
   ESET PROTECT.
+- The ESET GUI did not open from rofi under sway: D-Bus activation runs
+  `egui_autorestart.sh`, which exits 1 unless a GNOME, Xfce, KDE, MATE or
+  Cinnamon session manager runs, and a fresh `egui` ignores the first
+  Activate. `hosts/ubuntu-gocloud/home.nix` overrides the `eset.eea` D-Bus
+  service (starts `egui` directly) and desktop entry (activates twice).

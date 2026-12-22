@@ -163,6 +163,23 @@
       settings.StartupWMClass = "firefox_firefox";
     };
 
+    # ESET's GUI ignores the first Activate after it starts (it starts to the tray), so a single launch opens nothing.
+    # Activating twice shows the window; when it is already running, the second call does nothing.
+    # The D-Bus service that starts egui is under dataFile below.
+    desktopEntries."eset.eea" = {
+      name = "ESET Endpoint Antivirus";
+      exec = "${pkgs.writeShellScript "eset-gui" ''
+        ${lib.getExe' pkgs.glib "gapplication"} launch eset.eea
+        sleep 1
+        ${lib.getExe' pkgs.glib "gapplication"} launch eset.eea
+      ''}";
+      icon = "/opt/eset/eea/etc/desktop/product-icon.svg";
+      categories = [
+        "System"
+        "Security"
+      ];
+    };
+
     # Lets rofi and other launchers find the .desktop files of user Flatpak apps.
     systemDirs.data = [ "${config.home.homeDirectory}/.local/share/flatpak/exports/share" ];
 
@@ -185,6 +202,16 @@
 
     dataFile = {
       "applications/mimeapps.list".force = true;
+
+      # ESET's launcher opens its GUI through D-Bus activation of eset.eea, whose service runs egui_autorestart.sh.
+      # That script exits 1 unless a GNOME, Xfce, KDE, MATE or Cinnamon session manager is running, so under sway the GUI never opens.
+      # The session bus reads ~/.local/share/dbus-1/services before /usr/share, so this copy starts egui directly.
+      # It loses the script's restart-on-crash loop.
+      "dbus-1/services/eset.eea.service".text = ''
+        [D-BUS Service]
+        Name=eset.eea
+        Exec=/opt/eset/eea/lib/egui --gapplication-service
+      '';
 
       # Sway runs under nixGL, so every child inherits Mesa paths into /nix/store.
       # Flatpak passes them into the sandbox, where /nix/store doesn't exist: Mesa fails ("MESA-LOADER: failed to open dri") and apps lose the GPU.
