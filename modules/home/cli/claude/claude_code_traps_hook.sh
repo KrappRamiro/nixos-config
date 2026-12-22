@@ -40,4 +40,4 @@ echo "$commits" >"$seen_file"
 find "$state_dir" -type f -mtime +7 -delete 2>/dev/null || true
 
 jq -n '{hookSpecificOutput: {hookEventName: "Stop", additionalContext:
-  "Work was committed in this session. Per the repo-traps rule: did anything cost time that the code does not explain (a non-obvious test failure, a tool behaving unexpectedly, something the user had to point out or correct)? If so, add or update one bullet in the Traps and practices section of the repo CLAUDE.md, commit it, and mention it in one line. If nothing qualifies, end your turn without any further reply."}}'
+  "Work was committed in this session. Per the repo-traps rule: did anything cost time that the code does not explain (a non-obvious test failure, a tool behaving unexpectedly, something the user had to point out or correct)? If so, add or update one bullet in the Traps and practices section of the repo CLAUDE.md, commit it, and mention it in one line. If nothing qualifies, reply with one short line that says so, in the language of the conversation. Never repeat or summarize your previous answer: the user already saw it."}}'
