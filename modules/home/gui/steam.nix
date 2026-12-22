@@ -16,6 +16,10 @@
   config = lib.mkIf config.steam.enable {
     # Installs the app per user if missing; updates come from `flatpak update`.
     # A failed install (no network) only warns, so it never breaks a switch.
+    # The first launch downloads the client (about 500 MB) with no window: launch it once and wait, or several instances fight over the same folder.
+    # Logs: ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs (console-linux.txt, transport_client.txt, webhelper*.txt).
+    # Host gamescope, gamemode and mangohud are not visible inside the sandbox; launch options that call them need their Flathub extensions.
+    # Steam is an X11 app: on an output with a fractional scale, sway stretches it and it looks blurry (sway 1.12 has no option to avoid it).
     home.activation.steamFlatpak = lib.mkIf config.steam.flatpak.enable (
       lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         if ! ${pkgs.flatpak}/bin/flatpak --user info com.valvesoftware.Steam >/dev/null 2>&1; then

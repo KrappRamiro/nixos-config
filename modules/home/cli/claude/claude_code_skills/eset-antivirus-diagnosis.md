@@ -1,6 +1,6 @@
 ---
 name: eset-antivirus-diagnosis
-description: Use on the work laptop (ubuntu-gocloud) to diagnose ESET Endpoint Antivirus interference, in any directory or repo. Triggers - PermissionDenied or "Operation not permitted" on a file that was just written; files vanishing between two commands; a Nix build failing on a test fixture (malformed image, fuzzing corpus, exploit sample); HTTPS downloads resetting mid-transfer ("Connection reset by peer"); a TLS chain issued by "ESET SSL Filter CA". Lists the ESET CLI commands, which ones need root, and the fix (detection exclusion by hash).
+description: Use on the work laptop (ubuntu-gocloud) to diagnose ESET Endpoint Antivirus interference, in any directory or repo. Triggers - PermissionDenied or "Operation not permitted" on a file that was just written; files vanishing between two commands; a Nix build failing on a test fixture (malformed image, fuzzing corpus, exploit sample); HTTPS downloads resetting mid-transfer ("Connection reset by peer"); a TLS chain issued by "ESET SSL Filter CA"; an app whose local (127.0.0.1) websocket or HTTP connection is rejected, such as Steam's "Unexpected Transport Error (0x3008)"; the ESET GUI not opening; stopping ESET for a while. Lists the ESET CLI commands, which ones need root, and the fix (detection exclusion by hash).
 ---
 
 # ESET Endpoint Antivirus on the work laptop
@@ -23,6 +23,12 @@ failure here, not only Nix builds:
   against any HTTPS URL shows `issuer: CN=ESET SSL Filter CA`. If ESET
   dislikes the stream it resets the connection (`Recv failure: Connection
   reset by peer`) before the file reaches disk.
+- **Transparent proxy, loopback included**: web access protection (`wapd`,
+  user `eset-eea-wapd`, uid 993, listening on `127.0.0.1:40977`) relays
+  HTTP connections, even ones to `127.0.0.1`. An app that checks which
+  process connected to its local port sees `wapd` and refuses. Without
+  root: `ss -tne` shows the client side of the connection owned by
+  `uid:993`.
 
 Suspect ESET first, before the build tool, package manager or store
 corruption, when you see:
@@ -82,6 +88,25 @@ user's explicit go-ahead:**
 | `sudo /opt/eset/eea/bin/quar -r <id> [--restore-path=path]` | Restore only, no exclusion (it will likely be quarantined again) |
 | `sudo /opt/eset/eea/bin/quar -d <id>` | Delete a quarantined file for good |
 | `sudo /opt/eset/eea/bin/upd -r <hours>` | Roll back the detection engine and block updates for N hours |
+
+## Stopping ESET for a while
+
+Only with the user's go-ahead and IT's permission: it leaves the laptop
+without real-time protection, and ESET PROTECT will likely report it.
+
+- Prefer the narrow fix: an exclusion or turning off only the module that
+  gets in the way (for example web access protection), in the GUI.
+- Units: `eea.service` (the product, main PID `startd`) and
+  `eraagent.service` (the ESET PROTECT agent). Leave `eraagent` alone.
+- `sudo systemctl stop eea` takes 2 minutes and looks hung: the daemons
+  ignore SIGTERM until `TimeoutStopUSec=2min`, then the unit ends `failed`
+  with `Result=timeout`. Follow it with `systemctl status eea` instead of
+  pressing Ctrl+C.
+- `KillMode=process`: the timeout kills only `startd`, and a child can
+  survive (`updated` did). List leftovers with
+  `pgrep -a -f /opt/eset/eea/` and give the user `sudo kill -9 <pid>`.
+- It comes back on the next boot (the unit is enabled). Start it earlier
+  with `sudo systemctl start eea`.
 
 ## Workflow for a new suspected case
 
