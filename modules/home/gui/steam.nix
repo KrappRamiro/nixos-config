@@ -13,6 +13,30 @@
     steam.flatpak.enable = lib.mkEnableOption "Steam from Flathub, for non-NixOS hosts (needs flatpak and the flathub remote)";
   };
 
+  # TODO (2026-12-22), pending cleanup of this module for the Flatpak mode (ubuntu-gocloud):
+  #
+  # 1. The "REMINDER" block below is NixOS-only (proton-ge-bin, gamescope and gamemode from configuration.nix).
+  #    Flatpak Steam needs Flathub extensions instead:
+  #      - Proton GE: com.valvesoftware.Steam.CompatibilityTool.Proton-GE (shows up in Steam as "Proton GE (flatpak)").
+  #      - gamescope: com.valvesoftware.Steam.Utility.gamescope.
+  #      - MangoHud: org.freedesktop.Platform.VulkanLayer.MangoHud.
+  #    Install them from the same activation as Steam.
+  #    One user report says the Proton-GE extension can target a different runtime branch than Steam and then fail: check with `flatpak info` after installing.
+  #    Another (dated) report says Flatpak gamescope works with Flatpak Proton but not with Steam's bundled Proton.
+  # 2. `programs.mangohud` and `pkgs.bottles` are also installed in Flatpak mode, where they don't help:
+  #    host MangoHud is invisible inside the sandbox, and nixpkgs Bottles probably has the same missing 32-bit GL as nixpkgs Steam (not tested).
+  #    Skip both when steam.flatpak.enable is on.
+  # 3. Split the comments into a NixOS part and a Flatpak part; the Flatpak notes above the activation are mixed with the rest.
+  # 4. README.md, "Gaming", still says Steam is thinkpad-only: add the ubuntu-gocloud Flatpak setup.
+  # 5. Document native Wayland for games (games under XWayland are stretched and blurry on a fractional-scale output):
+  #      - Proton games: launch option `PROTON_ENABLE_WAYLAND=1 %command%`. Needs a Proton build that supports it (GE-Proton, recent Proton).
+  #        The Steam Flatpak already has the wayland socket (`flatpak info --show-permissions com.valvesoftware.Steam`).
+  #        Experimental: breaks the Steam overlay, some games still open under XWayland, controller issues reported.
+  #        `PROTON_ENABLE_HDR=1` needs it too.
+  #      - Native Linux games don't use Proton; SDL games may take `SDL_VIDEODRIVER=wayland %command%`, depending on the game.
+  #      - Check it: with the game open, `swaymsg -t get_tree` shows the window's `shell`: `xdg_shell` is native Wayland, `xwayland` is X11.
+  #    Sources: discuss.cachyos.org threads on PROTON_ENABLE_WAYLAND, the GE-Proton wiki (Modification page),
+  #    github.com/flathub/com.valvesoftware.Steam.CompatibilityTool.Proton-GE, discourse.flathub.org (gamescope with Flatpak Steam).
   config = lib.mkIf config.steam.enable {
     # Installs the app per user if missing; updates come from `flatpak update`.
     # A failed install (no network) only warns, so it never breaks a switch.
