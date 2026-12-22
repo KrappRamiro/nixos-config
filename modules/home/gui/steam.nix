@@ -7,9 +7,24 @@
 {
   options = {
     steam.enable = lib.mkEnableOption "Enables Steam game client";
+    # On NixOS, Steam comes from `programs.steam` in configuration.nix.
+    # On a non-NixOS host the Nix build of Steam can't get 32-bit OpenGL/Vulkan (nixGL and targets.genericLinux.gpu are 64-bit only),
+    # so it installs Flathub's Steam instead, which ships its own 32- and 64-bit Mesa.
+    steam.flatpak.enable = lib.mkEnableOption "Steam from Flathub, for non-NixOS hosts (needs flatpak and the flathub remote)";
   };
 
   config = lib.mkIf config.steam.enable {
+    # Installs the app per user if missing; updates come from `flatpak update`.
+    # A failed install (no network) only warns, so it never breaks a switch.
+    home.activation.steamFlatpak = lib.mkIf config.steam.flatpak.enable (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if ! ${pkgs.flatpak}/bin/flatpak --user info com.valvesoftware.Steam >/dev/null 2>&1; then
+          run ${pkgs.flatpak}/bin/flatpak --user install --noninteractive flathub com.valvesoftware.Steam \
+            || warnEcho "Steam Flatpak install failed; rerun the switch or: flatpak --user install flathub com.valvesoftware.Steam"
+        fi
+      ''
+    );
+
     programs.mangohud = {
       enable = true;
       package = pkgs.mangohud;

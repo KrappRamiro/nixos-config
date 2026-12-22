@@ -128,6 +128,10 @@
   yazi.enable = true;
 
   # GUI
+  steam = {
+    enable = true;
+    flatpak.enable = true;
+  };
   slack.enable = true;
   alacritty.enable = true;
   ghostty.enable = true;
