@@ -144,6 +144,21 @@
   firefox.enable = true;
 
   xdg = {
+    # Ubuntu ships its own Firefox as a snap, and rofi listed both as "Firefox".
+    # An entry with the same ID in ~/.local/share/applications wins over the snap's,
+    # so this renames the snap one and leaves the Nix Firefox as plain "Firefox".
+    desktopEntries.firefox_firefox = {
+      name = "Firefox (snap)";
+      genericName = "Web Browser";
+      exec = "/snap/bin/firefox %u";
+      icon = "/snap/firefox/current/default256.png";
+      categories = [
+        "Network"
+        "WebBrowser"
+      ];
+      settings.StartupWMClass = "firefox_firefox";
+    };
+
     # Lets rofi and other launchers find the .desktop files of user Flatpak apps.
     systemDirs.data = [ "${config.home.homeDirectory}/.local/share/flatpak/exports/share" ];
 
@@ -164,17 +179,40 @@
         "mimeapps.list".force = true;
       };
 
-    dataFile."applications/mimeapps.list".force = true;
+    dataFile = {
+      "applications/mimeapps.list".force = true;
 
-    # Sway runs under nixGL, so every child inherits Mesa paths into /nix/store.
-    # Flatpak passes them into the sandbox, where /nix/store doesn't exist: Mesa fails ("MESA-LOADER: failed to open dri") and apps lose the GPU.
-    # Unsetting them for all Flatpak apps lets the runtime's own Mesa load.
-    # The file is read-only, so `flatpak override --user` without an app ID fails; per-app overrides still work.
-    dataFile."flatpak/overrides/global" = {
-      force = true;
-      text = ''
-        [Context]
-        unset-environment=LIBGL_DRIVERS_PATH;__EGL_VENDOR_LIBRARY_FILENAMES;LIBVA_DRIVERS_PATH;GBM_BACKENDS_PATH;
+      # Sway runs under nixGL, so every child inherits Mesa paths into /nix/store.
+      # Flatpak passes them into the sandbox, where /nix/store doesn't exist: Mesa fails ("MESA-LOADER: failed to open dri") and apps lose the GPU.
+      # Unsetting them for all Flatpak apps lets the runtime's own Mesa load.
+      # The file is read-only, so `flatpak override --user` without an app ID fails; per-app overrides still work.
+      "flatpak/overrides/global" = {
+        force = true;
+        text = ''
+          [Context]
+          unset-environment=LIBGL_DRIVERS_PATH;__EGL_VENDOR_LIBRARY_FILENAMES;LIBVA_DRIVERS_PATH;GBM_BACKENDS_PATH;
+        '';
+      };
+
+      # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
+      # so HM can't write there directly. We generate the file in the user's
+      # XDG data dir and the README documents the one-time root symlink.
+      # GDM launches the session via /bin/sh (dash), which does NOT source
+      # ~/.bashrc. Nix is only configured there, so sway would start with the
+      # system default PATH — missing ~/.nix-profile/bin entirely. This means
+      # swaymsg (used by HM's sway-session.target wiring), rofi, and any other
+      # bare-name exec commands would silently fail.
+      #
+      # hm-session-vars.sh is the file HM generates with all session variables;
+      # it sources nix.sh which adds the Nix profile to PATH. Sourcing it here
+      # gives sway (and all its children) the full Nix environment.
+      "wayland-sessions/sway.desktop".text = ''
+        [Desktop Entry]
+        Name=Sway
+        Comment=An i3-compatible Wayland compositor
+        Exec=/bin/sh -c '. $HOME/.nix-profile/etc/profile.d/hm-session-vars.sh && exec $HOME/.nix-profile/bin/sway'
+        Type=Application
+        DesktopNames=sway;wlroots
       '';
     };
 
@@ -186,27 +224,6 @@
       "x-scheme-handler/notion" = "com.notion.app.desktop.notion.desktop";
       "x-scheme-handler/notion-agents" = "com.notion.app.desktop.notion.desktop";
     };
-
-    # GDM reads session files from /usr/share/wayland-sessions/ (root-owned),
-    # so HM can't write there directly. We generate the file in the user's
-    # XDG data dir and the README documents the one-time root symlink.
-    # GDM launches the session via /bin/sh (dash), which does NOT source
-    # ~/.bashrc. Nix is only configured there, so sway would start with the
-    # system default PATH — missing ~/.nix-profile/bin entirely. This means
-    # swaymsg (used by HM's sway-session.target wiring), rofi, and any other
-    # bare-name exec commands would silently fail.
-    #
-    # hm-session-vars.sh is the file HM generates with all session variables;
-    # it sources nix.sh which adds the Nix profile to PATH. Sourcing it here
-    # gives sway (and all its children) the full Nix environment.
-    dataFile."wayland-sessions/sway.desktop".text = ''
-      [Desktop Entry]
-      Name=Sway
-      Comment=An i3-compatible Wayland compositor
-      Exec=/bin/sh -c '. $HOME/.nix-profile/etc/profile.d/hm-session-vars.sh && exec $HOME/.nix-profile/bin/sway'
-      Type=Application
-      DesktopNames=sway;wlroots
-    '';
   };
 
   # Bluetooth autosuspend fix: add btusb.enable_autosuspend=0 to
