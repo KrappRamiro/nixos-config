@@ -121,3 +121,13 @@ user's explicit go-ahead:**
   They came with the GDM black screen caused by ABR's NSS module (see the
   `admin-by-request` skill) and are probably a side effect of it (not
   verified). They do not block the boot.
+- Steam (Flatpak) stops at "Unexpected Transport Error (0x3008)". ESET's
+  web access protection (`wapd`, uid `eset-eea-wapd`) proxies loopback
+  HTTP too, including the websocket from `steamwebhelper` to the Steam
+  client on `127.0.0.1`. Steam checks which process opened the socket, finds
+  `wapd` instead of its webhelper, and rejects it (`transport_client.txt`:
+  `Checked: 0/<pid>`, `Connection rejected`). Proof without root:
+  `ss -tne | grep <steam port>` shows the client side owned by `uid:993`
+  (`getent passwd 993`). Fix: an exclusion in web access protection
+  (`127.0.0.1` and `::1`, or the Steam apps), which only IT can add through
+  ESET PROTECT.
