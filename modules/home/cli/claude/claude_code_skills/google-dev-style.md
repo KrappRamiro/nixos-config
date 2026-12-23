@@ -10,8 +10,9 @@ comments, commit messages, PR descriptions, and any other written content.
 
 Do not use emdashes.
 
-Before writing content that falls into one of the categories below, fetch
-the corresponding URL and apply the guidance from that page:
+Apply the guide from what you already know. Fetch a page below only when
+you are unsure what it says on a point that matters to the text; short
+comments and commit messages rarely need one.
 
 ## Key resources
 - Word list (preferred/avoided terms) → https://developers.google.com/style/word-list

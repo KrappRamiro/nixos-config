@@ -21,8 +21,8 @@ This applies in every session, whatever the working directory.
   `settings.json` is writable but declared keys win on the next switch, so a
   lasting change goes in those modules.
 - Auto-memory (`~/.claude/projects/*/memory`) stays on one machine. A lesson
-  or preference that matters everywhere goes in a global rule or skill in
-  `claude.nix`, or in the relevant repo's `CLAUDE.md`; keep memory for facts
+  or preference that matters everywhere goes in a global rule or skill under
+  `modules/home/cli/claude/`, or in the relevant repo's `CLAUDE.md`; keep memory for facts
   about this machine only.
 - The editor is `kvim` (`$EDITOR`), a Neovim built by the `krappvim` flake in
   `~/dev/krappvim` and consumed by `~/nixos-config` as a flake input.

@@ -118,9 +118,8 @@ to change a default for one host, set the option there, not in the module.
   `claude.excludeSkills`. Only the description is in context until invoked, so put
   situational guidance here, not in rules. Host-specific ones are added
   with `lib.optionalAttrs` behind an option, one per skill: on the work
-  laptop only, the `admin-by-request` rule and skill
-  (`claude.adminByRequest.enable`) and the `eset-antivirus-diagnosis`
-  skill (`claude.esetAntivirus.enable`).
+  laptop only, the `eset-antivirus-diagnosis` skill
+  (`claude.esetAntivirus.enable`).
 - Local LLMs: `modules/nix/local-llm.nix` (NixOS, desktop) serves
   self-hosted models with llama-swap + llama.cpp on port 8091, LAN only.
   `modules/home/cli/local-llm.nix` adds `claude-local` (Claude Code

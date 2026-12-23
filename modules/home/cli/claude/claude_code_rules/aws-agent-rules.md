@@ -14,16 +14,15 @@
   State uncertainty explicitly if you cannot confirm.
 - When creating infrastructure, prefer infrastructure-as-code (AWS CDK or
   CloudFormation) over direct CLI commands.
-- When working with infrastructure, follow AWS Well-Architected Framework
-  principles.
 - Do not use em dashes in AWS resource names or descriptions. Use
   hyphens instead.
 
 ## Secret Safety
 
-- MUST load the `aws-secrets-manager` skill first for any secret,
-  credential, API key, token, or password task. MUST NOT call
-  `secretsmanager get-secret-value` or `batch-get-secret-value`, and MUST
-  NOT hit the Secrets Manager Agent daemon directly. MUST use
+- Load the `aws-secrets-manager` skill first for any secret, credential,
+  API key, token, or password task.
+- Do not call `secretsmanager get-secret-value` or
+  `batch-get-secret-value`, and do not hit the Secrets Manager Agent
+  daemon directly: the secret would enter the context. Use
   `{{resolve:secretsmanager:secret-id:SecretString:json-key}}` with
-  `asm-exec` so the secret resolves at runtime without entering context.
+  `asm-exec`, which resolves it at runtime instead.

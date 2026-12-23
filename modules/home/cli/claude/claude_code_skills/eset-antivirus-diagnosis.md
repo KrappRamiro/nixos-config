@@ -46,11 +46,9 @@ corruption, when you see:
 ## ESET CLI from a Claude Code session
 
 Tools live in `/opt/eset/eea/bin/` and `/opt/eset/eea/sbin/`; each takes
-`--help`. Some work as the regular user, most need root. Root on this
-laptop is gated by Admin By Request: load the `admin-by-request` skill. In
-short, don't run `sudo` yourself, don't loop on `sudo -n`, and ask the user
-to run the command with `! <command>` (or to get it from IT), then read the
-output from their message.
+`--help`. Some work as the regular user, most need root. `sudo` asks for a
+password, so don't run it yourself or loop on `sudo -n`: ask the user to
+run the command with `! <command>`, then read the output from their message.
 
 **No root needed (try these first):**
 
@@ -143,9 +141,7 @@ without real-time protection, and ESET PROTECT will likely report it.
 - Boot logs show `Cannot retrieve information about user "" (uid 60578)`
   and `sudo: root : unknown user #60578` while ESET restarts
   `eea-user-agent`, plus `Failed to resolve user 'eset-eea-wapd'` in udev.
-  They came with the GDM black screen caused by ABR's NSS module (see the
-  `admin-by-request` skill) and are probably a side effect of it (not
-  verified). They do not block the boot.
+  They do not block the boot.
 - Steam (Flatpak) stops at "Unexpected Transport Error (0x3008)". ESET's
   web access protection (`wapd`, uid `eset-eea-wapd`) proxies loopback
   HTTP too, including the websocket from `steamwebhelper` to the Steam

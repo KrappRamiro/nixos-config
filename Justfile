@@ -74,16 +74,6 @@ apparmor-nix-chromium:
     sudo install -m 644 hosts/ubuntu-gocloud/apparmor/nix-chromium /etc/apparmor.d/nix-chromium
     sudo apparmor_parser -r /etc/apparmor.d/nix-chromium
 
-# Keep Admin By Request's NSS module after systemd in nsswitch.conf, or GDM
-# boots to a black screen; installs a dpkg hook and fixes the file now
-# (work laptop only, needs root; see the admin-by-request skill)
-[group('nix')]
-abr-nss-order:
-    sudo install -m 755 hosts/ubuntu-gocloud/abr/abr-nss-order /usr/local/sbin/abr-nss-order
-    sudo install -m 644 hosts/ubuntu-gocloud/abr/zz-abr-nss-order /etc/dpkg/dpkg.cfg.d/zz-abr-nss-order
-    sudo /usr/local/sbin/abr-nss-order
-    grep -E '^(passwd|group|initgroups):' /etc/nsswitch.conf
-
 # Install the udev rules that Ubuntu lacks (non-NixOS only): Keychron keyboards
 # for Chrome WebHID (launcher.keychron.com), and ddcutil's rule so the
 # monitor-brightness keys can reach external monitors over I2C (DDC/CI)

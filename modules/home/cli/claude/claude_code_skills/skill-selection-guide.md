@@ -1,6 +1,6 @@
 ---
 name: skill-selection-guide
-description: Use when unsure which installed plugin, skill, subagent, or MCP server fits a task, when several look applicable, or when the user asks which tool or plugin to use. Maps every enabled plugin and MCP server in this Nix-managed setup to the condition under which it applies.
+description: Use when unsure which installed plugin, skill, subagent, or MCP server fits a task, when several look applicable, or when the user asks which tool or plugin to use. Maps the plugins and MCP servers in this Nix-managed setup to the condition under which it applies.
 ---
 
 # Plugin and skill selection guide
@@ -8,7 +8,7 @@ description: Use when unsure which installed plugin, skill, subagent, or MCP ser
 This repo enables a large number of Claude Code plugins and MCP servers
 (see `modules/home/cli/claude/`). Most are domain-specific and should
 stay dormant until their domain comes up — do not invoke a plugin outside
-its use case just because it is installed. This guide maps every enabled
+its use case just because it is installed. This guide maps each
 plugin/skill to the condition under which it applies.
 
 Not every plugin below is enabled in every session. Domain plugins are
@@ -51,7 +51,6 @@ say which group it belongs to instead of assuming it doesn't exist.
 - **apple-hig-expert** — iOS/macOS/visionOS UI work, Apple HIG compliance.
 - **a11y-audit** — accessibility pass on React/Next.js/Vue/Angular/Svelte
   or plain HTML (WCAG 2.2).
-- **landing** — quick single-file HTML landing page with brand palette.
 - **markdown-html-skills** — converting a long markdown doc into a
   polished single-file interactive HTML page, slide deck, or code review.
 
@@ -101,86 +100,20 @@ say which group it belongs to instead of assuming it doesn't exist.
 
 ## Product and project management
 
-- **product-skills** — product strategy, PRDs, roadmaps, discovery,
-  experiment design, SaaS scaffolding.
-- **pm-skills** — sprint/backlog delivery mechanics, Jira/Confluence,
-  flow metrics, forecasting.
-- **agile-product-owner** — writing user stories, acceptance criteria,
-  sprint capacity planning.
 - **code-to-prd** — reverse-engineering an existing codebase into a PRD.
 - **research-summarizer** — condensing papers/interviews/competitive
   research into actionable product insights.
 
-## Business, finance, legal, C-level advisory
-
-Use these only when the user is explicitly working on business strategy,
-not for routine engineering tasks in this repo.
-
-- **c-level-skills** / **c-level-agents** — virtual board/executive
-  personas for strategic reviews, board decks, M&A, org design.
-- **vpe-advisor** — engineering delivery throughput, hiring funnel, team
-  structure decisions from a VP Engineering lens.
-- **chief-ai-officer-advisor** — AI build-vs-buy, AI regulatory risk
-  tiering, AI cost economics at the strategic level.
-- **chief-customer-officer-advisor** — retention/churn analysis, CS org
-  sizing.
-- **chief-data-officer-advisor** — data strategy, data monetization,
-  training-data rights.
-- **executive-mentor** — stress-testing a plan before a board meeting or
-  a hard executive decision.
-- **general-counsel-advisor** — contract risk scanning, term sheet review
-  (not a substitute for a real lawyer).
-- **business-growth-skills** — customer success, sales engineering,
-  revenue ops, proposal writing.
-- **business-investment-advisor** — ROI/IRR/NPV/build-vs-buy capital
-  allocation decisions.
-- **business-operations-skills** — internal BizOps: process mapping,
-  vendor management, capacity planning, procurement.
-- **commercial-skills** — deal pricing, packaging, RFP response, revenue
-  forecasting.
-- **finance-skills** — financial modeling, SaaS metrics (ARR/NRR/CAC/LTV).
-- **arquiteto-de-empresa** — building a whole business plan from scratch
-  as a structured document bundle.
-- **andreessen** — market-first pressure test of a venture/feature bet.
-- **roast** — adversarial panel review of a business idea before building.
-
-## Compliance and regulatory
-
-- **compliance-os** — orchestrating a multi-framework compliance program
-  (ISO 27001/13485/42001, EU AI Act, GDPR, SOC 2, FDA QSR).
-- **compliance-team-eu-ai-act** — EU AI Act risk classification and
-  obligation tracking specifically.
-- **compliance-team-iso42001** — ISO/IEC 42001 AI management system gap
-  analysis specifically.
-- **ra-qm-skills** — HealthTech/MedTech regulatory affairs (MDR, FDA
-  510(k)/PMA, ISO 13485, clinical evaluation).
-
 ## Marketing and content
 
-- **marketing-skills** — content, SEO/AEO, CRO, growth, channel work.
-- **aeo** — optimizing content specifically to be cited by LLM answers
-  (distinct from SEO).
-- **video-content-strategist** — video scripts, YouTube SEO, short-form
-  repurposing.
-- **youtube-full** — pulling YouTube transcripts, channel/playlist data.
 - **demo-video** — producing a polished demo video from screenshots.
 
 ## Research
 
 - **deep-research** — high-stakes questions needing multi-source
   triangulated, citation-verified research (heavyweight).
-- **research-orchestrator** — lighter-weight router that picks the right
-  specialist (pulse/litreview/grants/dossier/patent/syllabus) or falls
-  back to its own research loop.
-- **pulse** — recent sentiment/trend scan across Reddit/HN/X/web.
-- **litreview** — academic literature review structuring (PICO/SPIDER).
-- **grants** — NIH grant-funding strategy and navigation.
-- **dossier** — due-diligence/background/competitor research pack.
-- **patent** — patent prior-art and IP landscape search.
-- **syllabus** — building a course reading list.
-- **notebooklm** — automating Google NotebookLM in-browser.
-- **research-ops-skills** — enterprise research ops: clinical study design,
-  market sizing (TAM/SAM/SOM), R&D budget planning.
+- **research-orchestrator**: lighter-weight research loop. The specialists
+  it can route to are not installed here, so it uses its own loop.
 - **data-quality-auditor** — auditing a dataset for completeness/accuracy.
 - **statistical-analyst** — hypothesis testing, A/B analysis, sample size,
   confidence intervals.

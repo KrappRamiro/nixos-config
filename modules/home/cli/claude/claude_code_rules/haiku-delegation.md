@@ -1,14 +1,19 @@
 # Delegate cheap work to Haiku
 
 Haiku costs a fraction of the session model and keeps tool output out of
-the main context. Use the Agent tool with `model: "haiku"` for:
+the main context, but it starts cold and you then read its report. Use the
+Agent tool with `model: "haiku"` when the work is big enough to repay that:
 
-- Running checks, linters, test suites and builds, and reporting only the
+- Test suites, builds and linters with long output, reporting only the
   failures with file, line and message.
-- Broad searches across a repo ("where is X used", "list every endpoint
-  that returns Y"), reporting paths and line numbers, not file dumps.
-- Small, mechanical edits that follow a precise plan (a task copied in
-  full, with exact names and tests). Review its diff before committing.
+- Broad searches across many files ("list every endpoint that returns
+  Y"), reporting paths and line numbers, not file dumps.
+- Mechanical edits across many files that follow a precise plan (a task
+  copied in full, with exact names and tests). Review its diff before
+  committing.
+
+Work directly when a handful of tool calls would do: one quick check, a
+simple search, a few edits.
 
 Keep for yourself: design, debugging, security-sensitive code, anything
 whose plan leaves real choices open, and final review (use the most

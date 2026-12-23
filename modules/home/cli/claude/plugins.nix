@@ -117,7 +117,6 @@ in
         "grill-me@claude-skills-nix"
         "grill-with-docs@claude-skills-nix"
         "handoff-engineering@claude-skills-nix"
-        # Always on: the caveman-by-default rule invokes it every session.
         "caveman@claude-skills-nix"
         "interactive-book@krapp-plugins-nix"
       ];

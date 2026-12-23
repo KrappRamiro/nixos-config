@@ -109,8 +109,6 @@
   claude = {
     enable = true;
     autoUpdate.enable = true;
-    # This laptop runs Admin By Request: load its rule and skill
-    adminByRequest.enable = true;
     # This laptop runs ESET Endpoint Antivirus: load its diagnosis skill
     esetAntivirus.enable = true;
     # Most sessions here are claude-work: bill the claude-mem observer to

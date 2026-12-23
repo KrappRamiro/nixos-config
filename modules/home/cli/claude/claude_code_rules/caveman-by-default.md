@@ -1,1 +1,0 @@
-Caveman mode is on by default in every session. Before your first response, invoke the `caveman` skill and follow it for every response, including its auto-clarity exceptions. Turn it off only when the user says "stop caveman" or "normal mode".
