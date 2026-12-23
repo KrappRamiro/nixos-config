@@ -1,4 +1,4 @@
-# Daily `just update-claude`: bumps the nixpkgs-claude input and
+# Daily `just update-claude`: bumps the claude-code-nix input and
 # applies it (deploy on NixOS, home-switch elsewhere). It leaves
 # flake.lock modified for you to commit. It skips the run when the
 # repo has other uncommitted changes, so it never applies half-done
@@ -34,7 +34,7 @@ in
     systemd.user = {
       services.claude-update = {
         Unit = {
-          Description = "Update Claude Code from the nixpkgs-claude input";
+          Description = "Update Claude Code from the claude-code-nix input";
           After = [ "network-online.target" ];
         };
         Service = {

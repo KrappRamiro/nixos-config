@@ -12,8 +12,8 @@ let
       config.allowUnfree = true;
     };
   pkgs = open flake.inputs.nixpkgs;
-  # Same Claude Code as claude-local on the host (the nixpkgs-claude input).
-  claude = (open flake.inputs.nixpkgs-claude).claude-code;
+  # Same Claude Code as claude-local on the host (the claude-code-nix input).
+  claude = flake.inputs.claude-code-nix.packages.${sys}.claude-code;
 in
 pkgs.buildEnv {
   name = "harbor-eval-env";

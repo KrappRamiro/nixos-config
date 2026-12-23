@@ -17,13 +17,9 @@
 let
   cfg = config.claude;
 
-  # Claude Code comes from the nixpkgs-claude input instead of the main
-  # nixpkgs, so `just update-claude` can update it alone, often, without a
-  # full system update. claude-code is unfree, hence allowUnfree here too.
-  claudePkgs = import inputs.nixpkgs-claude {
-    inherit (pkgs.stdenv.hostPlatform) system;
-    config.allowUnfree = true;
-  };
+  # Claude Code comes from the claude-code-nix input instead of nixpkgs, so `just update-claude` can update it alone, often, without a full system update.
+  # That flake follows Anthropic's releases within hours; nixpkgs waits on Hydra.
+  claudeCode = inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
 
   # Stop hook that, after a turn that committed work, reminds Claude to
   # add what it learned to the repo's "Traps and practices" section
@@ -98,13 +94,13 @@ in
       # session started before that change never picks it up.
       package = pkgs.symlinkJoin {
         name = "claude-code";
-        paths = [ claudePkgs.claude-code ];
+        paths = [ claudeCode ];
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
           wrapProgram $out/bin/claude \
             --run 'export PATH="$HOME/.local/bin:$PATH"'
         '';
-        inherit (claudePkgs.claude-code) meta version;
+        inherit (claudeCode) meta version;
       };
 
       # Claude Code writes to settings.json at runtime (/effort, /model,

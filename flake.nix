@@ -9,10 +9,14 @@
     # latest packages. Most things in this repo use packages from here.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # Second copy of nixos-unstable used only for Claude Code. It gets its
-    # own lock entry, so `just update-claude` can bump Claude Code without
-    # updating the rest of the system. See modules/home/cli/claude/default.nix.
-    nixpkgs-claude.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Claude Code from sadjow/claude-code-nix: Anthropic's native binary, bumped hourly by a bot.
+    # nixpkgs only ships a release after Hydra advances nixos-unstable, which can stall for days.
+    # Its own lock entry lets `just update-claude` bump Claude Code without updating the rest of the system.
+    # See modules/home/cli/claude/default.nix.
+    claude-code-nix = {
+      url = "github:sadjow/claude-code-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # home-manager: lets us declare per-user config (dotfiles, shell, etc.)
     # alongside the system config.
