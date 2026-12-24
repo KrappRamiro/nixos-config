@@ -14,6 +14,9 @@ Traps hit in past sessions, in the Bash tool on these machines:
   them by PID before reporting done.
 - `pkill -f <pattern>` also matches the Bash tool's own shell when the
   pattern appears in the command, and kills it. Kill by PID from `pgrep`.
+  For the same reason `until ! pgrep -f <pattern>` never ends: the loop's
+  shell carries the pattern and finds itself. Wait by PID (`wait $pid`,
+  `while kill -0 $pid`), or bracket a letter: `pgrep -f "[p]ytest"`.
 - zsh does not word-split `$VAR`: `kill $PIDS` with spaces fails. Write the
   PIDs out or use an array.
 - `git stash push --keep-index -u -- <paths>` errors on untracked paths
