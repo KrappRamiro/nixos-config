@@ -60,12 +60,15 @@ in
     enable = lib.mkEnableOption "Enables claude";
 
     projectsDir = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.nullOr lib.types.str;
       default = ".local/share/claude-projects";
       description = ''
         Where Claude Code's projects/ folder (transcripts and auto memory)
         really lives, relative to the home directory.
         ~/.claude/projects becomes a symlink to it.
+        null keeps it as a real folder in ~/.claude, which cloud memory needs:
+        Claude Code does not move memories to the account from behind a symlink.
+        null requires claude.workAccount.enable = false.
       '';
     };
 
@@ -87,6 +90,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.projectsDir != null || !cfg.workAccount.enable;
+        message = "claude.projectsDir = null needs claude.workAccount.enable = false: claude-work prompts on every memory write when projects/ lives in ~/.claude.";
+      }
+    ];
+
     programs.claude-code = {
       enable = true;
       # Also put ~/.local/bin on claude's own PATH (see home.sessionPath
@@ -134,8 +144,8 @@ in
         attribution.sessionUrl = false;
         permissions = {
           inherit (cfg) defaultMode;
-          # projects/ (transcripts and auto memory) really lives in
-          # claude.projectsDir; ~/.claude/projects and the work account's
+          # Unless claude.projectsDir is null, projects/ (transcripts and
+          # auto memory) really lives there; ~/.claude/projects and the work account's
           # projects/ are symlinks to it (see the claudeProjectsDir
           # activation). When a memory write resolves into another
           # account's .claude* dir, Claude Code flags it as a sensitive
@@ -144,17 +154,14 @@ in
           # these two. Edit(path) rules cover every file-editing tool,
           # Write included; a Write(path) rule is ignored and flagged in
           # /status.
-          allow = [
-            "Edit(~/${cfg.projectsDir}/**)"
+          allow = lib.optional (cfg.projectsDir != null) "Edit(~/${cfg.projectsDir}/**)" ++ [
             # The session scratchpad is throwaway space Claude Code gives
             # each session; deleting in it should never prompt.
             "Bash(rm ${cfg.scratchpadDir}/*)"
             "Bash(rm -f ${cfg.scratchpadDir}/*)"
             "Bash(rm -rf ${cfg.scratchpadDir}/*)"
           ];
-          additionalDirectories = [
-            "~/${cfg.projectsDir}"
-          ];
+          additionalDirectories = lib.optional (cfg.projectsDir != null) "~/${cfg.projectsDir}";
         };
         # Auto mode's classifier flags `rm` on targets it cannot resolve
         # (for example `cd "$DIR"; rm out/*`) and asks. Deleting inside the
@@ -182,25 +189,42 @@ in
           fi
         '';
 
-        # Moves projects/ out of ~/.claude once and leaves a symlink behind
-        # (why: see permissions.additionalDirectories). Same filesystem, so
-        # the mv is a rename and running sessions keep their open files.
-        claudeProjectsDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          real="$HOME/${cfg.projectsDir}"
-          link="$HOME/.claude/projects"
-          if [ -d "$link" ] && [ ! -L "$link" ]; then
-            if [ -e "$real" ]; then
-              echo "claude: $real already exists, not moving $link" >&2
-            else
-              run mkdir -p "$(dirname "$real")"
-              run mv "$link" "$real"
-              run ln -s "$real" "$link"
-            fi
-          elif [ ! -e "$link" ]; then
-            run mkdir -p "$real" "$HOME/.claude"
-            run ln -s "$real" "$link"
-          fi
-        '';
+        # With projectsDir set, moves projects/ out of ~/.claude once and leaves a symlink behind (why: see permissions.allow).
+        # With null, undoes that: the real folder goes back to ~/.claude/projects.
+        # Same filesystem, so the mv is a rename and running sessions keep their open files.
+        claudeProjectsDir = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+          if cfg.projectsDir == null then
+            ''
+              link="$HOME/.claude/projects"
+              if [ -L "$link" ]; then
+                real="$(readlink -f "$link" || true)"
+                if [ -d "$real" ]; then
+                  # Swap in one step: a failure can never leave projects/ missing, which Claude Code would silently replace with an empty one.
+                  run mv --exchange -T "$real" "$link"
+                  run rm "$real"
+                else
+                  echo "claude: $link points to a missing folder, leaving it alone" >&2
+                fi
+              fi
+            ''
+          else
+            ''
+              real="$HOME/${cfg.projectsDir}"
+              link="$HOME/.claude/projects"
+              if [ -d "$link" ] && [ ! -L "$link" ]; then
+                if [ -e "$real" ]; then
+                  echo "claude: $real already exists, not moving $link" >&2
+                else
+                  run mkdir -p "$(dirname "$real")"
+                  run mv "$link" "$real"
+                  run ln -s "$real" "$link"
+                fi
+              elif [ ! -e "$link" ]; then
+                run mkdir -p "$real" "$HOME/.claude"
+                run ln -s "$real" "$link"
+              fi
+            ''
+        );
       };
 
       # The Read tool renders PDF pages with pdftoppm.

@@ -78,6 +78,10 @@
   voiceFilter.enable = true;
   claude = {
     enable = true;
+    # Real ~/.claude/projects folder, so cloud memory can move memories to the account.
+    projectsDir = null;
+    # Personal-only machine: no second login.
+    workAccount.enable = false;
     autoUpdate.enable = true;
     mcp.cloudflare.enable = true;
   };

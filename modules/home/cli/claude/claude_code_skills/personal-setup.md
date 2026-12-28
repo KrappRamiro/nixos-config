@@ -129,12 +129,16 @@ to change a default for one host, set the option there, not in the module.
   `delegate-local` rule and skill itself, next to those commands.
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
-- Two accounts: `claude-personal` (plain `~/.claude`) and `claude-work`
+- Two accounts on `ubuntu-gocloud` (the NixOS hosts turn
+  `claude.workAccount.enable` off): `claude-personal` (plain `~/.claude`) and `claude-work`
   (`CLAUDE_CONFIG_DIR=~/.claude-work`, `claude.workAccount.*`, whose entries
   symlink back into `~/.claude`, so settings, plugins, rules and memory are
   shared).
 - `~/.claude/projects` is a symlink to `~/.local/share/claude-projects`
-  (`claude.projectsDir`).
+  (`claude.projectsDir`) on `ubuntu-gocloud`, where two accounts share it.
+  On `desktop` and `thinkpad` the option is `null` and it is a real folder,
+  so cloud memory can move memories to the Claude account (it refuses
+  folders behind a symlink).
 - claude-mem's npm dependencies are a fixed-output derivation; its hash
   refreshes through `just claude-mem-hash` (run by deploy, home-switch and
   update). Commit the hash file with the lock change.
