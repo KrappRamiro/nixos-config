@@ -5,12 +5,13 @@
   ...
 }:
 {
-  options = {
-    steam.enable = lib.mkEnableOption "Enables Steam game client";
+  options.steam = {
+    enable = lib.mkEnableOption "Enables Steam game client";
     # On NixOS, Steam comes from `programs.steam` in configuration.nix.
     # On a non-NixOS host the Nix build of Steam can't get 32-bit OpenGL/Vulkan (nixGL and targets.genericLinux.gpu are 64-bit only),
     # so it installs Flathub's Steam instead, which ships its own 32- and 64-bit Mesa.
-    steam.flatpak.enable = lib.mkEnableOption "Steam from Flathub, for non-NixOS hosts (needs flatpak and the flathub remote)";
+    flatpak.enable = lib.mkEnableOption "Steam from Flathub, for non-NixOS hosts (needs flatpak and the flathub remote)";
+    jackboxUtility.enable = lib.mkEnableOption "Jackbox Utility, which installs translations and fixes into the Jackbox games found in Steam";
   };
 
   # TODO (2026-12-22), pending cleanup of this module for the Flatpak mode (ubuntu-gocloud):
@@ -95,6 +96,9 @@
     home.packages = [
       # Wine prefix manager for Windows programs that don't come from Steam.
       pkgs.bottles
-    ];
+    ]
+    ++ lib.optional config.steam.jackboxUtility.enable (
+      pkgs.callPackage ../../../pkgs/jackbox-utility.nix { }
+    );
   };
 }

@@ -103,7 +103,10 @@
   awscli.enable = true;
   oci.enable = true;
   # calibre comes from calibre-kindle in configuration.nix (with unrar support)
-  steam.enable = true;
+  steam = {
+    enable = true;
+    jackboxUtility.enable = true;
+  };
   bluetoothFiles.enable = true;
   fonts.enable = true;
 }

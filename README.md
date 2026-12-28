@@ -402,6 +402,8 @@ Proton GE, gamemode, gamescope y MangoHud vienen de la config, pero Steam no usa
 
    Más variantes (FSR, límite de FPS, MangoHud) en `modules/home/gui/steam.nix`.
 
+Jackbox Utility (`steam.jackboxUtility.enable`, prendido en thinkpad) instala traducciones y arreglos en los juegos de Jackbox. Se abre desde rofi o con `jackbox-utility`. No se actualiza solo: para subir de versión, cambiá `version` y `hash` en `pkgs/jackbox-utility.nix`.
+
 Para programas de Windows que no vienen de Steam: Bottles. Para la GPU (perfil de energía y, en desktop, overclock y ventiladores): `lact`. En desktop, el overdrive necesita reiniciar después del primer deploy.
 
 ## Troubleshooting
