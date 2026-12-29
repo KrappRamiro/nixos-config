@@ -131,7 +131,8 @@ to change a default for one host, set the option there, not in the module.
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
 - Two accounts on `ubuntu-gocloud` (the NixOS hosts turn
-  `claude.workAccount.enable` off): `claude-personal` (plain `~/.claude`) and `claude-work`
+  `claude.workAccount.enable` off): `claude-personal` (plain `~/.claude`; opens
+  links in `claude.personalAccount.browser`, the snap Firefox here) and `claude-work`
   (`CLAUDE_CONFIG_DIR=~/.claude-work`, `claude.workAccount.*`, whose entries
   symlink back into `~/.claude`, so settings, plugins, rules and skills are
   shared). Transcripts and auto memory are per account, so `/resume` only

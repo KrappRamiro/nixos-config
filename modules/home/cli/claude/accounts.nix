@@ -15,9 +15,13 @@
 }:
 let
   cfg = config.claude.workAccount;
+  personal = config.claude.personalAccount;
 
   claudePersonal = pkgs.writeShellScriptBin "claude-personal" ''
     unset CLAUDE_CONFIG_DIR
+    ${lib.optionalString (
+      personal.browser != null
+    ) "export BROWSER=${lib.escapeShellArg personal.browser}"}
     exec claude "$@"
   '';
   claudeWork = pkgs.writeShellScriptBin "claude-work" ''
@@ -69,6 +73,17 @@ let
   ++ lib.optional cfg.enable "$HOME/${cfg.configDir}/.claude.json";
 in
 {
+  options.claude.personalAccount.browser = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "/snap/bin/firefox";
+    description = ''
+      Browser command that claude-personal opens links with, the login page included.
+      It is exported as BROWSER, so commands run inside the session inherit it.
+      null uses the system's default browser.
+    '';
+  };
+
   options.claude.workAccount = {
     enable =
       lib.mkEnableOption "the claude-work command, a second login that shares settings, plugins, rules and skills with ~/.claude"

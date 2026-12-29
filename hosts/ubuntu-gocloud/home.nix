@@ -114,6 +114,8 @@
     # Most sessions here are claude-work: bill the claude-mem observer to
     # that login, not to claude-personal
     mem.observerConfigDir = "~/.claude-work";
+    # Log in to the personal account with the snap Firefox. claude-work keeps the default browser, the Nix Firefox
+    personalAccount.browser = "/snap/bin/firefox";
   };
   # claude-local: Claude Code against the LLMs served by desktop (on the home
   # LAN). Copy desktop's /var/lib/llama-models/api-key to
