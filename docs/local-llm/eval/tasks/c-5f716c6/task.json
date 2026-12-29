@@ -1,8 +1,8 @@
 {
   "id": "c-5f716c6",
   "kind": "exec",
-  "base": "1a6fa5161ba89277ebdd4c8f857c0c29c1da4b58",
-  "commit": "5f716c6df0519637817d1a6b76c36dc4f9939955",
+  "base": "d0df352bfe4193c63ec6235cad4f4bee07aedf5f",
+  "commit": "26887e3c812533e6674caffbf98952c5618f80a5",
   "grader": "drv",
   "expect_drv": {
     "desktop": "/nix/store/9ak1j8yn2jw7jsj9ry6916nh6bva5lbj-nixos-system-desktop-26.11.20261111.d4f25a3.drv",

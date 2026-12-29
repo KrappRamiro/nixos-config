@@ -31,7 +31,7 @@ P1=$(jq -n --argjson f "$FILE" '{messages:[{role:"user",content:("Add a boolean 
 # shellcheck disable=SC2034
 P2=$(jq -n '{messages:[{role:"user",content:"A Nix flake has three hosts. Two are NixOS and one is Home Manager standalone on Ubuntu. Explain step by step how you would design a Justfile recipe that deploys the right one, and what can go wrong."}], max_tokens:700, seed:1}')
 # P3 keeps reading the single-file Claude module from before it was split, so the prompt stays the size past runs measured.
-CTX=$(cd "$SELF_REPO" && cat modules/home/gui/sway.nix modules/home/gui/waybar.nix <(git show 418532b:modules/home/cli/claude.nix) modules/nix/local-llm.nix modules/home/cli/local-llm.nix | head -c 70000 | jq -Rs .)
+CTX=$(cd "$SELF_REPO" && cat modules/home/gui/sway.nix modules/home/gui/waybar.nix <(git show 18af6e2:modules/home/cli/claude.nix) modules/nix/local-llm.nix modules/home/cli/local-llm.nix | head -c 70000 | jq -Rs .)
 # shellcheck disable=SC2034
 P3=$(jq -n --argjson f "$CTX" '{messages:[{role:"user",content:("Here are several Nix modules.\n\n" + $f + "\n\nList every option these modules declare with lib.mkOption or mkEnableOption, grouped by file, and say in one sentence what the waybar module does.")}], max_tokens:700, seed:1}')
 for spec in "$@"; do

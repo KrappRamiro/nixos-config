@@ -1,7 +1,7 @@
 {
   "id": "deploy-host",
   "kind": "research",
-  "base": "d9307d76f3a3609aad0dd5c9d573c63f7020cf66",
+  "base": "b08d916d8894eae294276c88da7451e2f3c54788",
   "grader": "facts",
   "facts": [
     "\\.machine-name",
