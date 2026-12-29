@@ -68,7 +68,7 @@ in
         ~/.claude/projects becomes a symlink to it.
         null keeps it as a real folder in ~/.claude, which cloud memory needs:
         Claude Code does not move memories to the account from behind a symlink.
-        null requires claude.workAccount.enable = false.
+        The work account keeps its own projects/ in its config dir.
       '';
     };
 
@@ -90,13 +90,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.projectsDir != null || !cfg.workAccount.enable;
-        message = "claude.projectsDir = null needs claude.workAccount.enable = false: claude-work prompts on every memory write when projects/ lives in ~/.claude.";
-      }
-    ];
-
     programs.claude-code = {
       enable = true;
       # Also put ~/.local/bin on claude's own PATH (see home.sessionPath
@@ -145,9 +138,9 @@ in
         permissions = {
           inherit (cfg) defaultMode;
           # Unless claude.projectsDir is null, projects/ (transcripts and
-          # auto memory) really lives there; ~/.claude/projects and the work account's
-          # projects/ are symlinks to it (see the claudeProjectsDir
-          # activation). When a memory write resolves into another
+          # auto memory) really lives there and ~/.claude/projects is a
+          # symlink to it (see the claudeProjectsDir activation).
+          # When a memory write resolves into another
           # account's .claude* dir, Claude Code flags it as a sensitive
           # file and prompts, and no allow rule or added directory
           # overrides that. A resolved path outside .claude* only needs

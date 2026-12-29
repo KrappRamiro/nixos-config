@@ -1,11 +1,12 @@
 # Two logged-in accounts side by side. claude-personal is plain
 # `claude` (~/.claude + ~/.claude.json). claude-work points
 # CLAUDE_CONFIG_DIR at claude.workAccount.configDir, whose entries are
-# symlinks back into ~/.claude, so settings, plugins, skills, rules, memory
-# and history are shared. Only per-account state stays separate:
+# symlinks back into ~/.claude, so settings, plugins, skills, rules and
+# prompt history are shared. Only per-account state stays separate:
 # the OAuth login, .claude.json, the auth-refreshing daemon, its
-# jobs and sessions, caches tied to the plan, and the org's signed
-# policy and remote-settings caches.
+# jobs and sessions, caches tied to the plan, the org's signed
+# policy and remote-settings caches, and projects/ (transcripts and auto
+# memory) with .cloud-memory-backups.
 {
   lib,
   config,
@@ -25,6 +26,16 @@ let
     src="$HOME/.claude"
     dst="$HOME/${cfg.configDir}"
     mkdir -p "$dst"
+    # Each account keeps its own transcripts and memories, so one account's cloud memory never uploads the other's.
+    # .cloud-memory-backups must not be a symlink either: Claude Code 2.1.358 then stops loading memory ("can't tell where this folder's memories are").
+    # Older versions of this script linked both, so drop those links.
+    for name in projects .cloud-memory-backups; do
+      if [ -L "$dst/$name" ]; then
+        rm "$dst/$name"
+        echo "claude-work: $name is no longer shared with ~/.claude" >&2
+      fi
+    done
+    mkdir -p "$dst/projects"
     # Runs on every launch so entries Claude Code adds to ~/.claude later
     # get shared too.
     for entry in "$src"/*; do
@@ -33,7 +44,8 @@ let
         .credentials.json | .claude.json | .claude.json.* | backups | \
           policy-limits.json* | remote-settings.json* | \
           daemon | daemon.log | sessions | jobs | telemetry | cache | \
-          mcp-needs-auth-cache.json | .last-cleanup)
+          mcp-needs-auth-cache.json | .last-cleanup | \
+          projects | .cloud-memory-backups)
           continue
           ;;
       esac
@@ -59,7 +71,7 @@ in
 {
   options.claude.workAccount = {
     enable =
-      lib.mkEnableOption "the claude-work command, a second login that shares everything else with ~/.claude"
+      lib.mkEnableOption "the claude-work command, a second login that shares settings, plugins, rules and skills with ~/.claude"
       // {
         default = true;
       };

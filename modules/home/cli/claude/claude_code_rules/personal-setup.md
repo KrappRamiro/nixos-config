@@ -20,8 +20,9 @@ This applies in every session, whatever the working directory.
   groups, marketplaces, MCP servers, the global rules (this file) and skills.
   `settings.json` is writable but declared keys win on the next switch, so a
   lasting change goes in those modules.
-- Auto-memory (`~/.claude/projects/*/memory`) stays on one machine, unless
-  cloud memory has moved it to the Claude account. A lesson
+- Auto-memory (`projects/*/memory` in each account's config dir) stays on one
+  machine and one account, unless cloud memory has moved it to the Claude
+  account. A lesson
   or preference that matters everywhere goes in a global rule or skill under
   `modules/home/cli/claude/`, or in the relevant repo's `CLAUDE.md`; keep memory for facts
   about one machine or project, and name the host in machine facts.

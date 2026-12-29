@@ -132,13 +132,15 @@ to change a default for one host, set the option there, not in the module.
 - Two accounts on `ubuntu-gocloud` (the NixOS hosts turn
   `claude.workAccount.enable` off): `claude-personal` (plain `~/.claude`) and `claude-work`
   (`CLAUDE_CONFIG_DIR=~/.claude-work`, `claude.workAccount.*`, whose entries
-  symlink back into `~/.claude`, so settings, plugins, rules and memory are
-  shared).
+  symlink back into `~/.claude`, so settings, plugins, rules and skills are
+  shared). Transcripts and auto memory are per account, so `/resume` only
+  lists the current account's sessions.
 - `~/.claude/projects` is a symlink to `~/.local/share/claude-projects`
-  (`claude.projectsDir`) on `ubuntu-gocloud`, where two accounts share it.
-  On `desktop` and `thinkpad` the option is `null` and it is a real folder,
-  so cloud memory can move memories to the Claude account (it refuses
-  folders behind a symlink).
+  (`claude.projectsDir`) on `ubuntu-gocloud`; the work account uses
+  `~/.claude-work/projects`, a real folder.
+  On `desktop` and `thinkpad` the option is `null` and `~/.claude/projects` is a
+  real folder, so cloud memory can move memories to the Claude account (it
+  refuses folders behind a symlink).
 - claude-mem's npm dependencies are a fixed-output derivation; its hash
   refreshes through `just claude-mem-hash` (run by deploy, home-switch and
   update). Commit the hash file with the lock change.
