@@ -40,6 +40,9 @@ in
           skill-selection-guide = ./claude_code_skills/skill-selection-guide.md;
           personal-setup = ./claude_code_skills/personal-setup.md;
           new-website = ./claude_code_skills/new-website.md;
+          # Several fresh reviewers in rounds. A plain request already gets a decent review.
+          # This adds measuring whether the work is worth it, the real target and re-reviewing the fixes.
+          all-out-review = ./claude_code_skills/all-out-review.md;
         }
         # Global, not a project skill: it must reach sessions in any
         # directory, and survive a reinstall of the work laptop.

@@ -31,6 +31,9 @@ say which group it belongs to instead of assuming it doesn't exist.
 
 - **code-review** — before opening or updating a PR, or when asked to
   review a diff for correctness bugs.
+- **all-out-review**: an aggressive review in rounds of a design, plan or
+  decision, when the user asks for everything or has to defend the result.
+  For a diff or a PR, use code-review.
 - **code-modernization** — migrating a legacy codebase (COBOL, old
   Java/C++, monolith web apps) toward a modern stack/architecture.
 - **code-simplifier** — after implementing a feature, to clean up
