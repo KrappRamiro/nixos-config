@@ -176,6 +176,12 @@ in
   options.localLlm = {
     enable = lib.mkEnableOption "claude-local, Claude Code against the self-hosted LLMs";
 
+    delegateRule.enable =
+      lib.mkEnableOption "the delegate-local rule and skill, which tell Claude sessions to hand work to the local model"
+      // {
+        default = true;
+      };
+
     overnight.enable = lib.mkEnableOption ''
       the llm-overnight user service, which runs the overnight test queue
       (docs/local-llm/eval/overnight.sh) of the night that
@@ -303,11 +309,12 @@ in
       askLocal
     ];
 
-    # Every Claude session on this host considers handing mechanical edits to
+    # With delegateRule on, every Claude session on this host considers handing mechanical edits to
     # the local model: the rule (always loaded, short) points to the skill
     # (loaded on demand, with the details). claude-local sessions do not see
     # either, because they use their own config dir.
-    programs.claude-code = {
+    # The commands above stay available by hand when it is off.
+    programs.claude-code = lib.mkIf cfg.delegateRule.enable {
       skills.delegate-local = ./local-llm/delegate-local-skill.md;
       rules.delegate-local = ./local-llm/delegate-local-rule.md;
     };

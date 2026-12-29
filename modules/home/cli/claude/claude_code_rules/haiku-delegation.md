@@ -19,5 +19,6 @@ Keep for yourself: design, debugging, security-sensitive code, anything
 whose plan leaves real choices open, and final review (use the most
 capable model for a whole-branch review). Run Haiku agents one at a time
 unless the user asks for parallel ones. Give each one the full context it
-needs: it starts cold. Pieces that fit the `delegate-local` rule (the
-self-hosted model) go there first when the desktop's model is reachable.
+needs: it starts cold. If the `delegate-local` rule (the self-hosted model)
+is loaded in this session, pieces that fit it go there first when the
+desktop's model is reachable.

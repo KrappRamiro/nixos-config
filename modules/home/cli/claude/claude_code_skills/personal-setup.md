@@ -126,7 +126,8 @@ to change a default for one host, set the option there, not in the module.
   against them, own config dir `~/.claude-local`), `claude-local-task`
   (one task in a throwaway worktree, returns a patch) and `ask-local` (one
   prompt in, one answer out, for small text chores), and declares the
-  `delegate-local` rule and skill itself, next to those commands.
+  `delegate-local` rule and skill itself, next to those commands
+  (`localLlm.delegateRule.enable`, off on `ubuntu-gocloud`).
 - Machine-local, untracked rules go in `~/.claude/rules/*-local.md` (work
   identifiers must never enter this repo).
 - Two accounts on `ubuntu-gocloud` (the NixOS hosts turn

@@ -121,6 +121,8 @@
   localLlm = {
     enable = true;
     url = "http://192.168.1.47:8091";
+    # Commands only: Claude sessions here do not hand work to the local model
+    delegateRule.enable = false;
   };
   kiro-cli.enable = true;
   yazi.enable = true;
