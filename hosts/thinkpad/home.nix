@@ -106,6 +106,7 @@
   steam = {
     enable = true;
     jackboxUtility.enable = true;
+    wormsWmdFix.enable = true;
   };
   bluetoothFiles.enable = true;
   fonts.enable = true;

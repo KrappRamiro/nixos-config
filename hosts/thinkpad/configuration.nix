@@ -174,12 +174,9 @@
     # CPU governor and priority boost while a game runs: `gamemoderun %command%`.
     gamemode.enable = true;
 
-    # gamescope at system level so it can get cap_sys_nice and renice itself.
     # Launch option examples are in modules/home/gui/steam.nix.
-    gamescope = {
-      enable = true;
-      capSysNice = true;
-    };
+    # Leave capSysNice off: Steam's sandbox drops capabilities, so gamescope exits there with "failed to inherit capabilities".
+    gamescope.enable = true;
   };
 
   fingerprint-scanner.enable = true;

@@ -209,6 +209,12 @@ in
         modifier = "Mod4";
         terminal = "${config.programs.ghostty.package}/bin/ghostty";
 
+        # Start on workspace 1.
+        # Sway names the first workspace after the first workspace binding in its config file.
+        # Home Manager sorts the bindings, so without this Mod+0 comes first and the session starts on 10.
+        # The value must match the command of the Mod+1 binding exactly.
+        defaultWorkspace = "workspace number 1";
+
         # Disable the built-in swaybar — we use waybar
         bars = [ ];
 

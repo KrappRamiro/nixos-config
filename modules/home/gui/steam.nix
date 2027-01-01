@@ -12,6 +12,7 @@
     # so it installs Flathub's Steam instead, which ships its own 32- and 64-bit Mesa.
     flatpak.enable = lib.mkEnableOption "Steam from Flathub, for non-NixOS hosts (needs flatpak and the flathub remote)";
     jackboxUtility.enable = lib.mkEnableOption "Jackbox Utility, which installs translations and fixes into the Jackbox games found in Steam";
+    wormsWmdFix.enable = lib.mkEnableOption "the libraries that Worms W.M.D needs to start, for NixOS hosts (the Steam Flatpak can't see /nix)";
   };
 
   # TODO (2026-12-22), pending cleanup of this module for the Flatpak mode (ubuntu-gocloud):
@@ -54,6 +55,22 @@
       ''
     );
 
+    # Worms W.M.D (native Linux build from 2016) needs two libraries to start, and both links go in the game's own lib/ folder, which it searches first:
+    #   - libwavpack.so.1: its bundled ffmpeg needs it, but neither the game nor the Steam runtime includes it.
+    #     Without it the game exits with "error while loading shared libraries: libwavpack.so.1".
+    #   - libstdc++.so.6: the bundled copy is too old for the current Mesa driver, so OpenGL fails to load and the game segfaults.
+    #     The loader looks in glibc-hwcaps/x86-64-v2/ before lib/ itself, so this link wins without replacing the game's file, which Steam would restore.
+    xdg.dataFile = lib.mkIf config.steam.wormsWmdFix.enable (
+      let
+        gameLib = "Steam/steamapps/common/WormsWMD/lib";
+      in
+      {
+        "${gameLib}/libwavpack.so.1".source = "${lib.getLib pkgs.wavpack}/lib/libwavpack.so.1";
+        "${gameLib}/glibc-hwcaps/x86-64-v2/libstdc++.so.6".source =
+          "${lib.getLib pkgs.stdenv.cc.cc}/lib/libstdc++.so.6";
+      }
+    );
+
     programs.mangohud = {
       enable = true;
       package = pkgs.mangohud;
@@ -83,13 +100,13 @@
     #     gamescope -W 1920 -H 1200 -f -- %command%
     #
     #   FSR upscaling (render at lower res, upscale to native, good for battery):
-    #     gamescope -W 1920 -H 1200 -w 1280 -h 720 --fsr-upscaling -f -- %command%
+    #     gamescope -W 1920 -H 1200 -w 1280 -h 720 -F fsr -f -- %command%
     #
     #   Cap frame rate (battery/heat savings):
     #     gamescope -r 30 -f -- %command%
     #
     #   Combined (FSR + frame cap + MangoHud overlay):
-    #     gamescope -W 1920 -H 1200 -w 1280 -h 720 --fsr-upscaling -r 30 -f -- mangohud %command%
+    #     gamescope -W 1920 -H 1200 -w 1280 -h 720 -F fsr -r 30 -f -- mangohud %command%
     #
     #   With gamemode:
     #     gamescope -f -- gamemoderun %command%

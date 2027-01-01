@@ -404,6 +404,8 @@ Proton GE, gamemode, gamescope y MangoHud vienen de la config, pero Steam no usa
 
 Jackbox Utility (`steam.jackboxUtility.enable`, prendido en thinkpad) instala traducciones y arreglos en los juegos de Jackbox. Se abre desde rofi o con `jackbox-utility`. No se actualiza solo: para subir de versión, cambiá `version` y `hash` en `pkgs/jackbox-utility.nix`.
 
+Worms W.M.D (`steam.wormsWmdFix.enable`, prendido en thinkpad): la versión nativa de Linux no arranca sola, le falta `libwavpack` y trae un `libstdc++` demasiado viejo para el driver de video. La opción agrega las dos bibliotecas a la carpeta `lib/` del juego. Si Steam pregunta cómo lanzarlo, elegí la primera opción: la otra usa `Run.sh`, que pisa las rutas de bibliotecas y sigue fallando.
+
 Para programas de Windows que no vienen de Steam: Bottles. Para la GPU (perfil de energía y, en desktop, overclock y ventiladores): `lact`. En desktop, el overdrive necesita reiniciar después del primer deploy.
 
 ## Troubleshooting
