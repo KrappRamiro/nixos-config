@@ -293,9 +293,14 @@ in
           border = 2;
           titlebar = false;
           criteria = [
-            { class = "steam"; }
-            { class = "Steam"; }
-            { title = "Steam"; }
+            # Every Steam window floats (friends, chat, special offers, settings, dialogs) except the main one, its small mode and Big Picture.
+            # Listing those three is sturdier than listing the rest: "Steam" is the main title in almost every language, and the dialogs are translated.
+            # The final ".+" skips windows that have no title yet: sway checks again when the title arrives, but it never undoes a float.
+            # The anchors matter: games have the class steam_app_<id>, and other programs can have "Steam" in the title.
+            {
+              class = "^[Ss]team$";
+              title = "^(?!Steam$|Steam Games List$|.*Big.Picture).+";
+            }
             # Dialogs and popups float instead of tiling (file pickers,
             # "save as", browser popups); common in shared sway configs.
             { window_role = "pop-up"; }
